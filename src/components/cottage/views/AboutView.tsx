@@ -75,6 +75,17 @@ export default function AboutView() {
               Superhost since 2022
             </span>
           </div>
+          <figure className="mt-8 max-w-md overflow-hidden rounded-2xl border border-border bg-cream shadow-lg">
+            <img
+              src="/card.jpeg"
+              alt="Official card of Ooty Royal Mist Retreat — A Homely Stay, Peaceful Vibes, Relaxed Moments"
+              className="w-full"
+            />
+            <figcaption className="border-t border-border bg-sand/60 px-4 py-2.5 text-xs leading-relaxed text-cocoa">
+              Our official card — the same one we hand you at the gate. Save both numbers:
+              {` ${COTTAGE.phone}`} · {COTTAGE.altPhone}
+            </figcaption>
+          </figure>
         </div>
         <div className="rounded-3xl bg-bark p-8 text-cream sm:p-10">
           <div className="flex items-center gap-4">

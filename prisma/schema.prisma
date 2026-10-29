@@ -1,4 +1,4 @@
-// Cedarwood Haven — booking site schema
+// Ooty Royal Mist Retreat — booking site schema
 // Dates stored as "YYYY-MM-DD" strings (normalized, TZ-safe for SQLite)
 
 generator client {
