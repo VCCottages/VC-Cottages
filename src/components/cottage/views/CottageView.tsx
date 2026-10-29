@@ -10,8 +10,10 @@ import {
   REVIEWS,
   PRICING,
   formatINR,
-  eachNight,
-  isWeekendNight,
+  quoteStay,
+  minNightsFor,
+  maxGuestsFor,
+  type BookingMode,
 } from "@/lib/cottage";
 import { Stars, RatingBadge } from "../Stars";
 import AvailabilityCalendar from "../AvailabilityCalendar";
@@ -31,11 +33,12 @@ const HIGHLIGHT_ICONS: Record<string, React.ComponentType<{ className?: string }
   CliffsideDeck: Mountain, Hearth: Flame, Chef: ChefHat, Trail: Trees,
 };
 
-type Availability = { unavailable: string[] };
+type Availability = { roomUnavailable: string[]; villaUnavailable: string[] };
 
 export default function CottageView() {
   const { setView, setDraft, draft, openLightbox, setLightboxPhotos } = useStore();
-  const [avail, setAvail] = useState<Set<string>>(new Set());
+  const [roomUnavail, setRoomUnavail] = useState<Set<string>>(new Set());
+  const [villaUnavail, setVillaUnavail] = useState<Set<string>>(new Set());
   const [loadingAvail, setLoadingAvail] = useState(true);
   const [showAllAmenities, setShowAllAmenities] = useState(false);
   const [showAllReviews, setShowAllReviews] = useState(false);
@@ -49,7 +52,10 @@ export default function CottageView() {
     fetch("/api/availability")
       .then((r) => r.json())
       .then((d: Availability) => {
-        if (live) setAvail(new Set(d.unavailable ?? []));
+        if (live) {
+          setRoomUnavail(new Set(d.roomUnavailable ?? []));
+          setVillaUnavail(new Set(d.villaUnavailable ?? []));
+        }
       })
       .catch(() => {})
       .finally(() => live && setLoadingAvail(false));
@@ -57,6 +63,8 @@ export default function CottageView() {
       live = false;
     };
   }, []);
+
+  const avail = draft.mode === "room" ? roomUnavail : villaUnavail;
 
   const openGallery = () => {
     setLightboxPhotos(PHOTOS.map((p) => ({ url: p.url, caption: p.caption })));
@@ -166,7 +174,7 @@ export default function CottageView() {
               <ShowerHead className="h-4 w-4 text-ember" /> {COTTAGE.baths} baths
             </span>
             <span className="inline-flex items-center gap-2">
-              <CalendarCheck className="h-4 w-4 text-ember" /> 2-night min on weekends
+              <CalendarCheck className="h-4 w-4 text-ember" /> Rooms from 1 night · villa 2 nights
             </span>
           </div>
 
@@ -198,11 +206,12 @@ export default function CottageView() {
             <p className="mt-4 leading-relaxed text-cocoa">
               The villa sleeps {COTTAGE.maxGuests} across {COTTAGE.bedrooms} bedrooms: two
               ground-floor rooms that open onto the flower garden — including the stone-walled
-              king suite with its own sit-out — a first-floor mist-view double, and the
-              book-lover&apos;s room stacked with Nilgiris paperbacks. Every bedroom gets the
-              morning sun and a heater for cool nights. The lounge centres on the brick
-              fireplace, the dining nook seats the whole house for breakfast, and the kitchen
-              is stocked for real cooking — or call our cook and don&apos;t cook at all.
+              king suite with its own sit-out — a first-floor mist-view double, the
+              book-lover&apos;s room stacked with Nilgiris paperbacks, and a cosy attic-style
+              fifth bedroom under the eaves. Every bedroom gets the morning sun and a heater
+              for cool nights. The lounge centres on the brick fireplace, the dining nook
+              seats the whole house for breakfast, and the kitchen is stocked for real
+              cooking — or call our cook and don&apos;t cook at all.
             </p>
             <p className="mt-4 leading-relaxed text-cocoa">
               Outside, potted geraniums and dahlias line the porch, the terrace has an iron
@@ -244,8 +253,10 @@ export default function CottageView() {
           <section className="mt-12" id="availability">
             <h2 className="font-display text-2xl font-semibold text-bark">Availability</h2>
             <p className="mt-1.5 text-sm text-muted-foreground">
-              Crossed-out dates are booked or blocked. Minimum {COTTAGE.minNights} nights ·
-              maximum {COTTAGE.maxNights} nights.
+              Crossed-out dates are booked or blocked — shown for{" "}
+              {draft.mode === "room" ? "bedroom" : "entire-villa"} bookings. Minimum{" "}
+              {minNightsFor(draft.mode)} night{minNightsFor(draft.mode) > 1 ? "s" : ""} · maximum{" "}
+              {COTTAGE.maxNights} nights.
             </p>
             <div className="mt-5 rounded-2xl border border-border bg-card p-4 sm:p-6">
               {loadingAvail ? (
@@ -259,7 +270,7 @@ export default function CottageView() {
                   checkOut={draft.checkOut}
                   onPick={(ci, co) => setDraft({ checkIn: ci, checkOut: co })}
                   months={2}
-                  minNights={COTTAGE.minNights}
+                  minNights={minNightsFor(draft.mode)}
                   maxNights={COTTAGE.maxNights}
                 />
               )}
@@ -368,8 +379,8 @@ export default function CottageView() {
         <div className="flex items-center justify-between gap-3 px-1">
           <div>
             <p className="text-base font-bold text-bark">
-              {formatINR(PRICING.baseNight)}
-              <span className="text-xs font-normal text-muted-foreground"> / night</span>
+              from {formatINR(PRICING.roomNight)}
+              <span className="text-xs font-normal text-muted-foreground"> / room · villa {formatINR(PRICING.villaNight)}</span>
             </p>
             <p className="text-xs text-muted-foreground">
               <Stars rating={COTTAGE.rating} className="mr-1 inline-flex [&_svg]:h-3 [&_svg]:w-3" />
@@ -398,29 +409,48 @@ function BookingWidget({
   const { draft, setDraft, setView } = useStore();
   const [openCal, setOpenCal] = useState(false);
   const [openGuests, setOpenGuests] = useState(false);
+  const mode: BookingMode = draft.mode;
 
-  const nights =
-    draft.checkIn && draft.checkOut ? eachNight(draft.checkIn, draft.checkOut).length : 0;
-  const subtotal =
+  const quote =
     draft.checkIn && draft.checkOut
-      ? eachNight(draft.checkIn, draft.checkOut).reduce(
-          (s, d) => s + (isWeekendNight(d) ? PRICING.weekendNight : PRICING.baseNight),
-          0
-        )
-      : 0;
+      ? quoteStay(draft.checkIn, draft.checkOut, draft.guests, mode)
+      : null;
 
   return (
     <div className="rounded-2xl border border-border bg-card p-6 shadow-lg shadow-bark/5">
       <div className="flex items-baseline justify-between">
         <p className="font-display text-2xl font-semibold text-bark">
-          {formatINR(PRICING.baseNight)}{" "}
-          <span className="font-sans text-sm font-normal text-muted-foreground">/ night</span>
+          {mode === "room" ? formatINR(PRICING.roomNight) : formatINR(PRICING.villaNight)}{" "}
+          <span className="font-sans text-sm font-normal text-muted-foreground">
+            / {mode === "room" ? "room" : "villa"} · night
+          </span>
         </p>
         <span className="inline-flex items-center gap-1 text-sm">
           <span className="font-semibold">★ {COTTAGE.rating}</span>
           <span className="text-muted-foreground">· {COTTAGE.reviewCount}</span>
         </span>
       </div>
+
+      {/* mode switch */}
+      <div className="mt-4 grid grid-cols-2 gap-2 rounded-xl bg-sand/60 p-1">
+        {(["room", "villa"] as BookingMode[]).map((m) => (
+          <button
+            key={m}
+            onClick={() => setDraft({ mode: m, checkIn: null, checkOut: null })}
+            className={cn(
+              "rounded-lg px-3 py-2 text-sm font-semibold transition",
+              mode === m ? "bg-card text-bark shadow-sm" : "text-cocoa hover:text-bark"
+            )}
+          >
+            {m === "room" ? "Bedroom" : "Entire villa"}
+          </button>
+        ))}
+      </div>
+      <p className="mt-2 text-xs text-muted-foreground">
+        {mode === "room"
+          ? `Sleeps 2 (+1 extra mattress ${formatINR(PRICING.extraMattressFee)}/n) · breakfast ${formatINR(PRICING.breakfastPerPerson)}/person at the property`
+          : `All 5 bedrooms · sleeps 10–${PRICING.villaMaxGuests} · breakfast included`}
+      </p>
 
       <div className="mt-4 overflow-hidden rounded-xl border border-border">
         <button
@@ -460,7 +490,7 @@ function BookingWidget({
               checkOut={draft.checkOut}
               onPick={(ci, co) => setDraft({ checkIn: ci, checkOut: co })}
               months={1}
-              minNights={COTTAGE.minNights}
+              minNights={minNightsFor(mode)}
               maxNights={COTTAGE.maxNights}
             />
           )}
@@ -471,7 +501,7 @@ function BookingWidget({
         <div className="mt-3 flex items-center justify-between rounded-xl border border-border bg-cream/60 px-4 py-3">
           <div>
             <p className="text-sm font-medium text-bark">Guests</p>
-            <p className="text-xs text-muted-foreground">Max {COTTAGE.maxGuests}</p>
+            <p className="text-xs text-muted-foreground">Max {maxGuestsFor(mode)}</p>
           </div>
           <div className="flex items-center gap-3">
             <button
@@ -484,9 +514,9 @@ function BookingWidget({
             </button>
             <span className="w-6 text-center font-semibold">{draft.guests}</span>
             <button
-              onClick={() => setDraft({ guests: Math.min(COTTAGE.maxGuests, draft.guests + 1) })}
+              onClick={() => setDraft({ guests: Math.min(maxGuestsFor(mode), draft.guests + 1) })}
               className="h-9 w-9 rounded-full border border-border text-lg font-semibold text-bark transition hover:bg-sand disabled:opacity-30"
-              disabled={draft.guests >= COTTAGE.maxGuests}
+              disabled={draft.guests >= maxGuestsFor(mode)}
               aria-label="Add guest"
             >
               +
@@ -495,43 +525,29 @@ function BookingWidget({
         </div>
       )}
 
-      {nights > 0 && subtotal > 0 && (
+      {quote && (
         <div className="mt-4 space-y-2 text-sm">
           <div className="flex justify-between text-cocoa">
             <span>
-              {formatINR(PRICING.baseNight)} × {nights} night{nights > 1 ? "s" : ""}
+              {formatINR(quote.nightRate)} × {quote.nights} night{quote.nights > 1 ? "s" : ""}
             </span>
-            <span>{formatINR(subtotal)}</span>
+            <span>{formatINR(quote.baseAmount)}</span>
           </div>
-          <div className="flex justify-between text-cocoa">
-            <span>Cleaning fee</span>
-            <span>{formatINR(PRICING.cleaningFee)}</span>
-          </div>
-          {draft.guests > COTTAGE.includedGuests && (
+          {quote.extraGuestFee > 0 && (
             <div className="flex justify-between text-cocoa">
-              <span>{draft.guests - COTTAGE.includedGuests} extra guest × {nights}n</span>
               <span>
-                {formatINR((draft.guests - COTTAGE.includedGuests) * PRICING.extraGuestFee * nights)}
+                {mode === "room" ? "Extra mattress" : "Extra guests"} × {quote.nights}n
               </span>
+              <span>{formatINR(quote.extraGuestFee)}</span>
             </div>
           )}
           <div className="flex justify-between border-t border-border pt-2 font-bold text-bark">
             <span>Total</span>
-            <span>
-              {formatINR(
-                subtotal +
-                  PRICING.cleaningFee +
-                  Math.round(
-                    (subtotal +
-                      Math.max(0, draft.guests - COTTAGE.includedGuests) *
-                        PRICING.extraGuestFee *
-                        nights) *
-                      PRICING.serviceFeePct
-                  ) +
-                  Math.max(0, draft.guests - COTTAGE.includedGuests) * PRICING.extraGuestFee * nights
-              )}
-            </span>
+            <span>{formatINR(quote.totalAmount)}</span>
           </div>
+          <p className="text-xs text-muted-foreground">
+            {mode === "villa" ? "Breakfast included · " : ""}All prices final — no extra taxes.
+          </p>
         </div>
       )}
 

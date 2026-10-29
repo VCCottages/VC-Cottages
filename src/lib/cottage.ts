@@ -6,14 +6,15 @@ export const COTTAGE = {
   location: "Bengal 7 Acra, Near Begal Tea Factory, Coonoor",
   region: "Coonoor, The Nilgiris",
   description:
-    "Set on a quiet tea-estate lane at 1,850 m above sea level, Ooty Royal Mist Retreat is a two-storey stone villa wrapped in flower gardens on Bengal 7 Acre, just past the Begal Tea Factory in Coonoor. Four comfortable bedrooms open onto mountain and tea-garden views, mist rolls over the balcony almost every evening, and the lounge's wood-burning fireplace keeps chilly Nilgiris nights warm. A homely stay with peaceful vibes and relaxed moments — where nature feels like home.",
-  propertyType: "Entire stone villa",
-  bedrooms: 4,
-  beds: 6,
+    "Set on a quiet tea-estate lane at 1,850 m above sea level, Ooty Royal Mist Retreat is a two-storey stone villa wrapped in flower gardens on Bengal 7 Acre, just past the Begal Tea Factory in Coonoor. Five comfortable bedrooms open onto mountain and tea-garden views, mist rolls over the balcony almost every evening, and the lounge's wood-burning fireplace keeps chilly Nilgiris nights warm. Book a single bedroom from ₹3,500 a night, or take the whole villa for ₹25,000 a night with breakfast included — a homely stay with peaceful vibes and relaxed moments, where nature feels like home.",
+  propertyType: "5-bedroom stone villa",
+  bedrooms: 5,
+  beds: 7,
   baths: 4,
-  maxGuests: 8,
-  includedGuests: 6,
+  maxGuests: 15,
+  includedGuests: 10,
   minNights: 2,
+  minNightsRoom: 1,
   maxNights: 14,
   rating: 4.88,
   reviewCount: 96,
@@ -33,17 +34,21 @@ export const COTTAGE = {
   email: "ootyroyalmistretreat@gmail.com",
   address: "Bengal 7 Acra, Near Begal Tea Factory, Coonoor, The Nilgiris, Tamil Nadu",
   mapEmbed:
-    "https://www.openstreetmap.org/export/embed.html?bbox=76.77%2C11.33%2C76.82%2C11.37&layer=mapnik&marker=11.3517%2C76.7955",
+    "https://www.openstreetmap.org/export/embed.html?bbox=76.7415%2C11.3223%2C76.7815%2C11.3623&layer=mapnik&marker=11.342329%2C76.761467",
 } as const;
 
 export const PRICING = {
-  baseNight: 7500,
-  weekendNight: 8900, // Fri & Sat nights
-  cleaningFee: 1000,
-  serviceFeePct: 0.08,
-  extraGuestFee: 700, // per night per guest beyond includedGuests
-  petFee: 0,
+  roomNight: 3500, // one bedroom, per night
+  roomMaxGuests: 3, // 2 adults + 1 extra mattress
+  extraMattressFee: 500, // per night, 3rd guest in a room
+  villaNight: 25000, // entire 5-bedroom villa, per night, breakfast included
+  villaIncludedGuests: 10, // 2 per bedroom
+  villaMaxGuests: 15,
+  extraGuestFee: 700, // villa mode, per night per guest beyond villaIncludedGuests
+  breakfastPerPerson: 250, // room mode only — paid at the property
 } as const;
+
+export type BookingMode = "room" | "villa";
 
 export type Photo = {
   url: string;
@@ -205,7 +210,7 @@ export const AMENITIES: Amenity[] = [
   { icon: "ChefHat", label: "Home-style cook on request", note: "Nilgiris & South Indian menus" },
   { icon: "Car", label: "Free on-site parking", note: "2 cars under the porch" },
   { icon: "UtensilsCrossed", label: "Fully equipped kitchen", note: "Filter coffee & tea box on us" },
-  { icon: "BedDouble", label: "4 comfortable bedrooms · 6 beds", note: "Premium linen & room heaters" },
+  { icon: "BedDouble", label: "5 comfortable bedrooms · 7 beds", note: "Premium linen & room heaters" },
   { icon: "ShowerHead", label: "4 baths · 24×7 hot water", note: "Solar + geyser backup" },
   { icon: "FlameKindling", label: "Bonfire corner in the garden", note: "Complimentary once per stay" },
   { icon: "Trees", label: "Private tea-garden walking trail", note: "Guided estate walk at 7 AM" },
@@ -245,7 +250,7 @@ export const FAQS = [
   },
   {
     q: "Is food included in the tariff?",
-    a: "Stay includes a home-style Nilgiris breakfast. Lunch and dinner can be ordered from our in-house kitchen menu — pay per meal directly to the cook. A garden BBQ or bonfire dinner can be pre-booked for ₹800 per person, and Chitra's homemade chocolate is always on the house.",
+    a: "Entire-villa bookings include a complimentary home-style Nilgiris breakfast for everyone. Bedroom guests can add breakfast for ₹250 per person per day, payable at the property. Lunch and dinner can be ordered from our in-house kitchen menu — pay per meal directly to the cook. A garden BBQ or bonfire dinner can be pre-booked for ₹800 per person, and Chitra's homemade chocolate is always on the house.",
   },
   {
     q: "What is the cancellation policy?",
@@ -300,11 +305,6 @@ export function eachNight(checkIn: string, checkOut: string): string[] {
   return out;
 }
 
-export function isWeekendNight(iso: string): boolean {
-  const day = fromISODate(iso).getDay();
-  return day === 5 || day === 6; // Friday & Saturday nights
-}
-
 export function formatINR(n: number): string {
   return "₹" + n.toLocaleString("en-IN");
 }
@@ -319,47 +319,60 @@ export function formatDateShort(iso: string): string {
 
 // ─── Pricing engine (shared client + server; server re-runs this) ───
 
+export const ROOMS_TOTAL = 5;
+
 export type Quote = {
+  mode: BookingMode;
   nights: number;
-  weekendNights: number;
+  nightRate: number;
   baseAmount: number;
+  extraGuests: number;
   extraGuestFee: number;
   cleaningFee: number;
   serviceFee: number;
   totalAmount: number;
-  perNightRates: { date: string; rate: number; weekend: boolean }[];
 };
+
+export function minNightsFor(mode: BookingMode): number {
+  return mode === "room" ? COTTAGE.minNightsRoom : COTTAGE.minNights;
+}
+
+export function maxGuestsFor(mode: BookingMode): number {
+  return mode === "room" ? PRICING.roomMaxGuests : PRICING.villaMaxGuests;
+}
 
 export function quoteStay(
   checkIn: string,
   checkOut: string,
-  guests: number
+  guests: number,
+  mode: BookingMode = "villa"
 ): Quote | null {
   const nights = nightsBetween(checkIn, checkOut);
-  if (nights < COTTAGE.minNights || nights > COTTAGE.maxNights) return null;
-  const extraGuests = Math.max(0, guests - COTTAGE.includedGuests);
+  if (
+    nights < minNightsFor(mode) ||
+    nights > COTTAGE.maxNights ||
+    guests < 1 ||
+    guests > maxGuestsFor(mode)
+  )
+    return null;
 
-  const perNightRates = eachNight(checkIn, checkOut).map((date) => ({
-    date,
-    rate: isWeekendNight(date) ? PRICING.weekendNight : PRICING.baseNight,
-    weekend: isWeekendNight(date),
-  }));
-
-  const baseAmount = perNightRates.reduce((s, r) => s + r.rate, 0);
-  const extraGuestFee = extraGuests * PRICING.extraGuestFee * nights;
-  const cleaningFee = PRICING.cleaningFee;
-  const serviceFee = Math.round((baseAmount + extraGuestFee) * PRICING.serviceFeePct);
-  const totalAmount = baseAmount + extraGuestFee + cleaningFee + serviceFee;
+  const nightRate = mode === "room" ? PRICING.roomNight : PRICING.villaNight;
+  const baseAmount = nightRate * nights;
+  const included = mode === "room" ? 2 : PRICING.villaIncludedGuests;
+  const extraFeePerGuest = mode === "room" ? PRICING.extraMattressFee : PRICING.extraGuestFee;
+  const extraGuests = Math.max(0, guests - included);
+  const extraGuestFee = extraGuests * extraFeePerGuest * nights;
 
   return {
+    mode,
     nights,
-    weekendNights: perNightRates.filter((r) => r.weekend).length,
+    nightRate,
     baseAmount,
+    extraGuests,
     extraGuestFee,
-    cleaningFee,
-    serviceFee,
-    totalAmount,
-    perNightRates,
+    cleaningFee: 0,
+    serviceFee: 0,
+    totalAmount: baseAmount + extraGuestFee,
   };
 }
 

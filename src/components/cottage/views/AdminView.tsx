@@ -12,7 +12,7 @@ import {
 import { cn } from "@/lib/utils";
 
 type Booking = {
-  id: string; confirmationCode: string; guestName: string; guestEmail: string;
+  id: string; confirmationCode: string; mode: string; guestName: string; guestEmail: string;
   guestPhone: string; checkIn: string; checkOut: string; nights: number;
   guests: number; totalAmount: number; status: string; specialRequests: string | null;
   createdAt: string;
@@ -251,12 +251,13 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
             <EmptyState icon={<BookOpen className="h-8 w-8" />} title="No bookings yet" text="New bookings will appear here instantly." />
           ) : (
             <div className="nice-scroll max-h-[36rem] overflow-y-auto rounded-2xl border border-border">
-              <table className="w-full min-w-[720px] text-left text-sm">
+              <table className="w-full min-w-[820px] text-left text-sm">
                 <thead className="sticky top-0 bg-sand text-xs uppercase tracking-wider text-cocoa">
                   <tr>
                     <th className="px-4 py-3">Code</th>
                     <th className="px-4 py-3">Guest</th>
                     <th className="px-4 py-3">Dates</th>
+                    <th className="px-4 py-3">Stay</th>
                     <th className="px-4 py-3">Pax</th>
                     <th className="px-4 py-3">Amount</th>
                     <th className="px-4 py-3">Status</th>
@@ -276,6 +277,16 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
                         <span className="text-muted-foreground"> → </span>
                         {formatDateShort(b.checkOut)}
                         <span className="ml-1 text-xs text-muted-foreground">({b.nights}n)</span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span
+                          className={cn(
+                            "rounded-full px-2.5 py-1 text-xs font-semibold",
+                            b.mode === "ROOM" ? "bg-gold/15 text-gold-deep" : "bg-pine-soft text-pine"
+                          )}
+                        >
+                          {b.mode === "ROOM" ? "Room" : "Villa"}
+                        </span>
                       </td>
                       <td className="px-4 py-3">{b.guests}</td>
                       <td className="px-4 py-3 font-semibold">{formatINR(b.totalAmount)}</td>

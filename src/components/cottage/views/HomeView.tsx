@@ -7,6 +7,7 @@ import {
   HERO_IMAGE,
   HIGHLIGHTS,
   REVIEWS,
+  PRICING,
   formatINR,
   whatsappLink,
 } from "@/lib/cottage";
@@ -81,9 +82,9 @@ export default function HomeView() {
               <span className="inline-flex items-center gap-1.5">
                 <Stars rating={5} /> {COTTAGE.rating} · {COTTAGE.reviewCount} reviews
               </span>
-              <span>from {formatINR(7500)}/night</span>
+              <span>Rooms from {formatINR(PRICING.roomNight)}/night</span>
               <span className="hidden sm:inline">·</span>
-              <span>Sleeps {COTTAGE.maxGuests}</span>
+              <span>Entire villa {formatINR(PRICING.villaNight)} · sleeps {COTTAGE.maxGuests}</span>
             </div>
           </div>
         </div>
@@ -94,7 +95,7 @@ export default function HomeView() {
         <div className="mx-auto grid max-w-6xl grid-cols-2 divide-x divide-border px-4 sm:grid-cols-4 sm:px-6">
           {[
             { icon: <BedDouble className="h-5 w-5 text-ember" />, top: `${COTTAGE.bedrooms} comfortable rooms`, sub: `${COTTAGE.beds} beds · stone & pine interiors` },
-            { icon: <Users className="h-5 w-5 text-ember" />, top: `Sleeps ${COTTAGE.maxGuests}`, sub: "two families or a small crew" },
+            { icon: <Users className="h-5 w-5 text-ember" />, top: `Sleeps ${COTTAGE.maxGuests}`, sub: "or book a single bedroom for 2" },
             { icon: <Mountain className="h-5 w-5 text-ember" />, top: "Mountain views", sub: "1,850 m in the Nilgiris" },
             { icon: <Flame className="h-5 w-5 text-ember" />, top: "Fireplace + bonfire", sub: "firewood & marshmallows in" },
           ].map((s, i) => (
@@ -299,7 +300,7 @@ export default function HomeView() {
               onClick={() => setView("booking")}
               className="rounded-full bg-cream px-8 py-3.5 text-base font-semibold text-ember shadow-lg transition hover:bg-white active:scale-[0.98]"
             >
-              Book your stay — from {formatINR(7500)}/night
+              Book your stay — from {formatINR(PRICING.roomNight)}/night
             </button>
             <a
               href={whatsappLink("Hi Ooty Royal Mist Retreat! I'd like to plan a weekend stay. Can you help?")}

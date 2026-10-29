@@ -17,18 +17,19 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: "Ooty Royal Mist Retreat — Stone Villa Homestay, Coonoor, Nilgiris",
   description:
-    "Book Ooty Royal Mist Retreat — a family-run stone villa on Bengal 7 Acre, Coonoor, with mountain & tea-garden views, fireplaces, free Wi-Fi and homely Nilgiris food. Direct booking, best rate guaranteed.",
+    "Book Ooty Royal Mist Retreat — a 5-bedroom family-run stone villa on Bengal 7 Acre, Coonoor. Private bedrooms from ₹3,500/night or the entire villa at ₹25,000/night with complimentary breakfast. Mountain & tea-garden views, fireplaces, free Wi-Fi. Direct booking, best rate guaranteed.",
   keywords: [
     "Ooty homestay",
     "Coonoor villa booking",
     "Nilgiris mountain retreat",
     "tea estate stay Coonoor",
     "royal mist retreat",
+    "Coonoor rooms 3500",
   ],
   openGraph: {
-    title: "Ooty Royal Mist Retreat — Stone Villa Homestay, Coonoor, Nilgiris",
+    title: "Ooty Royal Mist Retreat — 5-Bedroom Stone Villa, Coonoor, Nilgiris",
     description:
-      "A homely stay, peaceful vibes, relaxed moments. 4 comfortable bedrooms, mountain views, pure nature & free Wi-Fi on Bengal 7 Acre, Coonoor. Direct booking — best rate guaranteed.",
+      "A homely stay, peaceful vibes, relaxed moments. Private bedrooms from ₹3,500/night, entire villa ₹25,000/night with breakfast included. Bengal 7 Acre, Coonoor. Direct booking — best rate guaranteed.",
     type: "website",
   },
 };

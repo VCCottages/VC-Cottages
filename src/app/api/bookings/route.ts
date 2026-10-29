@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { quoteStay, eachNight, nightsBetween, COTTAGE } from "@/lib/cottage";
+import {
+  quoteStay, eachNight, nightsBetween, COTTAGE,
+  ROOMS_TOTAL, minNightsFor, maxGuestsFor, type BookingMode,
+} from "@/lib/cottage";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +22,7 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const mode: BookingMode = body.mode === "ROOM" || body.mode === "room" ? "room" : "villa";
     const checkIn: string = body.checkIn;
     const checkOut: string = body.checkOut;
     const guests: number = Number(body.guests);
@@ -40,43 +44,67 @@ export async function POST(req: NextRequest) {
     if (!/^[+\d][\d\s-]{8,}$/.test(guestPhone)) {
       return NextResponse.json({ error: "Valid phone number is required." }, { status: 400 });
     }
-    if (!Number.isInteger(guests) || guests < 1 || guests > COTTAGE.maxGuests) {
-      return NextResponse.json({ error: `Guests must be 1–${COTTAGE.maxGuests}.` }, { status: 400 });
+    if (!Number.isInteger(guests) || guests < 1 || guests > maxGuestsFor(mode)) {
+      return NextResponse.json(
+        { error: `Guests must be 1–${maxGuestsFor(mode)} for this stay type.` },
+        { status: 400 }
+      );
     }
     const today = new Date().toISOString().slice(0, 10);
     if (checkIn <= today) {
       return NextResponse.json({ error: "Check-in must be a future date." }, { status: 400 });
     }
     const nights = nightsBetween(checkIn, checkOut);
-    if (nights < COTTAGE.minNights || nights > COTTAGE.maxNights) {
+    if (nights < minNightsFor(mode) || nights > COTTAGE.maxNights) {
       return NextResponse.json(
-        { error: `Stay must be ${COTTAGE.minNights}–${COTTAGE.maxNights} nights.` },
+        { error: `Stay must be ${minNightsFor(mode)}–${COTTAGE.maxNights} nights.` },
         { status: 400 }
       );
     }
 
-    // availability check (checkout-day overlap allowed)
-    const [blocked, confirmed] = await Promise.all([
+    // per-night inventory: bedrooms sold per date + villa-booked dates
+    const [blocked, bookings] = await Promise.all([
       db.blockedDate.findMany({ select: { date: true } }),
       db.booking.findMany({
         where: { status: "CONFIRMED", checkOut: { gte: checkIn }, checkIn: { lte: checkOut } },
-        select: { checkIn: true, checkOut: true },
+        select: { mode: true, checkIn: true, checkOut: true },
       }),
     ]);
 
-    const taken = new Set<string>(blocked.map((b) => b.date));
-    for (const b of confirmed) for (const n of eachNight(b.checkIn, b.checkOut)) taken.add(n);
+    const blockedSet = new Set(blocked.map((b) => b.date));
+    const roomSold = new Map<string, number>();
+    let villaTaken = false;
 
-    const conflict = eachNight(checkIn, checkOut).some((n) => taken.has(n));
+    for (const b of bookings) {
+      for (const n of eachNight(b.checkIn, b.checkOut)) {
+        if (b.mode === "ROOM") roomSold.set(n, (roomSold.get(n) ?? 0) + 1);
+        else villaTaken = true;
+      }
+    }
+
+    let conflict = false;
+    for (const n of eachNight(checkIn, checkOut)) {
+      if (blockedSet.has(n)) { conflict = true; break; }
+      if (mode === "villa") {
+        if (villaTaken || (roomSold.get(n) ?? 0) >= 1) { conflict = true; break; }
+      } else {
+        if (villaTaken || (roomSold.get(n) ?? 0) >= ROOMS_TOTAL) { conflict = true; break; }
+      }
+    }
     if (conflict) {
       return NextResponse.json(
-        { error: "Some of those nights were just booked or blocked. Please choose different dates." },
+        {
+          error:
+            mode === "villa"
+              ? "A bedroom on those nights is already booked — the whole villa needs all 5 bedrooms free. Try different dates."
+              : "Some of those nights were just booked or blocked. Please choose different dates.",
+        },
         { status: 409 }
       );
     }
 
     // authoritative pricing — never trust client amounts
-    const quote = quoteStay(checkIn, checkOut, guests);
+    const quote = quoteStay(checkIn, checkOut, guests, mode);
     if (!quote) {
       return NextResponse.json({ error: "Could not price this stay." }, { status: 400 });
     }
@@ -86,6 +114,7 @@ export async function POST(req: NextRequest) {
     const booking = await db.booking.create({
       data: {
         confirmationCode,
+        mode: mode === "room" ? "ROOM" : "VILLA",
         guestName,
         guestEmail,
         guestPhone,
@@ -94,8 +123,6 @@ export async function POST(req: NextRequest) {
         nights: quote.nights,
         guests,
         baseAmount: quote.baseAmount,
-        cleaningFee: quote.cleaningFee,
-        serviceFee: quote.serviceFee,
         extraGuestFee: quote.extraGuestFee,
         totalAmount: quote.totalAmount,
         status: "CONFIRMED",
@@ -106,6 +133,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       booking: {
         confirmationCode: booking.confirmationCode,
+        mode: booking.mode,
         guestName: booking.guestName,
         checkIn: booking.checkIn,
         checkOut: booking.checkOut,

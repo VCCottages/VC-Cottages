@@ -1,5 +1,5 @@
 // Seed Ooty Royal Mist Retreat with realistic demo data:
-// - a past booking, an upcoming booking (near weekend), a far-future booking
+// - upcoming villa booking (near weekend), a room booking midweek, a far-future villa booking
 // - blocked dates (owner hold) around next weekend
 import { PrismaClient } from "@prisma/client";
 
@@ -20,10 +20,8 @@ function nextFriday(): Date {
 }
 
 // Pricing mirrors src/lib/cottage.ts
-const WEEKEND = 8900;
-const WEEKDAY = 7500;
-const CLEANING = 1000;
-const SERVICE_PCT = 0.08;
+const VILLA_NIGHT = 25000;
+const ROOM_NIGHT = 3500;
 
 async function main() {
   const count = await db.booking.count();
@@ -32,74 +30,75 @@ async function main() {
     return;
   }
 
-  // Upcoming weekend booking: Fri → Sun (2 nights)
+  // Upcoming weekend villa booking: Fri → Sun (2 nights, 8 guests)
   const fri = nextFriday();
   const sun = new Date(fri);
   sun.setDate(sun.getDate() + 2);
 
-  // Far-future booking: +6 weeks Mon → Thu
+  // Far-future villa booking: +6 weeks Mon → Thu (3 nights, 12 guests incl. 2 extra)
   const farIn = new Date();
   farIn.setDate(farIn.getDate() + 42);
   const farOut = new Date(farIn);
   farOut.setDate(farOut.getDate() + 3);
 
-  // Past booking for revenue stats
-  const pastIn = new Date();
-  pastIn.setDate(pastIn.getDate() - 21);
-  const pastOut = new Date(pastIn);
-  pastOut.setDate(pastOut.getDate() + 2);
+  // Midweek room booking: +2 weeks Tue → Thu (2 nights, 2 guests)
+  const roomIn = new Date();
+  roomIn.setDate(roomIn.getDate() + 14);
+  const roomOut = new Date(roomIn);
+  roomOut.setDate(roomOut.getDate() + 2);
+
+  const villaTotal1 = 2 * VILLA_NIGHT + 0; // 8 guests ≤ 10 included
+  const villaTotal2 = 3 * VILLA_NIGHT + 2 * 700 * 3; // 12 guests → 2 extra × ₹700 × 3 nights
+  const roomTotal = 2 * ROOM_NIGHT + 0; // 2 guests, no mattress
 
   const bookings = [
     {
       confirmationCode: "ORM-7K2M9X",
+      mode: "VILLA",
       guestName: "Priya Sharma",
       guestEmail: "priya.sharma@example.com",
       guestPhone: "+91 98111 22334",
       checkIn: iso(fri),
       checkOut: iso(sun),
       nights: 2,
-      guests: 4,
-      baseAmount: 2 * WEEKEND,
-      cleaningFee: CLEANING,
-      serviceFee: Math.round(2 * WEEKEND * SERVICE_PCT),
+      guests: 8,
+      baseAmount: 2 * VILLA_NIGHT,
       extraGuestFee: 0,
-      totalAmount: 2 * WEEKEND + CLEANING + Math.round(2 * WEEKEND * SERVICE_PCT),
+      totalAmount: villaTotal1,
       status: "CONFIRMED",
       specialRequests: "Anniversary — cake on arrival if possible 🎂",
     },
     {
       confirmationCode: "ORM-QW3N8P",
+      mode: "VILLA",
       guestName: "Rohan Mehta",
       guestEmail: "rohan.m@example.com",
       guestPhone: "+91 98220 45678",
       checkIn: iso(farIn),
       checkOut: iso(farOut),
       nights: 3,
-      guests: 6,
-      baseAmount: WEEKEND + 2 * WEEKDAY,
-      cleaningFee: CLEANING,
-      serviceFee: Math.round((WEEKEND + 2 * WEEKDAY) * SERVICE_PCT),
-      extraGuestFee: 0,
-      totalAmount: WEEKEND + 2 * WEEKDAY + CLEANING + Math.round((WEEKEND + 2 * WEEKDAY) * SERVICE_PCT),
+      guests: 12,
+      baseAmount: 3 * VILLA_NIGHT,
+      extraGuestFee: 2 * 700 * 3,
+      totalAmount: villaTotal2,
       status: "CONFIRMED",
-      specialRequests: "Workation — need the fast Wi-Fi and the desk in the mist-view room.",
+      specialRequests: "Workation — need the fast Wi-Fi and desks in two rooms.",
     },
     {
       confirmationCode: "ORM-PL5T2R",
+      mode: "ROOM",
       guestName: "Ananya Iyer",
       guestEmail: "ananya.iyer@example.com",
       guestPhone: "+91 99001 12345",
-      checkIn: iso(pastIn),
-      checkOut: iso(pastOut),
+      checkIn: iso(roomIn),
+      checkOut: iso(roomOut),
       nights: 2,
       guests: 2,
-      baseAmount: 2 * WEEKEND,
-      cleaningFee: CLEANING,
-      serviceFee: Math.round(2 * WEEKEND * SERVICE_PCT),
+      baseAmount: 2 * ROOM_NIGHT,
       extraGuestFee: 0,
-      totalAmount: 2 * WEEKEND + CLEANING + Math.round(2 * WEEKEND * SERVICE_PCT),
+      totalAmount: roomTotal,
       status: "CONFIRMED",
-      specialRequests: null,
+      specialRequests: "Breakfast for both — we'll pay at the property.",
     },
   ];
 

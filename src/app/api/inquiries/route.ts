@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
     }
 
     const inquiry = await db.inquiry.create({
-      data: { name, email, phone: phone || null, message: message.slice(0, 2000) },
+      data: { name, email, phone: phone || "not provided", message: message.slice(0, 2000) },
     });
     return NextResponse.json({ inquiry: { id: inquiry.id } });
   } catch (e) {

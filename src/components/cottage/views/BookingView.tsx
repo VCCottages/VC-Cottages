@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useStore } from "@/lib/store";
 import {
   COTTAGE, PRICING, quoteStay, formatINR, formatDateShort, whatsappLink,
+  minNightsFor, maxGuestsFor, type BookingMode,
 } from "@/lib/cottage";
 import AvailabilityCalendar from "../AvailabilityCalendar";
 import { Stars } from "../Stars";
@@ -13,7 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import {
   ArrowLeft, ArrowRight, CalendarDays, Users, CreditCard, CheckCircle2,
-  PartyPopper, Lock, MessageCircle, ShieldCheck, Loader2,
+  PartyPopper, Lock, MessageCircle, ShieldCheck, Loader2, BedDouble, Home, Coffee,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -21,6 +22,7 @@ type Step = 1 | 2 | 3 | 4;
 
 type Confirmation = {
   confirmationCode: string;
+  mode: string;
   checkIn: string;
   checkOut: string;
   guests: number;
@@ -28,11 +30,41 @@ type Confirmation = {
   guestName: string;
 };
 
+const MODES: {
+  id: BookingMode; icon: typeof Home; title: string; price: string; blurb: string; perks: string[];
+}[] = [
+  {
+    id: "room",
+    icon: BedDouble,
+    title: "A private bedroom",
+    price: `${formatINR(PRICING.roomNight)}/night`,
+    blurb: "Any one of the 5 bedrooms, assigned at check-in",
+    perks: [
+      "Sleeps 2 adults · extra mattress ₹500",
+      "1-night stays welcome",
+      `Breakfast add-on ${formatINR(PRICING.breakfastPerPerson)}/person, paid at the property`,
+    ],
+  },
+  {
+    id: "villa",
+    icon: Home,
+    title: "The entire villa",
+    price: `${formatINR(PRICING.villaNight)}/night`,
+    blurb: "All 5 bedrooms, lounge, garden & kitchen to yourselves",
+    perks: [
+      "Sleeps 10 (2 per room) · up to 15 with extra beds",
+      "Complimentary breakfast for everyone",
+      "2-night minimum · requires all 5 rooms free",
+    ],
+  },
+];
+
 export default function BookingView() {
   const { draft, setDraft, setView } = useStore();
   const { toast } = useToast();
   const [step, setStep] = useState<Step>(1);
-  const [avail, setAvail] = useState<Set<string>>(new Set());
+  const [roomUnavail, setRoomUnavail] = useState<Set<string>>(new Set());
+  const [villaUnavail, setVillaUnavail] = useState<Set<string>>(new Set());
   const [loadingAvail, setLoadingAvail] = useState(true);
   const [guest, setGuest] = useState({ name: "", email: "", phone: "", requests: "" });
   const [card, setCard] = useState({ number: "", name: "", expiry: "", cvv: "" });
@@ -43,7 +75,11 @@ export default function BookingView() {
     let live = true;
     fetch("/api/availability")
       .then((r) => r.json())
-      .then((d) => live && setAvail(new Set(d.unavailable ?? [])))
+      .then((d) => {
+        if (!live) return;
+        setRoomUnavail(new Set(d.roomUnavailable ?? []));
+        setVillaUnavail(new Set(d.villaUnavailable ?? []));
+      })
       .catch(() => {})
       .finally(() => live && setLoadingAvail(false));
     return () => {
@@ -51,12 +87,29 @@ export default function BookingView() {
     };
   }, []);
 
+  const mode = draft.mode;
+  const avail = mode === "room" ? roomUnavail : villaUnavail;
+  const gMax = maxGuestsFor(mode);
+
+  // keep guests within bounds when mode changes
+  useEffect(() => {
+    if (draft.guests > maxGuestsFor(draft.mode)) {
+      setDraft({ guests: maxGuestsFor(draft.mode) });
+    }
+  }, [draft.mode]);
+
+  function switchMode(m: BookingMode) {
+    if (m === mode) return;
+    // availability differs per mode — reset picked dates
+    setDraft({ mode: m, checkIn: null, checkOut: null });
+  }
+
   const quote = useMemo(
     () =>
       draft.checkIn && draft.checkOut
-        ? quoteStay(draft.checkIn, draft.checkOut, draft.guests)
+        ? quoteStay(draft.checkIn, draft.checkOut, draft.guests, mode)
         : null,
-    [draft.checkIn, draft.checkOut, draft.guests]
+    [draft.checkIn, draft.checkOut, draft.guests, mode]
   );
 
   const canNext1 = !!quote;
@@ -73,6 +126,7 @@ export default function BookingView() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          mode: mode === "room" ? "ROOM" : "VILLA",
           checkIn: draft.checkIn,
           checkOut: draft.checkOut,
           guests: draft.guests,
@@ -106,7 +160,7 @@ export default function BookingView() {
   }
 
   const STEPS = [
-    { n: 1, label: "Dates & guests", icon: CalendarDays },
+    { n: 1, label: "Stay & dates", icon: CalendarDays },
     { n: 2, label: "Your details", icon: Users },
     { n: 3, label: "Payment", icon: CreditCard },
     { n: 4, label: "Confirmed", icon: CheckCircle2 },
@@ -157,14 +211,67 @@ export default function BookingView() {
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_360px]">
         <div>
-          {/* ── Step 1: dates & guests ── */}
+          {/* ── Step 1: mode, dates & guests ── */}
           {step === 1 && (
             <section className="rounded-2xl border border-border bg-card p-5 sm:p-7">
               <h2 className="font-display text-xl font-semibold text-bark">
-                When are you coming?
+                How would you like to stay?
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                {COTTAGE.minNights}-night minimum · checkout day overlaps allowed
+                Both ways feel like home — pick what suits your crew.
+              </p>
+
+              <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                {MODES.map((m) => {
+                  const Icon = m.icon;
+                  const active = mode === m.id;
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => switchMode(m.id)}
+                      aria-pressed={active}
+                      className={cn(
+                        "rounded-xl border-2 p-4 text-left transition",
+                        active
+                          ? "border-ember bg-ember-soft/60 shadow-sm"
+                          : "border-border bg-card hover:border-gold/60"
+                      )}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="flex items-center gap-2 font-semibold text-bark">
+                          <Icon className={cn("h-5 w-5", active ? "text-ember" : "text-cocoa")} />
+                          {m.title}
+                        </span>
+                        <span
+                          className={cn(
+                            "h-4 w-4 rounded-full border-2",
+                            active ? "border-ember bg-ember" : "border-border"
+                          )}
+                        />
+                      </div>
+                      <p className="mt-1.5 font-display text-lg font-semibold text-ember">
+                        {m.price}
+                      </p>
+                      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{m.blurb}</p>
+                      <ul className="mt-2.5 space-y-1 text-xs text-cocoa">
+                        {m.perks.map((p) => (
+                          <li key={p} className="flex items-start gap-1.5">
+                            <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-pine" /> {p}
+                          </li>
+                        ))}
+                      </ul>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <h3 className="mt-7 font-display text-xl font-semibold text-bark">
+                When are you coming?
+              </h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {minNightsFor(mode)}-night minimum{mode === "villa" ? " · needs all 5 bedrooms free" : ""} ·
+                checkout day overlaps allowed
               </p>
               <div className="mt-5">
                 {loadingAvail ? (
@@ -178,7 +285,7 @@ export default function BookingView() {
                     checkOut={draft.checkOut}
                     onPick={(ci, co) => setDraft({ checkIn: ci, checkOut: co })}
                     months={2}
-                    minNights={COTTAGE.minNights}
+                    minNights={minNightsFor(mode)}
                     maxNights={COTTAGE.maxNights}
                   />
                 )}
@@ -189,7 +296,9 @@ export default function BookingView() {
                   <div>
                     <p className="text-sm font-semibold text-bark">Guests</p>
                     <p className="text-xs text-muted-foreground">
-                      {COTTAGE.includedGuests} included · max {COTTAGE.maxGuests} · extra guests {formatINR(PRICING.extraGuestFee)}/night
+                      {mode === "room"
+                        ? `2 included · max ${PRICING.roomMaxGuests} with an extra mattress (${formatINR(PRICING.extraMattressFee)}/night)`
+                        : `${PRICING.villaIncludedGuests} included · max ${PRICING.villaMaxGuests} · extra guests ${formatINR(PRICING.extraGuestFee)}/night`}
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
@@ -203,8 +312,8 @@ export default function BookingView() {
                     </button>
                     <span className="w-6 text-center font-bold text-bark">{draft.guests}</span>
                     <button
-                      onClick={() => setDraft({ guests: Math.min(COTTAGE.maxGuests, draft.guests + 1) })}
-                      disabled={draft.guests >= COTTAGE.maxGuests}
+                      onClick={() => setDraft({ guests: Math.min(gMax, draft.guests + 1) })}
+                      disabled={draft.guests >= gMax}
                       className="h-9 w-9 rounded-full border border-border bg-card text-lg font-semibold text-bark transition hover:bg-sand disabled:opacity-30"
                       aria-label="Add guest"
                     >
@@ -212,6 +321,19 @@ export default function BookingView() {
                     </button>
                   </div>
                 </div>
+                {mode === "room" && (
+                  <p className="mt-3 flex items-start gap-1.5 border-t border-border pt-3 text-xs text-cocoa">
+                    <Coffee className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gold-deep" />
+                    Home-style Nilgiris breakfast available at {formatINR(PRICING.breakfastPerPerson)} per
+                    person per day — booked on arrival, paid at the property.
+                  </p>
+                )}
+                {mode === "villa" && (
+                  <p className="mt-3 flex items-start gap-1.5 border-t border-border pt-3 text-xs text-cocoa">
+                    <Coffee className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gold-deep" />
+                    Complimentary home-style breakfast is included for all your guests.
+                  </p>
+                )}
               </div>
 
               <button
@@ -354,10 +476,14 @@ export default function BookingView() {
                   <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Your stay</h3>
                   <ul className="mt-3 space-y-2.5 text-sm text-cocoa">
                     <li><strong className="text-bark">Guest:</strong> {confirmation.guestName}</li>
+                    <li>
+                      <strong className="text-bark">Stay:</strong>{" "}
+                      {confirmation.mode === "ROOM" ? "Private bedroom" : "Entire villa (all 5 bedrooms)"}
+                    </li>
                     <li><strong className="text-bark">Check-in:</strong> {formatDateShort(confirmation.checkIn)}, {COTTAGE.checkInWindow}</li>
                     <li><strong className="text-bark">Check-out:</strong> {formatDateShort(confirmation.checkOut)}, by {COTTAGE.checkOutTime}</li>
                     <li><strong className="text-bark">Guests:</strong> {confirmation.guests}</li>
-                    <li><strong className="text-bark">Total (incl. fees):</strong> {formatINR(confirmation.totalAmount)}</li>
+                    <li><strong className="text-bark">Total:</strong> {formatINR(confirmation.totalAmount)}</li>
                   </ul>
                 </div>
                 <div className="rounded-xl bg-sand/60 p-5">
@@ -365,14 +491,18 @@ export default function BookingView() {
                   <ol className="mt-2.5 list-decimal space-y-1.5 pl-4 text-sm text-cocoa">
                     <li>Confirmation &amp; receipt emailed to you</li>
                     <li>Host WhatsApps you within an hour</li>
-                    <li>Menu &amp; pickup arranged before arrival</li>
+                    <li>
+                      {confirmation.mode === "ROOM"
+                        ? "Breakfast add-on & menu arranged on arrival"
+                        : "Breakfast menu & pickup arranged before arrival"}
+                    </li>
                     <li>Free cancellation until 7 days prior</li>
                   </ol>
                 </div>
                 <div className="sm:col-span-2 flex flex-wrap gap-3">
                   <a
                     href={whatsappLink(
-                      `Hi Ooty Royal Mist Retreat! I just booked — confirmation ${confirmation.confirmationCode} (${formatDateShort(confirmation.checkIn)} → ${formatDateShort(confirmation.checkOut)}, ${confirmation.guests} guests). See you soon!`
+                      `Hi Ooty Royal Mist Retreat! I just booked the ${confirmation.mode === "ROOM" ? "private bedroom" : "entire villa"} — confirmation ${confirmation.confirmationCode} (${formatDateShort(confirmation.checkIn)} → ${formatDateShort(confirmation.checkOut)}, ${confirmation.guests} guests). See you soon!`
                     )}
                     target="_blank" rel="noreferrer"
                     className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#25D366] px-6 py-3.5 text-base font-semibold text-white shadow transition hover:brightness-105"
@@ -406,11 +536,16 @@ export default function BookingView() {
               <p className="text-xs text-muted-foreground">{COTTAGE.location}</p>
               <div className="mt-3 flex items-center justify-between border-t border-border pt-3">
                 <span className="text-cocoa">
+                  {mode === "room" ? "Private bedroom" : "Entire villa"}
+                </span>
+                <span className="font-medium text-bark">{draft.guests} guest{draft.guests > 1 ? "s" : ""}</span>
+              </div>
+              <div className="mt-1 flex items-center justify-between">
+                <span className="text-cocoa">
                   {draft.checkIn ? formatDateShort(draft.checkIn) : "—"}
                   {" → "}
                   {draft.checkOut ? formatDateShort(draft.checkOut) : "—"}
                 </span>
-                <span className="font-medium text-bark">{draft.guests} guest{draft.guests > 1 ? "s" : ""}</span>
               </div>
             </div>
 
@@ -418,33 +553,32 @@ export default function BookingView() {
               <div className="mt-4 space-y-2.5 text-sm">
                 <div className="flex justify-between text-cocoa">
                   <span>
-                    {formatINR(PRICING.baseNight)} × {quote.nights} night{quote.nights > 1 ? "s" : ""}
-                    {quote.weekendNights > 0 && (
-                      <span className="block text-xs text-muted-foreground">
-                        incl. {quote.weekendNights} weekend night{quote.weekendNights > 1 ? "s" : ""} @ {formatINR(PRICING.weekendNight)}
-                      </span>
-                    )}
+                    {formatINR(quote.nightRate)} × {quote.nights} night{quote.nights > 1 ? "s" : ""}
+                    <span className="block text-xs text-muted-foreground">
+                      {mode === "room" ? "one bedroom · sleeps 2" : "all 5 bedrooms · breakfast included"}
+                    </span>
                   </span>
                   <span>{formatINR(quote.baseAmount)}</span>
                 </div>
                 {quote.extraGuestFee > 0 && (
                   <div className="flex justify-between text-cocoa">
-                    <span>Extra guests ({draft.guests - COTTAGE.includedGuests} × {quote.nights}n)</span>
+                    <span>
+                      {mode === "room"
+                        ? `Extra mattress (${quote.extraGuests} × ${quote.nights}n)`
+                        : `Extra guests beyond ${PRICING.villaIncludedGuests} (${quote.extraGuests} × ${quote.nights}n)`}
+                    </span>
                     <span>{formatINR(quote.extraGuestFee)}</span>
                   </div>
                 )}
-                <div className="flex justify-between text-cocoa">
-                  <span>Cleaning fee</span>
-                  <span>{formatINR(quote.cleaningFee)}</span>
-                </div>
-                <div className="flex justify-between text-cocoa">
-                  <span>Service fee (8%)</span>
-                  <span>{formatINR(quote.serviceFee)}</span>
-                </div>
                 <div className="flex justify-between border-t border-border pt-3 text-base font-bold text-bark">
                   <span>Total</span>
                   <span>{formatINR(quote.totalAmount)}</span>
                 </div>
+                <p className="text-xs text-muted-foreground">
+                  {mode === "room"
+                    ? `Breakfast optional at ${formatINR(PRICING.breakfastPerPerson)}/person/day, paid at the property. All prices final — no extra taxes.`
+                    : "Complimentary breakfast included. All prices final — no extra taxes."}
+                </p>
                 <p className="flex items-center gap-1.5 pt-1 text-xs text-pine">
                   <ShieldCheck className="h-3.5 w-3.5" /> Best rate guaranteed — direct booking
                 </p>

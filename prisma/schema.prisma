@@ -13,6 +13,7 @@ datasource db {
 model Booking {
   id               String   @id @default(cuid())
   confirmationCode String   @unique
+  mode             String   @default("VILLA") // ROOM | VILLA
   guestName        String
   guestEmail       String
   guestPhone       String
@@ -21,9 +22,7 @@ model Booking {
   nights           Int
   guests           Int
   baseAmount       Int // room charges subtotal in INR
-  cleaningFee      Int
-  serviceFee       Int
-  extraGuestFee    Int
+  extraGuestFee    Int // mattress (room) or extra-guest (villa) charges
   totalAmount      Int
   status           String   @default("CONFIRMED") // CONFIRMED | CANCELLED
   specialRequests  String?
