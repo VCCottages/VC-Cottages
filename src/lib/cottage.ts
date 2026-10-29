@@ -46,6 +46,7 @@ export const PRICING = {
   villaMaxGuests: 15,
   extraGuestFee: 700, // villa mode, per night per guest beyond villaIncludedGuests
   breakfastPerPerson: 250, // room mode only — paid at the property
+  advancePercent: 25, // pay-now option: 25% of the total (rounded), balance at check-in
 } as const;
 
 // ── Hero images ──
@@ -367,6 +368,8 @@ export type Quote = {
   cleaningFee: number;
   serviceFee: number;
   totalAmount: number;
+  advanceAmount: number; // 25% of total, rounded to the nearest rupee — pay-now option
+  dueAtStay: number; // balance payable at check-in
 };
 
 export function minNightsFor(mode: BookingMode): number {
@@ -398,6 +401,8 @@ export function quoteStay(
   const extraFeePerGuest = mode === "room" ? PRICING.extraMattressFee : PRICING.extraGuestFee;
   const extraGuests = Math.max(0, guests - included);
   const extraGuestFee = extraGuests * extraFeePerGuest * nights;
+  const totalAmount = baseAmount + extraGuestFee;
+  const advanceAmount = Math.round(totalAmount * (PRICING.advancePercent / 100));
 
   return {
     mode,
@@ -408,7 +413,9 @@ export function quoteStay(
     extraGuestFee,
     cleaningFee: 0,
     serviceFee: 0,
-    totalAmount: baseAmount + extraGuestFee,
+    totalAmount,
+    advanceAmount,
+    dueAtStay: totalAmount - advanceAmount,
   };
 }
 

@@ -24,6 +24,9 @@ model Booking {
   baseAmount       Int // room charges subtotal in INR
   extraGuestFee    Int // mattress (room) or extra-guest (villa) charges
   totalAmount      Int
+  paymentPlan      String   @default("FULL") // FULL | ADVANCE (25% now, rest at check-in)
+  amountPaid       Int      @default(0) // INR collected online
+  amountDue        Int      @default(0) // INR balance payable at check-in
   status           String   @default("CONFIRMED") // CONFIRMED | CANCELLED
   specialRequests  String?
   createdAt        DateTime @default(now())
