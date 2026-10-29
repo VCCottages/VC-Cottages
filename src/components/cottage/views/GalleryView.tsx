@@ -5,13 +5,18 @@ import { useStore } from "@/lib/store";
 import { PHOTOS } from "@/lib/cottage";
 import { cn } from "@/lib/utils";
 
-const CATEGORIES = ["All", "Exterior", "Living", "Bedrooms", "Dining", "Views & Outdoor"] as const;
+const CATEGORIES = ["All", "Exterior", "Living", "Bedrooms", "Bathrooms", "Dining", "Views & Outdoor"] as const;
 
 export default function GalleryView() {
   const { openLightbox, setLightboxPhotos } = useStore();
   const [cat, setCat] = useState<(typeof CATEGORIES)[number]>("All");
 
   const filtered = cat === "All" ? PHOTOS : PHOTOS.filter((p) => p.category === cat);
+
+  // only show chips that actually have photos (more categories arrive with photo set 2)
+  const activeCats = CATEGORIES.filter(
+    (c) => c === "All" || PHOTOS.some((p) => p.category === c)
+  );
 
   useEffect(() => {
     setLightboxPhotos(filtered.map((p) => ({ url: p.url, caption: p.caption })));
@@ -21,15 +26,15 @@ export default function GalleryView() {
     <div className="anim-fade-up mx-auto max-w-6xl px-4 py-12 sm:px-6">
       <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ember">Gallery</p>
       <h1 className="mt-2 font-display text-3xl font-semibold text-bark sm:text-4xl">
-        Every corner of the Haven
+        Every corner of the Retreat
       </h1>
       <p className="mt-3 max-w-2xl text-sm leading-relaxed text-cocoa sm:text-base">
-        Real spaces, real light. Tap any photo to open the full-screen viewer — use arrow
-        keys or swipe to move through the album.
+        Real rooms, real light — straight from the property. Tap any photo to open the
+        full-screen viewer — use arrow keys or swipe to move through the album.
       </p>
 
       <div className="nice-scroll mt-7 flex gap-2 overflow-x-auto pb-2">
-        {CATEGORIES.map((c) => (
+        {activeCats.map((c) => (
           <button
             key={c}
             onClick={() => setCat(c)}

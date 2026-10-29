@@ -33,13 +33,13 @@ export default function Header() {
               x="20"
               y="28.5"
               textAnchor="middle"
-              fontSize="10.5"
+              fontSize="13"
               fontWeight="700"
               fill="#C39A3F"
               fontFamily="Georgia, serif"
               letterSpacing="1"
             >
-              VC
+              R
             </text>
           </svg>
           <span className="font-display text-base font-semibold leading-tight text-bark sm:text-lg">

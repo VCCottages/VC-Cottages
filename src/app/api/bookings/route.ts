@@ -96,7 +96,7 @@ export async function POST(req: NextRequest) {
         {
           error:
             mode === "villa"
-              ? "A bedroom on those nights is already booked — the whole villa needs all 5 bedrooms free. Try different dates."
+              ? "Some bedrooms on those nights are already booked, so the entire villa isn't available then. Try different dates or book individual bedrooms."
               : "Some of those nights were just booked or blocked. Please choose different dates.",
         },
         { status: 409 }

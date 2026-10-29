@@ -51,7 +51,7 @@ export default function AboutView() {
       {/* Host story */}
       <section className="grid items-center gap-10 lg:grid-cols-2">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ember">Your hosts</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ember">Reception &amp; contact</p>
           <h1 className="mt-2 font-display text-3xl font-semibold text-bark sm:text-4xl">
             See you at the gate
           </h1>
@@ -61,7 +61,7 @@ export default function AboutView() {
             production runs — crowded viewpoints, buffet queues, hourly check-ins. Ours is
             the opposite: one villa, one guest family at a time, and everything arranged
             before you arrive. When you book direct with us, there&apos;s no platform between
-            you and your host — you get our best rate, our full attention, and a phone number
+            you and Reception — you get our best rate, our full attention, and a phone number
             that actually answers.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
@@ -154,7 +154,7 @@ export default function AboutView() {
         <div>
           <h2 className="font-display text-2xl font-semibold text-bark">Send an inquiry</h2>
           <p className="mt-1.5 text-sm text-muted-foreground">
-            Dates not working? Group bigger than 6? Corporate buyout? Write to us — we read
+            Dates not working? Group bigger than 15? Long-stay rates? Write to us — we read
             everything personally.
           </p>
           <form onSubmit={submit} className="mt-6 space-y-4">

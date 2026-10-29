@@ -20,13 +20,13 @@ import AvailabilityCalendar from "../AvailabilityCalendar";
 import {
   Mountain, Flame, Wifi, ChefHat, Car, UtensilsCrossed, BedDouble, ShowerHead,
   FlameKindling, Trees, Dog, WashingMachine, Music, Sparkles, ChevronDown, ShieldCheck,
-  Clock, MapPin, CalendarCheck, Users, BadgeCheck, Leaf, X,
+  Clock, MapPin, CalendarCheck, Users, BadgeCheck, Leaf, X, Tv,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const AMENITY_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   Mountain, Flame, Wifi, ChefHat, Car, UtensilsCrossed, BedDouble, ShowerHead,
-  FlameKindling, Trees, Dog, WashingMachine, Music, Sparkles,
+  FlameKindling, Trees, Dog, WashingMachine, Music, Sparkles, Tv,
 };
 
 const HIGHLIGHT_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -171,10 +171,10 @@ export default function CottageView() {
               <BedDouble className="h-4 w-4 text-ember" /> {COTTAGE.bedrooms} bedrooms · {COTTAGE.beds} beds
             </span>
             <span className="inline-flex items-center gap-2">
-              <ShowerHead className="h-4 w-4 text-ember" /> {COTTAGE.baths} baths
+              <ShowerHead className="h-4 w-4 text-ember" /> {COTTAGE.baths} attached bathrooms
             </span>
             <span className="inline-flex items-center gap-2">
-              <CalendarCheck className="h-4 w-4 text-ember" /> Rooms from 1 night · villa 2 nights
+              <CalendarCheck className="h-4 w-4 text-ember" /> No minimum stay · check-in {COTTAGE.checkInWindow}
             </span>
           </div>
 
@@ -204,14 +204,15 @@ export default function CottageView() {
             <h2 className="font-display text-2xl font-semibold text-bark">About this space</h2>
             <p className="mt-4 leading-relaxed text-cocoa">{COTTAGE.description}</p>
             <p className="mt-4 leading-relaxed text-cocoa">
-              The villa sleeps {COTTAGE.maxGuests} across {COTTAGE.bedrooms} bedrooms: two
-              ground-floor rooms that open onto the flower garden — including the stone-walled
-              king suite with its own sit-out — a first-floor mist-view double, the
-              book-lover&apos;s room stacked with Nilgiris paperbacks, and a cosy attic-style
-              fifth bedroom under the eaves. Every bedroom gets the morning sun and a heater
-              for cool nights. The lounge centres on the brick fireplace, the dining nook
-              seats the whole house for breakfast, and the kitchen is stocked for real
-              cooking — or call our cook and don&apos;t cook at all.
+              The villa sleeps {COTTAGE.maxGuests} across {COTTAGE.bedrooms} bedrooms — and
+              every bedroom has its own attached bathroom and toilet, so nobody queues in
+              the morning. Rooms are finished in warm woods and marble tones: comfy double
+              beds with premium linen, wall-mounted TVs, wardrobes, dressers and bedside
+              lamps, and the upper-floor balconies look out over the hills as the dusk
+              light fades. The ground-floor rooms step right out towards the garden, the
+              sitting corners are made for slow chai, and every bathroom is stocked with
+              24×7 hot water. The bonfire corner is where evenings end — chairs in a
+              circle, flames up, hills dark all around.
             </p>
             <p className="mt-4 leading-relaxed text-cocoa">
               Outside, potted geraniums and dahlias line the porch, the terrace has an iron
@@ -254,9 +255,8 @@ export default function CottageView() {
             <h2 className="font-display text-2xl font-semibold text-bark">Availability</h2>
             <p className="mt-1.5 text-sm text-muted-foreground">
               Crossed-out dates are booked or blocked — shown for{" "}
-              {draft.mode === "room" ? "bedroom" : "entire-villa"} bookings. Minimum{" "}
-              {minNightsFor(draft.mode)} night{minNightsFor(draft.mode) > 1 ? "s" : ""} · maximum{" "}
-              {COTTAGE.maxNights} nights.
+              {draft.mode === "room" ? "bedroom" : "entire-villa"} bookings. No minimum stay ·
+              maximum {COTTAGE.maxNights} nights.
             </p>
             <div className="mt-5 rounded-2xl border border-border bg-card p-4 sm:p-6">
               {loadingAvail ? (
@@ -290,8 +290,8 @@ export default function CottageView() {
             <h2 className="font-display text-2xl font-semibold text-bark">House rules &amp; policies</h2>
             <div className="mt-5 grid gap-4 sm:grid-cols-3">
               {[
-                { icon: <Clock className="h-5 w-5 text-ember" />, t: "Check-in / out", d: `Check-in ${COTTAGE.checkInWindow} · Check-out ${COTTAGE.checkOutTime}. Early check-in on request.` },
-                { icon: <ShieldCheck className="h-5 w-5 text-ember" />, t: "Cancellation", d: "Free up to 7 days before check-in. 50% credit note within 7 days. No-shows non-refundable." },
+                { icon: <Clock className="h-5 w-5 text-ember" />, t: "Check-in / out", d: `Standard check-in ${COTTAGE.checkInWindow} · check-out ${COTTAGE.checkOutTime}. Early check-in on request.` },
+                { icon: <ShieldCheck className="h-5 w-5 text-ember" />, t: "Cancellation", d: "Free cancellation up to 24 hours before check-in — full refund. Within 24 hours or no-show: non-refundable." },
                 { icon: <Users className="h-5 w-5 text-ember" />, t: "Good to know", d: "Pets welcome free. Smoking indoors not allowed. Quiet hours 10 PM – 7 AM. Parties on the lawn till 10 PM only." },
               ].map((r) => (
                 <div key={r.t} className="rounded-xl border border-border bg-card p-5">
@@ -448,8 +448,8 @@ function BookingWidget({
       </div>
       <p className="mt-2 text-xs text-muted-foreground">
         {mode === "room"
-          ? `Sleeps 2 (+1 extra mattress ${formatINR(PRICING.extraMattressFee)}/n) · breakfast ${formatINR(PRICING.breakfastPerPerson)}/person at the property`
-          : `All 5 bedrooms · sleeps 10–${PRICING.villaMaxGuests} · breakfast included`}
+          ? `Sleeps 2 adults + 1 child (extra bed ${formatINR(PRICING.extraMattressFee)}/n) · breakfast ${formatINR(PRICING.breakfastPerPerson)}/person at the property`
+          : `All 5 bedrooms · up to ${PRICING.villaMaxGuests} guests · breakfast included`}
       </p>
 
       <div className="mt-4 overflow-hidden rounded-xl border border-border">
@@ -536,7 +536,7 @@ function BookingWidget({
           {quote.extraGuestFee > 0 && (
             <div className="flex justify-between text-cocoa">
               <span>
-                {mode === "room" ? "Extra mattress" : "Extra guests"} × {quote.nights}n
+                {mode === "room" ? "Extra bed" : "Extra guests"} × {quote.nights}n
               </span>
               <span>{formatINR(quote.extraGuestFee)}</span>
             </div>

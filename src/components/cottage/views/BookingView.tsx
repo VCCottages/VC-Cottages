@@ -40,8 +40,8 @@ const MODES: {
     price: `${formatINR(PRICING.roomNight)}/night`,
     blurb: "Any one of the 5 bedrooms, assigned at check-in",
     perks: [
-      "Sleeps 2 adults · extra mattress ₹500",
-      "1-night stays welcome",
+      "Sleeps 2 adults + 1 child · extra bed ₹500/night",
+      "Attached bathroom with 24×7 hot water",
       `Breakfast add-on ${formatINR(PRICING.breakfastPerPerson)}/person, paid at the property`,
     ],
   },
@@ -50,11 +50,11 @@ const MODES: {
     icon: Home,
     title: "The entire villa",
     price: `${formatINR(PRICING.villaNight)}/night`,
-    blurb: "All 5 bedrooms, lounge, garden & kitchen to yourselves",
+    blurb: "All 5 bedrooms, garden & bonfire corner to yourselves",
     perks: [
-      "Sleeps 10 (2 per room) · up to 15 with extra beds",
+      "Up to 15 guests · extra guests ₹700/night",
       "Complimentary breakfast for everyone",
-      "2-night minimum · requires all 5 rooms free",
+      "No minimum stay — book 1 night or more",
     ],
   },
 ];
@@ -270,8 +270,7 @@ export default function BookingView() {
                 When are you coming?
               </h3>
               <p className="mt-1 text-sm text-muted-foreground">
-                {minNightsFor(mode)}-night minimum{mode === "villa" ? " · needs all 5 bedrooms free" : ""} ·
-                checkout day overlaps allowed
+                Standard check-in {COTTAGE.checkInWindow} · check-out {COTTAGE.checkOutTime} · no minimum stay
               </p>
               <div className="mt-5">
                 {loadingAvail ? (
@@ -297,8 +296,8 @@ export default function BookingView() {
                     <p className="text-sm font-semibold text-bark">Guests</p>
                     <p className="text-xs text-muted-foreground">
                       {mode === "room"
-                        ? `2 included · max ${PRICING.roomMaxGuests} with an extra mattress (${formatINR(PRICING.extraMattressFee)}/night)`
-                        : `${PRICING.villaIncludedGuests} included · max ${PRICING.villaMaxGuests} · extra guests ${formatINR(PRICING.extraGuestFee)}/night`}
+                        ? `2 adults included · max 2 adults + 1 child (extra bed ${formatINR(PRICING.extraMattressFee)}/night)`
+                        : `${PRICING.villaIncludedGuests} included · up to ${PRICING.villaMaxGuests} guests · extra guests ${formatINR(PRICING.extraGuestFee)}/night`}
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
@@ -449,7 +448,7 @@ export default function BookingView() {
                   )}
                 </button>
                 <p className="text-center text-xs text-muted-foreground">
-                  Free cancellation until 7 days before check-in · {formatINR(0)} charged today in test mode
+                  Free cancellation until 24 hours before check-in · {formatINR(0)} charged today in test mode
                 </p>
               </form>
             </section>
@@ -490,13 +489,13 @@ export default function BookingView() {
                   <h3 className="text-sm font-semibold text-bark">What happens next</h3>
                   <ol className="mt-2.5 list-decimal space-y-1.5 pl-4 text-sm text-cocoa">
                     <li>Confirmation &amp; receipt emailed to you</li>
-                    <li>Host WhatsApps you within an hour</li>
+                    <li>Reception WhatsApps you within an hour</li>
                     <li>
                       {confirmation.mode === "ROOM"
                         ? "Breakfast add-on & menu arranged on arrival"
                         : "Breakfast menu & pickup arranged before arrival"}
                     </li>
-                    <li>Free cancellation until 7 days prior</li>
+                    <li>Free cancellation until 24 hours before check-in</li>
                   </ol>
                 </div>
                 <div className="sm:col-span-2 flex flex-wrap gap-3">
@@ -507,7 +506,7 @@ export default function BookingView() {
                     target="_blank" rel="noreferrer"
                     className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#25D366] px-6 py-3.5 text-base font-semibold text-white shadow transition hover:brightness-105"
                   >
-                    <MessageCircle className="h-5 w-5" /> Message your host
+                    <MessageCircle className="h-5 w-5" /> Message Reception
                   </a>
                   <button
                     onClick={() => { setView("home"); }}
@@ -555,7 +554,7 @@ export default function BookingView() {
                   <span>
                     {formatINR(quote.nightRate)} × {quote.nights} night{quote.nights > 1 ? "s" : ""}
                     <span className="block text-xs text-muted-foreground">
-                      {mode === "room" ? "one bedroom · sleeps 2" : "all 5 bedrooms · breakfast included"}
+                      {mode === "room" ? "one bedroom · 2 adults + 1 child" : "all 5 bedrooms · breakfast included"}
                     </span>
                   </span>
                   <span>{formatINR(quote.baseAmount)}</span>
@@ -564,7 +563,7 @@ export default function BookingView() {
                   <div className="flex justify-between text-cocoa">
                     <span>
                       {mode === "room"
-                        ? `Extra mattress (${quote.extraGuests} × ${quote.nights}n)`
+                        ? `Extra bed (${quote.extraGuests} × ${quote.nights}n)`
                         : `Extra guests beyond ${PRICING.villaIncludedGuests} (${quote.extraGuests} × ${quote.nights}n)`}
                     </span>
                     <span>{formatINR(quote.extraGuestFee)}</span>

@@ -5,6 +5,8 @@ import {
   COTTAGE,
   PHOTOS,
   HERO_IMAGE,
+  HERO_IMAGE_HOVER,
+  HERO_FALLBACK,
   HIGHLIGHTS,
   REVIEWS,
   PRICING,
@@ -33,18 +35,41 @@ const HIGHLIGHT_ICONS: Record<string, React.ReactNode> = {
   Trail: <Trees className="h-6 w-6" />,
 };
 
+// Hide an <img> layer if the file isn't there yet (photo set 2 pending)
+function hideSelf(e: React.SyntheticEvent<HTMLImageElement>) {
+  const img = e.currentTarget;
+  if (img.dataset.fbk) return;
+  img.dataset.fbk = "1";
+  img.style.visibility = "hidden";
+}
+
 export default function HomeView() {
   const setView = useStore((s) => s.setView);
 
   return (
     <div className="anim-fade-up">
-      {/* ── Hero ── */}
-      <section className="relative grain min-h-[78vh] sm:min-h-[86vh]">
+      {/* ── Hero — Exterior.jpeg by default, Night Lite Facade.jpeg on hover ── */}
+      <section className="group relative grain min-h-[78vh] sm:min-h-[86vh]">
         { }
+        {/* base layer: shown until exterior.jpeg arrives */}
+        <img
+          src={HERO_FALLBACK}
+          alt=""
+          aria-hidden
+          className="absolute inset-0 h-full w-full object-cover"
+        />
         <img
           src={HERO_IMAGE}
-          alt="Ooty Royal Mist Retreat stone villa with flower pots under the Nilgiris hills"
-          className="absolute inset-0 h-full w-full object-cover"
+          onError={hideSelf}
+          alt="Ooty Royal Mist Retreat — the retreat exterior by day"
+          className="absolute inset-0 h-full w-full object-cover text-transparent [font-size:0]"
+        />
+        <img
+          src={HERO_IMAGE_HOVER}
+          onError={hideSelf}
+          alt=""
+          aria-hidden
+          className="absolute inset-0 h-full w-full object-cover text-transparent [font-size:0] opacity-0 transition-opacity duration-700 group-hover:opacity-100"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-bark/90 via-bark/35 to-bark/30" />
         <div className="relative mx-auto flex min-h-[78vh] max-w-6xl flex-col justify-end px-4 pb-14 pt-24 sm:min-h-[86vh] sm:px-6 sm:pb-20">
@@ -59,9 +84,9 @@ export default function HomeView() {
               {COTTAGE.tagline}
             </p>
             <p className="anim-fade-up-2 mt-4 max-w-xl text-sm leading-relaxed text-cream/80 sm:text-base">
-              A family-run stone villa wrapped in flower gardens above Coonoor — mist-veiled
-              tea estates out of every window, a wood-burning fireplace lounge for cold
-              Nilgiris evenings, and breakfast that tastes like home.
+              A homely hillside retreat above Coonoor — mountain views out of every
+              window, a bonfire corner for chilly Nilgiris evenings, and breakfast
+              that tastes like home.
             </p>
             <div className="anim-fade-up-3 mt-7 flex flex-wrap items-center gap-3">
               <button
@@ -94,10 +119,10 @@ export default function HomeView() {
       <section className="border-b border-border bg-card">
         <div className="mx-auto grid max-w-6xl grid-cols-2 divide-x divide-border px-4 sm:grid-cols-4 sm:px-6">
           {[
-            { icon: <BedDouble className="h-5 w-5 text-ember" />, top: `${COTTAGE.bedrooms} comfortable rooms`, sub: `${COTTAGE.beds} beds · stone & pine interiors` },
-            { icon: <Users className="h-5 w-5 text-ember" />, top: `Sleeps ${COTTAGE.maxGuests}`, sub: "or book a single bedroom for 2" },
+            { icon: <BedDouble className="h-5 w-5 text-ember" />, top: `${COTTAGE.bedrooms} comfortable rooms`, sub: `${COTTAGE.baths} attached bathrooms · hot water 24×7` },
+            { icon: <Users className="h-5 w-5 text-ember" />, top: `Sleeps ${COTTAGE.maxGuests}`, sub: "or a private bedroom for 2 adults + 1 child" },
             { icon: <Mountain className="h-5 w-5 text-ember" />, top: "Mountain views", sub: "1,850 m in the Nilgiris" },
-            { icon: <Flame className="h-5 w-5 text-ember" />, top: "Fireplace + bonfire", sub: "firewood & marshmallows in" },
+            { icon: <Flame className="h-5 w-5 text-ember" />, top: "Bonfire + mountain views", sub: "firewood, chairs & starlit skies" },
           ].map((s, i) => (
             <div key={i} className="flex items-center gap-3 px-3 py-5 sm:px-5">
               <div className="hidden sm:block">{s.icon}</div>
@@ -128,10 +153,10 @@ export default function HomeView() {
             </p>
             <div className="mt-7 grid grid-cols-2 gap-3 sm:max-w-md">
               {[
-                { icon: <Bath className="h-4 w-4 text-ember" />, t: `Check-in ${COTTAGE.checkInWindow.split("–")[0].trim()}` },
+                { icon: <Bath className="h-4 w-4 text-ember" />, t: `Check-in ${COTTAGE.checkInWindow} · out ${COTTAGE.checkOutTime}` },
                 { icon: <CalendarCheck className="h-4 w-4 text-ember" />, t: "Instant booking confirmation" },
-                { icon: <ChefHat className="h-4 w-4 text-ember" />, t: "Breakfast included daily" },
-                { icon: <MessageCircle className="h-4 w-4 text-ember" />, t: `Host replies ${COTTAGE.responseTime}` },
+                { icon: <ChefHat className="h-4 w-4 text-ember" />, t: "Home-style Nilgiris breakfast" },
+                { icon: <MessageCircle className="h-4 w-4 text-ember" />, t: `Reception replies ${COTTAGE.responseTime}` },
               ].map((i, idx) => (
                 <p key={idx} className="flex items-center gap-2 text-sm font-medium text-bark">
                   {i.icon} {i.t}
@@ -152,8 +177,8 @@ export default function HomeView() {
               className="mt-8 h-48 w-full rounded-xl object-cover shadow-md sm:h-64"
             />
             <img
-              src={PHOTOS[8].url}
-              alt={PHOTOS[8].caption}
+              src={PHOTOS[9].url}
+              alt={PHOTOS[9].caption}
               className="-mt-4 h-44 w-full rounded-xl object-cover shadow-md sm:h-56"
             />
             <img
@@ -291,9 +316,8 @@ export default function HomeView() {
             Your weekend in the mountains starts here
           </h2>
           <p className="relative mx-auto mt-3 max-w-xl text-sm leading-relaxed text-primary-foreground/90 sm:text-base">
-            Direct bookings get our best rate — no platform fees, free date changes within 7
-            days, and a welcome hamper of estate-fresh Nilgiris tea &amp; homemade chocolate
-            on arrival.
+            Direct bookings get our best rate — no platform fees, free cancellation
+            up to 24 hours before check-in, and a warm Nilgiris welcome on arrival.
           </p>
           <div className="relative mt-8 flex flex-wrap justify-center gap-3">
             <button
@@ -308,7 +332,7 @@ export default function HomeView() {
               rel="noreferrer"
               className="inline-flex items-center gap-2 rounded-full border border-cream/50 px-8 py-3.5 text-base font-semibold text-cream transition hover:bg-cream/10"
             >
-              <MessageCircle className="h-5 w-5" /> Chat with your host
+              <MessageCircle className="h-5 w-5" /> Chat with Reception
             </a>
           </div>
         </div>

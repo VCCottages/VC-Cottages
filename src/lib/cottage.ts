@@ -6,14 +6,14 @@ export const COTTAGE = {
   location: "Bengal 7 Acra, Near Begal Tea Factory, Coonoor",
   region: "Coonoor, The Nilgiris",
   description:
-    "Set on a quiet tea-estate lane at 1,850 m above sea level, Ooty Royal Mist Retreat is a two-storey stone villa wrapped in flower gardens on Bengal 7 Acre, just past the Begal Tea Factory in Coonoor. Five comfortable bedrooms open onto mountain and tea-garden views, mist rolls over the balcony almost every evening, and the lounge's wood-burning fireplace keeps chilly Nilgiris nights warm. Book a single bedroom from ₹3,500 a night, or take the whole villa for ₹25,000 a night with breakfast included — a homely stay with peaceful vibes and relaxed moments, where nature feels like home.",
-  propertyType: "5-bedroom stone villa",
+    "Set on a quiet lane at 1,850 m above sea level on Bengal 7 Acre, just past the Begal Tea Factory in Coonoor, Ooty Royal Mist Retreat is a homely hill retreat wrapped in greenery. All five comfortable bedrooms come with their own attached bathroom and toilet, and open onto mountain and tea-garden views — mist rolls over the balcony almost every evening, and the bonfire corner keeps chilly Nilgiris nights warm. Book a single bedroom from ₹3,500 a night, or take the whole villa for ₹25,000 a night with breakfast included — a homely stay with peaceful vibes and relaxed moments, where nature feels like home.",
+  propertyType: "5-bedroom retreat · all attached baths",
   bedrooms: 5,
   beds: 7,
-  baths: 4,
+  baths: 5,
   maxGuests: 15,
   includedGuests: 10,
-  minNights: 2,
+  minNights: 1,
   minNightsRoom: 1,
   maxNights: 14,
   rating: 4.88,
@@ -21,13 +21,13 @@ export const COTTAGE = {
   bookedTimesThisMonth: 9,
   responseTime: "within an hour",
   host: {
-    name: "Vikram & Chitra",
-    initials: "VC",
+    name: "Reception",
+    initials: "R",
     joined: "Hosting since 2021",
-    bio: "Nilgiris-born Vikram and Chitra restored Vikram's family stone house on Bengal 7 Acre into a four-bedroom retreat, keeping the original granite walls, both fireplaces and the flower garden his grandmother planted. They live 15 minutes away and love sending guests to the right tea stall, the exact toy-train timings and mist-view points only locals know.",
+    bio: "Our front-desk Reception team looks after everything at Ooty Royal Mist Retreat — check-in and check-out, breakfast menus, bonfire evenings, pickups from Coonoor station and honest local tips on tea stalls, toy-train timings and mist-view points only locals know. Message us on WhatsApp any time; a real person answers, usually within the hour.",
   },
-  checkInWindow: "1:00 PM – 7:00 PM",
-  checkOutTime: "10:30 AM",
+  checkInWindow: "12:00 PM",
+  checkOutTime: "11:00 AM",
   whatsapp: "919489392414",
   phone: "+91 94893 92414",
   altPhone: "+91 94423 69384",
@@ -39,8 +39,8 @@ export const COTTAGE = {
 
 export const PRICING = {
   roomNight: 3500, // one bedroom, per night
-  roomMaxGuests: 3, // 2 adults + 1 extra mattress
-  extraMattressFee: 500, // per night, 3rd guest in a room
+  roomMaxGuests: 3, // 2 adults + 1 child
+  extraMattressFee: 500, // per night, extra bed for the child / 3rd guest in a room
   villaNight: 25000, // entire 5-bedroom villa, per night, breakfast included
   villaIncludedGuests: 10, // 2 per bedroom
   villaMaxGuests: 15,
@@ -48,98 +48,74 @@ export const PRICING = {
   breakfastPerPerson: 250, // room mode only — paid at the property
 } as const;
 
+// ── Hero images ──
+// Exterior.jpeg is the default; hovering the hero swaps to Night Lite Facade.jpeg.
+// Until those originals arrive (next photo set), HERO_FALLBACK shows instead.
+export const HERO_IMAGE = "/images/exterior.jpeg";
+export const HERO_IMAGE_HOVER = "/images/night-lite-facade.jpeg";
+export const HERO_FALLBACK = "/images/bedroom-1-balcony.jpeg";
+
 export type BookingMode = "room" | "villa";
 
 export type Photo = {
   url: string;
   caption: string;
-  category: "Exterior" | "Living" | "Bedrooms" | "Dining" | "Views & Outdoor";
+  category: "Exterior" | "Living" | "Bedrooms" | "Bathrooms" | "Dining" | "Views & Outdoor";
 };
 
+// ── Real property photos (set 1 of 2 — 10 of 22) ──
 export const PHOTOS: Photo[] = [
   {
-    url: "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/3a80774707cd.jpeg",
-    caption: "The villa above the tea slopes",
-    category: "Exterior",
-  },
-  {
-    url: "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/e6feab310259.jpg",
-    caption: "Mist-view king room with stone wall",
+    url: "/images/bedroom-1.jpeg",
+    caption: "Bedroom 1 · mountain-view double at dusk",
     category: "Bedrooms",
   },
   {
-    url: "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/c806d94ddffb.jpg",
-    caption: "The fireplace lounge",
+    url: "/images/bedroom-1-balcony.jpeg",
+    caption: "Bedroom 1 balcony chairs · last light on the hills",
+    category: "Views & Outdoor",
+  },
+  {
+    url: "/images/bedroom-2.jpeg",
+    caption: "Bedroom 2 · bright, cosy & warm-lit",
+    category: "Bedrooms",
+  },
+  {
+    url: "/images/bedroom-3.jpeg",
+    caption: "Bedroom 3 · marble wardrobes & warm lamps",
+    category: "Bedrooms",
+  },
+  {
+    url: "/images/bedroom-3-balcony.jpeg",
+    caption: "Bedroom 3 · the balcony view at night",
+    category: "Bedrooms",
+  },
+  {
+    url: "/images/bedroom-3-alt.jpeg",
+    caption: "Bedroom 3 · second angle with overhead cabinets",
+    category: "Bedrooms",
+  },
+  {
+    url: "/images/bedroom-3-sitting.jpeg",
+    caption: "In-room sitting corner for slow evenings",
     category: "Living",
   },
   {
-    url: "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/d02cb99cb7ae.jpg",
-    caption: "Morning mist from the balcony",
-    category: "Views & Outdoor",
+    url: "/images/bathroom-1.jpeg",
+    caption: "Attached bathroom · 24×7 hot water",
+    category: "Bathrooms",
   },
   {
-    url: "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/2a114105badd.jpeg",
-    caption: "Great room around the stone hearth",
+    url: "/images/passage.jpeg",
+    caption: "First-floor passage, softly lit",
     category: "Living",
   },
   {
-    url: "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/afc14fb76dd4.jpg",
-    caption: "Flower-lined walkway across the lawn",
-    category: "Exterior",
-  },
-  {
-    url: "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/3b3de018c4a0.jpg",
-    caption: "The Nilgiri Mountain Railway curls past the estate",
-    category: "Views & Outdoor",
-  },
-  {
-    url: "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/3dd605f77114.jpg",
-    caption: "Sun-washed pine bedroom",
-    category: "Bedrooms",
-  },
-  {
-    url: "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/5681d82fc8bd.jpg",
-    caption: "Bright café-style dining nook",
-    category: "Dining",
-  },
-  {
-    url: "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/d7849655a427.jpeg",
-    caption: "Tea-slope walking trail behind the property",
-    category: "Views & Outdoor",
-  },
-  {
-    url: "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/744910676b2d.jpg",
-    caption: "Fire-pit evenings on the terrace",
-    category: "Views & Outdoor",
-  },
-  {
-    url: "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/e75d44f1aec4.jpg",
-    caption: "The book-lover's room",
-    category: "Bedrooms",
-  },
-  {
-    url: "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/cc3b899a927b.jpg",
-    caption: "Royal Mist across the valley",
-    category: "Exterior",
-  },
-  {
-    url: "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/84b63c325c5e.jpg",
-    caption: "Garden high tea on the lawn",
-    category: "Dining",
-  },
-  {
-    url: "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/393e40c8f23e.jpg",
-    caption: "Veranda rockers for slow evenings",
-    category: "Views & Outdoor",
-  },
-  {
-    url: "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/e5d4b9a27a46.jpg",
-    caption: "Terraced flower gardens of Bengal 7 Acre",
+    url: "/images/bonfire.jpeg",
+    caption: "Bonfire corner · chairs around the flames",
     category: "Views & Outdoor",
   },
 ];
-
-export const HERO_IMAGE = PHOTOS[0].url;
 
 export type Review = {
   name: string;
@@ -156,7 +132,7 @@ export const REVIEWS: Review[] = [
     city: "Delhi",
     date: "October 2026",
     rating: 5,
-    text: "We booked for a 3-day weekend and didn't want to leave. Watching mist roll over the tea estate from the balcony with a cup of their Nilgiris chai is something I'll remember for years. Chitra's breakfasts felt like home. Booking on the site was smoother than any platform — instant confirmation.",
+    text: "We booked for a 3-day weekend and didn't want to leave. Watching mist roll over the hills from the balcony with a cup of their Nilgiris chai is something I'll remember for years. The home-style breakfasts felt just like home. Booking on the site was smoother than any platform — instant confirmation.",
     avatarHue: 20,
   },
   {
@@ -164,15 +140,15 @@ export const REVIEWS: Review[] = [
     city: "Mumbai",
     date: "September 2026",
     rating: 5,
-    text: "Travelled with 5 friends for a workation cum mini-reunion. WiFi held up for all our calls, the fireplace evenings were legendary, and Murugan's guided tea-trail walk at 7 AM is a must. The stone villa is even better than the photos.",
+    text: "Travelled with 5 friends for a workation cum mini-reunion. WiFi held up for all our calls, the bonfire evenings were legendary, and Murugan's guided tea-trail walk at 7 AM is a must. The retreat is even better than the photos.",
     avatarHue: 100,
   },
   {
-    name: "Ananya & Vikram Iyer",
+    name: "Ananya & Karthik Iyer",
     city: "Bengaluru",
     date: "September 2026",
     rating: 5,
-    text: "Perfect anniversary stay. The hosts had fresh Nilgiris flowers and a cake ready on arrival — thoughtful touches everywhere. The garden, the potted geraniums, the mist — pure nature as promised. Direct booking got us the host discount too.",
+    text: "Perfect anniversary stay. A setup of fresh Nilgiris flowers and a cake was waiting in our room on arrival — thoughtful touches everywhere. The garden, the bonfire, the mist — pure nature as promised. Direct booking got us the best rate too.",
     avatarHue: 350,
   },
   {
@@ -180,7 +156,7 @@ export const REVIEWS: Review[] = [
     city: "Chandigarh",
     date: "August 2026",
     rating: 4,
-    text: "Gorgeous property with killer mountain views. The estate lane is narrow — take a sedan, or call ahead and Vikram arranges a pickup from Coonoor station. Fireplace, bonfire, great homely food. Kids loved the garden.",
+    text: "Gorgeous property with killer mountain views. The estate lane is narrow — take a sedan, or call ahead and Reception arranges a pickup from Coonoor station. Attached bathrooms were spotless, hot water round the clock. Kids loved the garden.",
     avatarHue: 55,
   },
   {
@@ -188,7 +164,7 @@ export const REVIEWS: Review[] = [
     city: "Pune",
     date: "July 2026",
     rating: 5,
-    text: "Monsoon staycation done right. Rain on the stone walls, hot chocolate, board games and that fireplace lounge. The caretaker Murugan took such good care of us — even pointed us to the toy-train viaduct photo spot.",
+    text: "Monsoon staycation done right. Rain on the windows, hot chocolate, board games and that bonfire corner. The caretaker Murugan took such good care of us — even pointed us to the toy-train viaduct photo spot.",
     avatarHue: 200,
   },
   {
@@ -206,12 +182,12 @@ export type Amenity = { icon: string; label: string; note?: string };
 export const AMENITIES: Amenity[] = [
   { icon: "Mountain", label: "Mountain & tea-garden views", note: "Every bedroom faces the valley" },
   { icon: "Wifi", label: "Free high-speed Wi-Fi · 40 Mbps", note: "Workation friendly" },
-  { icon: "Flame", label: "Wood-burning fireplace lounge", note: "Firewood included on chilly nights" },
+  { icon: "Tv", label: "Wall-mounted TV in every bedroom", note: "With room heaters & premium linen" },
   { icon: "ChefHat", label: "Home-style cook on request", note: "Nilgiris & South Indian menus" },
   { icon: "Car", label: "Free on-site parking", note: "2 cars under the porch" },
   { icon: "UtensilsCrossed", label: "Fully equipped kitchen", note: "Filter coffee & tea box on us" },
   { icon: "BedDouble", label: "5 comfortable bedrooms · 7 beds", note: "Premium linen & room heaters" },
-  { icon: "ShowerHead", label: "4 baths · 24×7 hot water", note: "Solar + geyser backup" },
+  { icon: "ShowerHead", label: "5 attached bathrooms · 24×7 hot water", note: "Every bedroom has its own bathroom & toilet" },
   { icon: "FlameKindling", label: "Bonfire corner in the garden", note: "Complimentary once per stay" },
   { icon: "Trees", label: "Private tea-garden walking trail", note: "Guided estate walk at 7 AM" },
   { icon: "Dog", label: "Pet friendly", note: "Fur babies welcome free" },
@@ -228,13 +204,13 @@ export const HIGHLIGHTS = [
   },
   {
     icon: "Hearth",
-    title: "Fireplace evenings",
-    text: "A wood-burning fireplace anchors the lounge. First fire is lit before you arrive on chilly nights — board games and filter coffee included.",
+    title: "Bonfire evenings",
+    text: "As the hills go dark, the bonfire is lit and the chairs come out in a circle — warmth, stories and starlit skies, the homely way to end a mountain day.",
   },
   {
     icon: "Chef",
     title: "Homely Nilgiris kitchen",
-    text: "Chitra's kitchen serves home-style comfort — puttu and kadala, vegetable stew, homemade granola — from a menu you build at check-in.",
+    text: "Our kitchen serves home-style comfort — puttu and kadala, vegetable stew, homemade granola — from a menu you build at check-in.",
   },
   {
     icon: "Trail",
@@ -250,11 +226,11 @@ export const FAQS = [
   },
   {
     q: "Is food included in the tariff?",
-    a: "Entire-villa bookings include a complimentary home-style Nilgiris breakfast for everyone. Bedroom guests can add breakfast for ₹250 per person per day, payable at the property. Lunch and dinner can be ordered from our in-house kitchen menu — pay per meal directly to the cook. A garden BBQ or bonfire dinner can be pre-booked for ₹800 per person, and Chitra's homemade chocolate is always on the house.",
+    a: "Entire-villa bookings include a complimentary home-style Nilgiris breakfast for everyone. Bedroom guests can add breakfast for ₹250 per person per day, payable at the property. Lunch and dinner can be ordered from our in-house kitchen menu — pay per meal directly to the cook. A garden BBQ or bonfire dinner can be pre-booked for ₹800 per person, and our homemade chocolate is always on the house.",
   },
   {
     q: "What is the cancellation policy?",
-    a: "Free cancellation up to 7 days before check-in for a full refund. Within 7 days, 50% of the stay is refundable as a credit note valid for 12 months. No-shows are non-refundable.",
+    a: "Free cancellation up to 24 hours before check-in — full refund, no questions asked. Cancellations within 24 hours of check-in and no-shows are non-refundable.",
   },
   {
     q: "Is the villa suitable for children and pets?",

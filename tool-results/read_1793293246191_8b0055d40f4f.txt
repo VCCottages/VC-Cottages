@@ -1,0 +1,597 @@
+     1→     1→"use client";
+     2→     2→
+     3→     3→import { useEffect, useMemo, useState } from "react";
+     4→     4→import { useStore } from "@/lib/store";
+     5→     5→import {
+     6→     6→  COTTAGE, PRICING, quoteStay, formatINR, formatDateShort, whatsappLink,
+     7→     7→  minNightsFor, maxGuestsFor, type BookingMode,
+     8→     8→} from "@/lib/cottage";
+     9→     9→import AvailabilityCalendar from "../AvailabilityCalendar";
+    10→    10→import { Stars } from "../Stars";
+    11→    11→import { Input } from "@/components/ui/input";
+    12→    12→import { Label } from "@/components/ui/label";
+    13→    13→import { Textarea } from "@/components/ui/textarea";
+    14→    14→import { useToast } from "@/hooks/use-toast";
+    15→    15→import {
+    16→    16→  ArrowLeft, ArrowRight, CalendarDays, Users, CreditCard, CheckCircle2,
+    17→    17→  PartyPopper, Lock, MessageCircle, ShieldCheck, Loader2, BedDouble, Home, Coffee,
+    18→    18→} from "lucide-react";
+    19→    19→import { cn } from "@/lib/utils";
+    20→    20→
+    21→    21→type Step = 1 | 2 | 3 | 4;
+    22→    22→
+    23→    23→type Confirmation = {
+    24→    24→  confirmationCode: string;
+    25→    25→  mode: string;
+    26→    26→  checkIn: string;
+    27→    27→  checkOut: string;
+    28→    28→  guests: number;
+    29→    29→  totalAmount: number;
+    30→    30→  guestName: string;
+    31→    31→};
+    32→    32→
+    33→    33→const MODES: {
+    34→    34→  id: BookingMode; icon: typeof Home; title: string; price: string; blurb: string; perks: string[];
+    35→    35→}[] = [
+    36→    36→  {
+    37→    37→    id: "room",
+    38→    38→    icon: BedDouble,
+    39→    39→    title: "A private bedroom",
+    40→    40→    price: `${formatINR(PRICING.roomNight)}/night`,
+    41→    41→    blurb: "Any one of the 5 bedrooms, assigned at check-in",
+    42→    42→    perks: [
+    43→    43→      "Sleeps 2 adults · extra mattress ₹500",
+    44→    44→      "1-night stays welcome",
+    45→    45→      `Breakfast add-on ${formatINR(PRICING.breakfastPerPerson)}/person, paid at the property`,
+    46→    46→    ],
+    47→    47→  },
+    48→    48→  {
+    49→    49→    id: "villa",
+    50→    50→    icon: Home,
+    51→    51→    title: "The entire villa",
+    52→    52→    price: `${formatINR(PRICING.villaNight)}/night`,
+    53→    53→    blurb: "All 5 bedrooms, lounge, garden & kitchen to yourselves",
+    54→    54→    perks: [
+    55→    55→      "Sleeps 10 (2 per room) · up to 15 with extra beds",
+    56→    56→      "Complimentary breakfast for everyone",
+    57→    57→      "2-night minimum · requires all 5 rooms free",
+    58→    58→    ],
+    59→    59→  },
+    60→    60→];
+    61→    61→
+    62→    62→export default function BookingView() {
+    63→    63→  const { draft, setDraft, setView } = useStore();
+    64→    64→  const { toast } = useToast();
+    65→    65→  const [step, setStep] = useState<Step>(1);
+    66→    66→  const [roomUnavail, setRoomUnavail] = useState<Set<string>>(new Set());
+    67→    67→  const [villaUnavail, setVillaUnavail] = useState<Set<string>>(new Set());
+    68→    68→  const [loadingAvail, setLoadingAvail] = useState(true);
+    69→    69→  const [guest, setGuest] = useState({ name: "", email: "", phone: "", requests: "" });
+    70→    70→  const [card, setCard] = useState({ number: "", name: "", expiry: "", cvv: "" });
+    71→    71→  const [placing, setPlacing] = useState(false);
+    72→    72→  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+    73→    73→
+    74→    74→  useEffect(() => {
+    75→    75→    let live = true;
+    76→    76→    fetch("/api/availability")
+    77→    77→      .then((r) => r.json())
+    78→    78→      .then((d) => {
+    79→    79→        if (!live) return;
+    80→    80→        setRoomUnavail(new Set(d.roomUnavailable ?? []));
+    81→    81→        setVillaUnavail(new Set(d.villaUnavailable ?? []));
+    82→    82→      })
+    83→    83→      .catch(() => {})
+    84→    84→      .finally(() => live && setLoadingAvail(false));
+    85→    85→    return () => {
+    86→    86→      live = false;
+    87→    87→    };
+    88→    88→  }, []);
+    89→    89→
+    90→    90→  const mode = draft.mode;
+    91→    91→  const avail = mode === "room" ? roomUnavail : villaUnavail;
+    92→    92→  const gMax = maxGuestsFor(mode);
+    93→    93→
+    94→    94→  // keep guests within bounds when mode changes
+    95→    95→  useEffect(() => {
+    96→    96→    if (draft.guests > maxGuestsFor(draft.mode)) {
+    97→    97→      setDraft({ guests: maxGuestsFor(draft.mode) });
+    98→    98→    }
+    99→    99→  }, [draft.mode]);
+   100→   100→
+   101→   101→  function switchMode(m: BookingMode) {
+   102→   102→    if (m === mode) return;
+   103→   103→    // availability differs per mode — reset picked dates
+   104→   104→    setDraft({ mode: m, checkIn: null, checkOut: null });
+   105→   105→  }
+   106→   106→
+   107→   107→  const quote = useMemo(
+   108→   108→    () =>
+   109→   109→      draft.checkIn && draft.checkOut
+   110→   110→        ? quoteStay(draft.checkIn, draft.checkOut, draft.guests, mode)
+   111→   111→        : null,
+   112→   112→    [draft.checkIn, draft.checkOut, draft.guests, mode]
+   113→   113→  );
+   114→   114→
+   115→   115→  const canNext1 = !!quote;
+   116→   116→  const canNext2 =
+   117→   117→    guest.name.trim().length >= 2 &&
+   118→   118→    /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(guest.email) &&
+   119→   119→    /^[+\d][\d\s-]{8,}$/.test(guest.phone.trim());
+   120→   120→
+   121→   121→  async function placeBooking() {
+   122→   122→    if (!quote || !draft.checkIn || !draft.checkOut) return;
+   123→   123→    setPlacing(true);
+   124→   124→    try {
+   125→   125→      const res = await fetch("/api/bookings", {
+   126→   126→        method: "POST",
+   127→   127→        headers: { "Content-Type": "application/json" },
+   128→   128→        body: JSON.stringify({
+   129→   129→          mode: mode === "room" ? "ROOM" : "VILLA",
+   130→   130→          checkIn: draft.checkIn,
+   131→   131→          checkOut: draft.checkOut,
+   132→   132→          guests: draft.guests,
+   133→   133→          guestName: guest.name.trim(),
+   134→   134→          guestEmail: guest.email.trim(),
+   135→   135→          guestPhone: guest.phone.trim(),
+   136→   136→          specialRequests: guest.requests.trim(),
+   137→   137→        }),
+   138→   138→      });
+   139→   139→      const data = await res.json();
+   140→   140→      if (!res.ok) {
+   141→   141→        toast({
+   142→   142→          title: "Booking failed",
+   143→   143→          description: data.error ?? "Those dates may have just been taken. Please pick again.",
+   144→   144→          variant: "destructive",
+   145→   145→        });
+   146→   146→        setStep(1);
+   147→   147→        return;
+   148→   148→      }
+   149→   149→      setConfirmation(data.booking);
+   150→   150→      setStep(4);
+   151→   151→    } catch {
+   152→   152→      toast({
+   153→   153→        title: "Network error",
+   154→   154→        description: "Please check your connection and try again.",
+   155→   155→        variant: "destructive",
+   156→   156→      });
+   157→   157→    } finally {
+   158→   158→      setPlacing(false);
+   159→   159→    }
+   160→   160→  }
+   161→   161→
+   162→   162→  const STEPS = [
+   163→   163→    { n: 1, label: "Stay & dates", icon: CalendarDays },
+   164→   164→    { n: 2, label: "Your details", icon: Users },
+   165→   165→    { n: 3, label: "Payment", icon: CreditCard },
+   166→   166→    { n: 4, label: "Confirmed", icon: CheckCircle2 },
+   167→   167→  ];
+   168→   168→
+   169→   169→  return (
+   170→   170→    <div className="anim-fade-up mx-auto max-w-5xl px-4 py-12 sm:px-6">
+   171→   171→      <button
+   172→   172→        onClick={() => (step === 1 ? setView("cottage") : setStep((step - 1) as Step))}
+   173→   173→        className="inline-flex items-center gap-1.5 text-sm font-medium text-cocoa transition hover:text-bark"
+   174→   174→      >
+   175→   175→        <ArrowLeft className="h-4 w-4" /> {step === 1 ? "Back to cottage" : "Previous step"}
+   176→   176→      </button>
+   177→   177→
+   178→   178→      <h1 className="mt-4 font-display text-3xl font-semibold text-bark sm:text-4xl">
+   179→   179→        Book Ooty Royal Mist Retreat
+   180→   180→      </h1>
+   181→   181→
+   182→   182→      {/* Stepper */}
+   183→   183→      <ol className="mt-8 flex items-center gap-0 overflow-x-auto pb-1">
+   184→   184→        {STEPS.map((s, i) => (
+   185→   185→          <li key={s.n} className="flex items-center">
+   186→   186→            <button
+   187→   187→              onClick={() => s.n < step && setStep(s.n as Step)}
+   188→   188→              className={cn(
+   189→   189→                "flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium transition",
+   190→   190→                step === s.n
+   191→   191→                  ? "bg-bark text-cream"
+   192→   192→                  : step > s.n
+   193→   193→                    ? "text-pine hover:bg-pine-soft"
+   194→   194→                    : "text-muted-foreground"
+   195→   195→              )}
+   196→   196→            >
+   197→   197→              <span
+   198→   198→                className={cn(
+   199→   199→                  "flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold",
+   200→   200→                  step === s.n ? "bg-ember text-primary-foreground" : step > s.n ? "bg-pine text-cream" : "bg-sand text-cocoa"
+   201→   201→                )}
+   202→   202→              >
+   203→   203→                {step > s.n ? "✓" : s.n}
+   204→   204→              </span>
+   205→   205→              <span className="hidden sm:inline">{s.label}</span>
+   206→   206→            </button>
+   207→   207→            {i < STEPS.length - 1 && <span className="mx-1 h-px w-4 bg-border sm:w-8" />}
+   208→   208→          </li>
+   209→   209→        ))}
+   210→   210→      </ol>
+   211→   211→
+   212→   212→      <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_360px]">
+   213→   213→        <div>
+   214→   214→          {/* ── Step 1: mode, dates & guests ── */}
+   215→   215→          {step === 1 && (
+   216→   216→            <section className="rounded-2xl border border-border bg-card p-5 sm:p-7">
+   217→   217→              <h2 className="font-display text-xl font-semibold text-bark">
+   218→   218→                How would you like to stay?
+   219→   219→              </h2>
+   220→   220→              <p className="mt-1 text-sm text-muted-foreground">
+   221→   221→                Both ways feel like home — pick what suits your crew.
+   222→   222→              </p>
+   223→   223→
+   224→   224→              <div className="mt-5 grid gap-3 sm:grid-cols-2">
+   225→   225→                {MODES.map((m) => {
+   226→   226→                  const Icon = m.icon;
+   227→   227→                  const active = mode === m.id;
+   228→   228→                  return (
+   229→   229→                    <button
+   230→   230→                      key={m.id}
+   231→   231→                      type="button"
+   232→   232→                      onClick={() => switchMode(m.id)}
+   233→   233→                      aria-pressed={active}
+   234→   234→                      className={cn(
+   235→   235→                        "rounded-xl border-2 p-4 text-left transition",
+   236→   236→                        active
+   237→   237→                          ? "border-ember bg-ember-soft/60 shadow-sm"
+   238→   238→                          : "border-border bg-card hover:border-gold/60"
+   239→   239→                      )}
+   240→   240→                    >
+   241→   241→                      <div className="flex items-center justify-between gap-2">
+   242→   242→                        <span className="flex items-center gap-2 font-semibold text-bark">
+   243→   243→                          <Icon className={cn("h-5 w-5", active ? "text-ember" : "text-cocoa")} />
+   244→   244→                          {m.title}
+   245→   245→                        </span>
+   246→   246→                        <span
+   247→   247→                          className={cn(
+   248→   248→                            "h-4 w-4 rounded-full border-2",
+   249→   249→                            active ? "border-ember bg-ember" : "border-border"
+   250→   250→                          )}
+   251→   251→                        />
+   252→   252→                      </div>
+   253→   253→                      <p className="mt-1.5 font-display text-lg font-semibold text-ember">
+   254→   254→                        {m.price}
+   255→   255→                      </p>
+   256→   256→                      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{m.blurb}</p>
+   257→   257→                      <ul className="mt-2.5 space-y-1 text-xs text-cocoa">
+   258→   258→                        {m.perks.map((p) => (
+   259→   259→                          <li key={p} className="flex items-start gap-1.5">
+   260→   260→                            <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-pine" /> {p}
+   261→   261→                          </li>
+   262→   262→                        ))}
+   263→   263→                      </ul>
+   264→   264→                    </button>
+   265→   265→                  );
+   266→   266→                })}
+   267→   267→              </div>
+   268→   268→
+   269→   269→              <h3 className="mt-7 font-display text-xl font-semibold text-bark">
+   270→   270→                When are you coming?
+   271→   271→              </h3>
+   272→   272→              <p className="mt-1 text-sm text-muted-foreground">
+   273→   273→                {minNightsFor(mode)}-night minimum{mode === "villa" ? " · needs all 5 bedrooms free" : ""} ·
+   274→   274→                checkout day overlaps allowed
+   275→   275→              </p>
+   276→   276→              <div className="mt-5">
+   277→   277→                {loadingAvail ? (
+   278→   278→                  <div className="flex h-64 items-center justify-center text-sm text-muted-foreground">
+   279→   279→                    <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading availability…
+   280→   280→                  </div>
+   281→   281→                ) : (
+   282→   282→                  <AvailabilityCalendar
+   283→   283→                    unavailable={avail}
+   284→   284→                    checkIn={draft.checkIn}
+   285→   285→                    checkOut={draft.checkOut}
+   286→   286→                    onPick={(ci, co) => setDraft({ checkIn: ci, checkOut: co })}
+   287→   287→                    months={2}
+   288→   288→                    minNights={minNightsFor(mode)}
+   289→   289→                    maxNights={COTTAGE.maxNights}
+   290→   290→                  />
+   291→   291→                )}
+   292→   292→              </div>
+   293→   293→
+   294→   294→              <div className="mt-6 rounded-xl bg-sand/60 p-4">
+   295→   295→                <div className="flex items-center justify-between">
+   296→   296→                  <div>
+   297→   297→                    <p className="text-sm font-semibold text-bark">Guests</p>
+   298→   298→                    <p className="text-xs text-muted-foreground">
+   299→   299→                      {mode === "room"
+   300→   300→                        ? `2 included · max ${PRICING.roomMaxGuests} with an extra mattress (${formatINR(PRICING.extraMattressFee)}/night)`
+   301→   301→                        : `${PRICING.villaIncludedGuests} included · max ${PRICING.villaMaxGuests} · extra guests ${formatINR(PRICING.extraGuestFee)}/night`}
+   302→   302→                    </p>
+   303→   303→                  </div>
+   304→   304→                  <div className="flex items-center gap-3">
+   305→   305→                    <button
+   306→   306→                      onClick={() => setDraft({ guests: Math.max(1, draft.guests - 1) })}
+   307→   307→                      disabled={draft.guests <= 1}
+   308→   308→                      className="h-9 w-9 rounded-full border border-border bg-card text-lg font-semibold text-bark transition hover:bg-sand disabled:opacity-30"
+   309→   309→                      aria-label="Remove guest"
+   310→   310→                    >
+   311→   311→                      −
+   312→   312→                    </button>
+   313→   313→                    <span className="w-6 text-center font-bold text-bark">{draft.guests}</span>
+   314→   314→                    <button
+   315→   315→                      onClick={() => setDraft({ guests: Math.min(gMax, draft.guests + 1) })}
+   316→   316→                      disabled={draft.guests >= gMax}
+   317→   317→                      className="h-9 w-9 rounded-full border border-border bg-card text-lg font-semibold text-bark transition hover:bg-sand disabled:opacity-30"
+   318→   318→                      aria-label="Add guest"
+   319→   319→                    >
+   320→   320→                      +
+   321→   321→                    </button>
+   322→   322→                  </div>
+   323→   323→                </div>
+   324→   324→                {mode === "room" && (
+   325→   325→                  <p className="mt-3 flex items-start gap-1.5 border-t border-border pt-3 text-xs text-cocoa">
+   326→   326→                    <Coffee className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gold-deep" />
+   327→   327→                    Home-style Nilgiris breakfast available at {formatINR(PRICING.breakfastPerPerson)} per
+   328→   328→                    person per day — booked on arrival, paid at the property.
+   329→   329→                  </p>
+   330→   330→                )}
+   331→   331→                {mode === "villa" && (
+   332→   332→                  <p className="mt-3 flex items-start gap-1.5 border-t border-border pt-3 text-xs text-cocoa">
+   333→   333→                    <Coffee className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gold-deep" />
+   334→   334→                    Complimentary home-style breakfast is included for all your guests.
+   335→   335→                  </p>
+   336→   336→                )}
+   337→   337→              </div>
+   338→   338→
+   339→   339→              <button
+   340→   340→                onClick={() => canNext1 && setStep(2)}
+   341→   341→                disabled={!canNext1}
+   342→   342→                className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-ember py-3.5 text-base font-semibold text-primary-foreground shadow transition hover:bg-ember-dark disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto sm:px-10"
+   343→   343→              >
+   344→   344→                {quote ? "Continue to details" : "Select your dates first"}
+   345→   345→                <ArrowRight className="h-4 w-4" />
+   346→   346→              </button>
+   347→   347→            </section>
+   348→   348→          )}
+   349→   349→
+   350→   350→          {/* ── Step 2: guest details ── */}
+   351→   351→          {step === 2 && (
+   352→   352→            <section className="rounded-2xl border border-border bg-card p-5 sm:p-7">
+   353→   353→              <h2 className="font-display text-xl font-semibold text-bark">Who&apos;s coming?</h2>
+   354→   354→              <p className="mt-1 text-sm text-muted-foreground">
+   355→   355→                We&apos;ll send your confirmation here — no account needed.
+   356→   356→              </p>
+   357→   357→              <form className="mt-6 space-y-4" onSubmit={(e) => { e.preventDefault(); if (canNext2) setStep(3); }}>
+   358→   358→                <div className="grid gap-4 sm:grid-cols-2">
+   359→   359→                  <div className="space-y-1.5">
+   360→   360→                    <Label htmlFor="bk-name">Full name *</Label>
+   361→   361→                    <Input id="bk-name" required value={guest.name}
+   362→   362→                      onChange={(e) => setGuest({ ...guest, name: e.target.value })}
+   363→   363→                      placeholder="As on your ID" />
+   364→   364→                  </div>
+   365→   365→                  <div className="space-y-1.5">
+   366→   366→                    <Label htmlFor="bk-phone">Phone / WhatsApp *</Label>
+   367→   367→                    <Input id="bk-phone" required value={guest.phone}
+   368→   368→                      onChange={(e) => setGuest({ ...guest, phone: e.target.value })}
+   369→   369→                      placeholder="+91 98XXX XXXXX" />
+   370→   370→                  </div>
+   371→   371→                </div>
+   372→   372→                <div className="space-y-1.5">
+   373→   373→                  <Label htmlFor="bk-email">Email *</Label>
+   374→   374→                  <Input id="bk-email" type="email" required value={guest.email}
+   375→   375→                    onChange={(e) => setGuest({ ...guest, email: e.target.value })}
+   376→   376→                    placeholder="you@example.com" />
+   377→   377→                </div>
+   378→   378→                <div className="space-y-1.5">
+   379→   379→                  <Label htmlFor="bk-req">Anything we should prepare?</Label>
+   380→   380→                  <Textarea id="bk-req" rows={4} value={guest.requests}
+   381→   381→                    onChange={(e) => setGuest({ ...guest, requests: e.target.value })}
+   382→   382→                    placeholder="Anniversary setup, dietary preferences, airport pickup, early check-in…" />
+   383→   383→                </div>
+   384→   384→                <button
+   385→   385→                  type="submit" disabled={!canNext2}
+   386→   386→                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-ember py-3.5 text-base font-semibold text-primary-foreground shadow transition hover:bg-ember-dark disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto sm:px-10"
+   387→   387→                >
+   388→   388→                  Continue to payment <ArrowRight className="h-4 w-4" />
+   389→   389→                </button>
+   390→   390→              </form>
+   391→   391→            </section>
+   392→   392→          )}
+   393→   393→
+   394→   394→          {/* ── Step 3: payment ── */}
+   395→   395→          {step === 3 && (
+   396→   396→            <section className="rounded-2xl border border-border bg-card p-5 sm:p-7">
+   397→   397→              <div className="flex items-center justify-between">
+   398→   398→                <h2 className="font-display text-xl font-semibold text-bark">Payment</h2>
+   399→   399→                <span className="inline-flex items-center gap-1.5 rounded-full bg-pine-soft px-3 py-1 text-xs font-semibold text-pine">
+   400→   400→                  <Lock className="h-3 w-3" /> Test mode — no real charge
+   401→   401→                </span>
+   402→   402→              </div>
+   403→   403→              <p className="mt-1 text-sm text-muted-foreground">
+   404→   404→                Demo checkout pre-filled with Stripe test card. Click pay to confirm instantly.
+   405→   405→              </p>
+   406→   406→              <form
+   407→   407→                className="mt-6 space-y-4"
+   408→   408→                onSubmit={(e) => { e.preventDefault(); placeBooking(); }}
+   409→   409→              >
+   410→   410→                <div className="space-y-1.5">
+   411→   411→                  <Label htmlFor="cc-num">Card number</Label>
+   412→   412→                  <Input id="cc-num" inputMode="numeric" required value={card.number}
+   413→   413→                    onChange={(e) => setCard({ ...card, number: e.target.value })}
+   414→   414→                    placeholder="4242 4242 4242 4242" className="font-mono" />
+   415→   415→                </div>
+   416→   416→                <div className="space-y-1.5">
+   417→   417→                  <Label htmlFor="cc-name">Name on card</Label>
+   418→   418→                  <Input id="cc-name" required value={card.name}
+   419→   419→                    onChange={(e) => setCard({ ...card, name: e.target.value })}
+   420→   420→                    placeholder={guest.name || "Full name"} />
+   421→   421→                </div>
+   422→   422→                <div className="grid grid-cols-2 gap-4">
+   423→   423→                  <div className="space-y-1.5">
+   424→   424→                    <Label htmlFor="cc-exp">Expiry</Label>
+   425→   425→                    <Input id="cc-exp" required value={card.expiry}
+   426→   426→                      onChange={(e) => setCard({ ...card, expiry: e.target.value })}
+   427→   427→                      placeholder="12 / 28" className="font-mono" />
+   428→   428→                  </div>
+   429→   429→                  <div className="space-y-1.5">
+   430→   430→                    <Label htmlFor="cc-cvv">CVV</Label>
+   431→   431→                    <Input id="cc-cvv" required inputMode="numeric" maxLength={4} value={card.cvv}
+   432→   432→                      onChange={(e) => setCard({ ...card, cvv: e.target.value })}
+   433→   433→                      placeholder="•••" className="font-mono" />
+   434→   434→                  </div>
+   435→   435→                </div>
+   436→   436→                <button
+   437→   437→                  type="submit"
+   438→   438→                  disabled={placing || !quote}
+   439→   439→                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-pine py-4 text-base font-semibold text-cream shadow transition hover:bg-pine/90 active:scale-[0.99] disabled:opacity-60"
+   440→   440→                >
+   441→   441→                  {placing ? (
+   442→   442→                    <>
+   443→   443→                      <Loader2 className="h-5 w-5 animate-spin" /> Confirming your stay…
+   444→   444→                    </>
+   445→   445→                  ) : (
+   446→   446→                    <>
+   447→   447→                      <Lock className="h-4 w-4" /> Pay {quote ? formatINR(quote.totalAmount) : ""} & confirm
+   448→   448→                    </>
+   449→   449→                  )}
+   450→   450→                </button>
+   451→   451→                <p className="text-center text-xs text-muted-foreground">
+   452→   452→                  Free cancellation until 7 days before check-in · {formatINR(0)} charged today in test mode
+   453→   453→                </p>
+   454→   454→              </form>
+   455→   455→            </section>
+   456→   456→          )}
+   457→   457→
+   458→   458→          {/* ── Step 4: confirmation ── */}
+   459→   459→          {step === 4 && confirmation && (
+   460→   460→            <section className="overflow-hidden rounded-2xl border border-pine/30 bg-card">
+   461→   461→              <div className="bg-pine px-6 py-10 text-center text-cream sm:px-10">
+   462→   462→                <PartyPopper className="mx-auto h-12 w-12 text-gold" />
+   463→   463→                <h2 className="mt-4 font-display text-2xl font-semibold sm:text-3xl">
+   464→   464→                  You&apos;re going to the mountains!
+   465→   465→                </h2>
+   466→   466→                <p className="mt-2 text-sm text-cream/85">
+   467→   467→                  Booking confirmed instantly — Murugan has the kettle on and the first fire
+   468→   468→                  going.
+   469→   469→                </p>
+   470→   470→                <p className="mt-5 inline-block rounded-xl bg-cream/15 px-6 py-3 font-mono text-lg font-bold tracking-wider backdrop-blur">
+   471→   471→                  {confirmation.confirmationCode}
+   472→   472→                </p>
+   473→   473→              </div>
+   474→   474→              <div className="grid gap-6 p-6 sm:grid-cols-2 sm:p-8">
+   475→   475→                <div>
+   476→   476→                  <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Your stay</h3>
+   477→   477→                  <ul className="mt-3 space-y-2.5 text-sm text-cocoa">
+   478→   478→                    <li><strong className="text-bark">Guest:</strong> {confirmation.guestName}</li>
+   479→   479→                    <li>
+   480→   480→                      <strong className="text-bark">Stay:</strong>{" "}
+   481→   481→                      {confirmation.mode === "ROOM" ? "Private bedroom" : "Entire villa (all 5 bedrooms)"}
+   482→   482→                    </li>
+   483→   483→                    <li><strong className="text-bark">Check-in:</strong> {formatDateShort(confirmation.checkIn)}, {COTTAGE.checkInWindow}</li>
+   484→   484→                    <li><strong className="text-bark">Check-out:</strong> {formatDateShort(confirmation.checkOut)}, by {COTTAGE.checkOutTime}</li>
+   485→   485→                    <li><strong className="text-bark">Guests:</strong> {confirmation.guests}</li>
+   486→   486→                    <li><strong className="text-bark">Total:</strong> {formatINR(confirmation.totalAmount)}</li>
+   487→   487→                  </ul>
+   488→   488→                </div>
+   489→   489→                <div className="rounded-xl bg-sand/60 p-5">
+   490→   490→                  <h3 className="text-sm font-semibold text-bark">What happens next</h3>
+   491→   491→                  <ol className="mt-2.5 list-decimal space-y-1.5 pl-4 text-sm text-cocoa">
+   492→   492→                    <li>Confirmation &amp; receipt emailed to you</li>
+   493→   493→                    <li>Host WhatsApps you within an hour</li>
+   494→   494→                    <li>
+   495→   495→                      {confirmation.mode === "ROOM"
+   496→   496→                        ? "Breakfast add-on & menu arranged on arrival"
+   497→   497→                        : "Breakfast menu & pickup arranged before arrival"}
+   498→   498→                    </li>
+   499→   499→                    <li>Free cancellation until 7 days prior</li>
+   500→   500→                  </ol>
+   501→   501→                </div>
+   502→   502→                <div className="sm:col-span-2 flex flex-wrap gap-3">
+   503→   503→                  <a
+   504→   504→                    href={whatsappLink(
+   505→   505→                      `Hi Ooty Royal Mist Retreat! I just booked the ${confirmation.mode === "ROOM" ? "private bedroom" : "entire villa"} — confirmation ${confirmation.confirmationCode} (${formatDateShort(confirmation.checkIn)} → ${formatDateShort(confirmation.checkOut)}, ${confirmation.guests} guests). See you soon!`
+   506→   506→                    )}
+   507→   507→                    target="_blank" rel="noreferrer"
+   508→   508→                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#25D366] px-6 py-3.5 text-base font-semibold text-white shadow transition hover:brightness-105"
+   509→   509→                  >
+   510→   510→                    <MessageCircle className="h-5 w-5" /> Message your host
+   511→   511→                  </a>
+   512→   512→                  <button
+   513→   513→                    onClick={() => { setView("home"); }}
+   514→   514→                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-border px-6 py-3.5 text-base font-semibold text-bark transition hover:bg-sand"
+   515→   515→                  >
+   516→   516→                    Back to home
+   517→   517→                  </button>
+   518→   518→                </div>
+   519→   519→              </div>
+   520→   520→            </section>
+   521→   521→          )}
+   522→   522→        </div>
+   523→   523→
+   524→   524→        {/* ── Price breakdown sidebar ── */}
+   525→   525→        <aside className={cn("lg:sticky lg:top-24 lg:self-start", step === 4 && "hidden")}>
+   526→   526→          <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+   527→   527→            <div className="flex items-center gap-4">
+   528→   528→              <span className="text-sm">
+   529→   529→                <Stars rating={COTTAGE.rating} className="mr-1.5 inline-flex [&_svg]:h-3.5 [&_svg]:w-3.5" />
+   530→   530→                <strong>{COTTAGE.rating}</strong>
+   531→   531→                <span className="text-muted-foreground"> · {COTTAGE.reviewCount} reviews</span>
+   532→   532→              </span>
+   533→   533→            </div>
+   534→   534→            <div className="mt-3 rounded-xl bg-sand/60 p-4 text-sm">
+   535→   535→              <p className="font-display text-base font-semibold text-bark">{COTTAGE.name}</p>
+   536→   536→              <p className="text-xs text-muted-foreground">{COTTAGE.location}</p>
+   537→   537→              <div className="mt-3 flex items-center justify-between border-t border-border pt-3">
+   538→   538→                <span className="text-cocoa">
+   539→   539→                  {mode === "room" ? "Private bedroom" : "Entire villa"}
+   540→   540→                </span>
+   541→   541→                <span className="font-medium text-bark">{draft.guests} guest{draft.guests > 1 ? "s" : ""}</span>
+   542→   542→              </div>
+   543→   543→              <div className="mt-1 flex items-center justify-between">
+   544→   544→                <span className="text-cocoa">
+   545→   545→                  {draft.checkIn ? formatDateShort(draft.checkIn) : "—"}
+   546→   546→                  {" → "}
+   547→   547→                  {draft.checkOut ? formatDateShort(draft.checkOut) : "—"}
+   548→   548→                </span>
+   549→   549→              </div>
+   550→   550→            </div>
+   551→   551→
+   552→   552→            {quote ? (
+   553→   553→              <div className="mt-4 space-y-2.5 text-sm">
+   554→   554→                <div className="flex justify-between text-cocoa">
+   555→   555→                  <span>
+   556→   556→                    {formatINR(quote.nightRate)} × {quote.nights} night{quote.nights > 1 ? "s" : ""}
+   557→   557→                    <span className="block text-xs text-muted-foreground">
+   558→   558→                      {mode === "room" ? "one bedroom · sleeps 2" : "all 5 bedrooms · breakfast included"}
+   559→   559→                    </span>
+   560→   560→                  </span>
+   561→   561→                  <span>{formatINR(quote.baseAmount)}</span>
+   562→   562→                </div>
+   563→   563→                {quote.extraGuestFee > 0 && (
+   564→   564→                  <div className="flex justify-between text-cocoa">
+   565→   565→                    <span>
+   566→   566→                      {mode === "room"
+   567→   567→                        ? `Extra mattress (${quote.extraGuests} × ${quote.nights}n)`
+   568→   568→                        : `Extra guests beyond ${PRICING.villaIncludedGuests} (${quote.extraGuests} × ${quote.nights}n)`}
+   569→   569→                    </span>
+   570→   570→                    <span>{formatINR(quote.extraGuestFee)}</span>
+   571→   571→                  </div>
+   572→   572→                )}
+   573→   573→                <div className="flex justify-between border-t border-border pt-3 text-base font-bold text-bark">
+   574→   574→                  <span>Total</span>
+   575→   575→                  <span>{formatINR(quote.totalAmount)}</span>
+   576→   576→                </div>
+   577→   577→                <p className="text-xs text-muted-foreground">
+   578→   578→                  {mode === "room"
+   579→   579→                    ? `Breakfast optional at ${formatINR(PRICING.breakfastPerPerson)}/person/day, paid at the property. All prices final — no extra taxes.`
+   580→   580→                    : "Complimentary breakfast included. All prices final — no extra taxes."}
+   581→   581→                </p>
+   582→   582→                <p className="flex items-center gap-1.5 pt-1 text-xs text-pine">
+   583→   583→                  <ShieldCheck className="h-3.5 w-3.5" /> Best rate guaranteed — direct booking
+   584→   584→                </p>
+   585→   585→              </div>
+   586→   586→            ) : (
+   587→   587→              <p className="mt-4 text-sm text-muted-foreground">
+   588→   588→                Pick your dates to see the full price breakdown.
+   589→   589→              </p>
+   590→   590→            )}
+   591→   591→          </div>
+   592→   592→        </aside>
+   593→   593→      </div>
+   594→   594→    </div>
+   595→   595→  );
+   596→   596→}
+   597→   597→
