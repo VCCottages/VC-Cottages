@@ -1,0 +1,452 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { formatINR, formatDateShort, fromISODate, toISODate } from "@/lib/cottage";
+import { useToast } from "@/hooks/use-toast";
+import { Input } from "@/components/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Lock, Loader2, LogOut, CalendarOff, CalendarCheck2, Inbox, BookOpen,
+  IndianRupee, Users, X, RotateCcw, Ban,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+
+type Booking = {
+  id: string; confirmationCode: string; guestName: string; guestEmail: string;
+  guestPhone: string; checkIn: string; checkOut: string; nights: number;
+  guests: number; totalAmount: number; status: string; specialRequests: string | null;
+  createdAt: string;
+};
+type Blocked = { id: string; date: string; reason: string | null };
+type Inquiry = {
+  id: string; name: string; email: string; phone: string;
+  message: string; status: string; createdAt: string;
+};
+
+const PASSCODE_KEY = "cedar-admin-ok";
+
+export default function AdminView() {
+  const { toast } = useToast();
+  const [authed, setAuthed] = useState(false);
+  const [passcode, setPasscode] = useState("");
+  const [checking, setChecking] = useState(false);
+
+  useEffect(() => {
+    setAuthed(sessionStorage.getItem(PASSCODE_KEY) === "1");
+  }, []);
+
+  async function login(e: React.FormEvent) {
+    e.preventDefault();
+    setChecking(true);
+    try {
+      const res = await fetch("/api/admin/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ passcode }),
+      });
+      if (res.ok) {
+        sessionStorage.setItem(PASSCODE_KEY, "1");
+        setAuthed(true);
+      } else {
+        toast({ title: "Wrong passcode", description: "Hint for the demo: cedar2026", variant: "destructive" });
+      }
+    } finally {
+      setChecking(false);
+    }
+  }
+
+  if (!authed) {
+    return (
+      <div className="anim-fade-up mx-auto flex max-w-md flex-col items-center px-4 py-24">
+        <div className="w-full rounded-2xl border border-border bg-card p-8 shadow-sm">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-bark text-cream">
+            <Lock className="h-6 w-6" />
+          </div>
+          <h1 className="mt-5 text-center font-display text-2xl font-semibold text-bark">
+            Host Dashboard
+          </h1>
+          <p className="mt-1.5 text-center text-sm text-muted-foreground">
+            Manage bookings, block dates and read inquiries.
+          </p>
+          <form onSubmit={login} className="mt-6 space-y-4">
+            <Input
+              type="password" value={passcode} onChange={(e) => setPasscode(e.target.value)}
+              placeholder="Host passcode" required aria-label="Host passcode"
+            />
+            <button
+              type="submit" disabled={checking}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-ember py-3 text-base font-semibold text-primary-foreground transition hover:bg-ember-dark disabled:opacity-60"
+            >
+              {checking ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}
+              {checking ? "Checking…" : "Unlock dashboard"}
+            </button>
+            <p className="text-center text-xs text-muted-foreground">
+              Demo passcode: <code className="rounded bg-sand px-1.5 py-0.5 font-mono">cedar2026</code>
+            </p>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  return <AdminDashboard onLogout={() => { sessionStorage.removeItem(PASSCODE_KEY); setAuthed(false); }} />;
+}
+
+function AdminDashboard({ onLogout }: { onLogout: () => void }) {
+  const { toast } = useToast();
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [blocked, setBlocked] = useState<Blocked[]>([]);
+  const [inquiries, setInquiries] = useState<Inquiry[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [blockDate, setBlockDate] = useState("");
+  const [blockReason, setBlockReason] = useState("");
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [b, bl, iq] = await Promise.all([
+        fetch("/api/bookings").then((r) => r.json()),
+        fetch("/api/blocked-dates").then((r) => r.json()),
+        fetch("/api/inquiries").then((r) => r.json()),
+      ]);
+      setBookings(b.bookings ?? []);
+      setBlocked(bl.blocked ?? []);
+      setInquiries(iq.inquiries ?? []);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  async function cancelBooking(id: string) {
+    const res = await fetch(`/api/bookings/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status: "CANCELLED" }),
+    });
+    if (res.ok) {
+      toast({ title: "Booking cancelled", description: "The dates are free again." });
+      load();
+    }
+  }
+
+  async function reinstateBooking(id: string) {
+    const res = await fetch(`/api/bookings/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status: "CONFIRMED" }),
+    });
+    if (res.ok) {
+      toast({ title: "Booking reinstated" });
+      load();
+    }
+  }
+
+  async function addBlock(e: React.FormEvent) {
+    e.preventDefault();
+    if (!blockDate) return;
+    const res = await fetch("/api/blocked-dates", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ date: blockDate, reason: blockReason || "Owner hold" }),
+    });
+    const data = await res.json();
+    if (res.ok) {
+      toast({ title: "Date blocked", description: `${formatDateShort(blockDate)} is now unavailable.` });
+      setBlockDate(""); setBlockReason("");
+      load();
+    } else {
+      toast({ title: "Couldn't block date", description: data.error, variant: "destructive" });
+    }
+  }
+
+  async function removeBlock(date: string) {
+    const res = await fetch(`/api/blocked-dates?date=${date}`, { method: "DELETE" });
+    if (res.ok) {
+      toast({ title: "Date unblocked" });
+      load();
+    }
+  }
+
+  async function markInquiry(id: string, status: string) {
+    const res = await fetch(`/api/inquiries/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status }),
+    });
+    if (res.ok) load();
+  }
+
+  const todayISO = toISODate(new Date());
+  const upcoming = bookings
+    .filter((b) => b.status === "CONFIRMED" && b.checkOut >= todayISO)
+    .sort((a, b) => a.checkIn.localeCompare(b.checkIn));
+  const revenue = bookings.filter((b) => b.status === "CONFIRMED").reduce((s, b) => s + b.totalAmount, 0);
+  const guestNights = bookings
+    .filter((b) => b.status === "CONFIRMED")
+    .reduce((s, b) => s + b.nights, 0);
+  const newInquiries = inquiries.filter((i) => i.status === "NEW").length;
+
+  return (
+    <div className="anim-fade-up mx-auto max-w-6xl px-4 py-10 sm:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-display text-3xl font-semibold text-bark">Host Dashboard</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Cedarwood Haven · {upcoming.length} upcoming stay{upcoming.length !== 1 ? "s" : ""}
+          </p>
+        </div>
+        <button
+          onClick={onLogout}
+          className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-medium text-cocoa transition hover:bg-sand"
+        >
+          <LogOut className="h-4 w-4" /> Log out
+        </button>
+      </div>
+
+      {/* Stats */}
+      <div className="mt-7 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {[
+          { icon: <BookOpen className="h-5 w-5 text-ember" />, label: "Total bookings", value: bookings.filter((b) => b.status === "CONFIRMED").length },
+          { icon: <IndianRupee className="h-5 w-5 text-pine" />, label: "Confirmed revenue", value: formatINR(revenue) },
+          { icon: <Users className="h-5 w-5 text-gold" />, label: "Guest nights", value: guestNights },
+          { icon: <Inbox className="h-5 w-5 text-cocoa" />, label: "New inquiries", value: newInquiries },
+        ].map((s) => (
+          <div key={s.label} className="rounded-2xl border border-border bg-card p-5">
+            {s.icon}
+            <p className="mt-3 font-display text-2xl font-bold text-bark">{s.value}</p>
+            <p className="text-xs text-muted-foreground">{s.label}</p>
+          </div>
+        ))}
+      </div>
+
+      <Tabs defaultValue="bookings" className="mt-8">
+        <TabsList className="bg-sand">
+          <TabsTrigger value="bookings" className="gap-1.5">
+            <BookOpen className="h-4 w-4" /> Bookings
+          </TabsTrigger>
+          <TabsTrigger value="calendar" className="gap-1.5">
+            <CalendarOff className="h-4 w-4" /> Block dates
+          </TabsTrigger>
+          <TabsTrigger value="inquiries" className="gap-1.5">
+            <Inbox className="h-4 w-4" /> Inquiries
+            {newInquiries > 0 && (
+              <span className="ml-1 flex h-5 w-5 items-center justify-center rounded-full bg-ember text-[11px] font-bold text-primary-foreground">
+                {newInquiries}
+              </span>
+            )}
+          </TabsTrigger>
+        </TabsList>
+
+        {/* Bookings tab */}
+        <TabsContent value="bookings" className="mt-4">
+          {loading ? (
+            <div className="flex h-40 items-center justify-center">
+              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            </div>
+          ) : bookings.length === 0 ? (
+            <EmptyState icon={<BookOpen className="h-8 w-8" />} title="No bookings yet" text="New bookings will appear here instantly." />
+          ) : (
+            <div className="nice-scroll max-h-[36rem] overflow-y-auto rounded-2xl border border-border">
+              <table className="w-full min-w-[720px] text-left text-sm">
+                <thead className="sticky top-0 bg-sand text-xs uppercase tracking-wider text-cocoa">
+                  <tr>
+                    <th className="px-4 py-3">Code</th>
+                    <th className="px-4 py-3">Guest</th>
+                    <th className="px-4 py-3">Dates</th>
+                    <th className="px-4 py-3">Pax</th>
+                    <th className="px-4 py-3">Amount</th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border bg-card">
+                  {bookings.map((b) => (
+                    <tr key={b.id} className={cn(b.status === "CANCELLED" && "opacity-50")}>
+                      <td className="px-4 py-3 font-mono text-xs font-semibold text-ember">{b.confirmationCode}</td>
+                      <td className="px-4 py-3">
+                        <p className="font-medium text-bark">{b.guestName}</p>
+                        <p className="text-xs text-muted-foreground">{b.guestPhone}</p>
+                      </td>
+                      <td className="px-4 py-3">
+                        {formatDateShort(b.checkIn)}
+                        <span className="text-muted-foreground"> → </span>
+                        {formatDateShort(b.checkOut)}
+                        <span className="ml-1 text-xs text-muted-foreground">({b.nights}n)</span>
+                      </td>
+                      <td className="px-4 py-3">{b.guests}</td>
+                      <td className="px-4 py-3 font-semibold">{formatINR(b.totalAmount)}</td>
+                      <td className="px-4 py-3">
+                        <span
+                          className={cn(
+                            "rounded-full px-2.5 py-1 text-xs font-semibold",
+                            b.status === "CONFIRMED" ? "bg-pine-soft text-pine" : "bg-destructive/10 text-destructive"
+                          )}
+                        >
+                          {b.status}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        {b.status === "CONFIRMED" ? (
+                          <button
+                            onClick={() => cancelBooking(b.id)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-destructive/40 px-2.5 py-1.5 text-xs font-medium text-destructive transition hover:bg-destructive/10"
+                          >
+                            <X className="h-3 w-3" /> Cancel
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => reinstateBooking(b.id)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-pine/40 px-2.5 py-1.5 text-xs font-medium text-pine transition hover:bg-pine-soft"
+                          >
+                            <RotateCcw className="h-3 w-3" /> Reinstate
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </TabsContent>
+
+        {/* Block dates tab */}
+        <TabsContent value="calendar" className="mt-4">
+          <div className="grid gap-6 lg:grid-cols-2">
+            <div className="rounded-2xl border border-border bg-card p-6">
+              <h3 className="font-display text-lg font-semibold text-bark">Block a date</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Owner stays, maintenance, buffer days — guests can&apos;t book blocked dates.
+              </p>
+              <form onSubmit={addBlock} className="mt-5 space-y-3">
+                <Input
+                  type="date" value={blockDate} required
+                  min={todayISO}
+                  onChange={(e) => setBlockDate(e.target.value)}
+                  aria-label="Date to block"
+                />
+                <Input
+                  value={blockReason} onChange={(e) => setBlockReason(e.target.value)}
+                  placeholder="Reason (optional) — e.g. owner weekend"
+                  aria-label="Reason"
+                />
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-2 rounded-xl bg-bark px-6 py-2.5 text-sm font-semibold text-cream transition hover:bg-bark/90"
+                >
+                  <Ban className="h-4 w-4" /> Block date
+                </button>
+              </form>
+            </div>
+            <div className="rounded-2xl border border-border bg-card p-6">
+              <h3 className="font-display text-lg font-semibold text-bark">
+                Blocked dates ({blocked.length})
+              </h3>
+              {blocked.length === 0 ? (
+                <p className="mt-3 text-sm text-muted-foreground">Nothing blocked — calendar fully open.</p>
+              ) : (
+                <ul className="nice-scroll mt-4 max-h-64 space-y-2 overflow-y-auto pr-1">
+                  {blocked
+                    .slice()
+                    .sort((a, b) => a.date.localeCompare(b.date))
+                    .map((d) => (
+                      <li
+                        key={d.id}
+                        className="flex items-center justify-between rounded-xl bg-sand/60 px-4 py-2.5"
+                      >
+                        <span className="text-sm">
+                          <span className="font-semibold text-bark">{formatDateShort(d.date)}</span>
+                          <span className="ml-2 text-xs text-muted-foreground">{d.reason ?? "Owner hold"}</span>
+                        </span>
+                        <button
+                          onClick={() => removeBlock(d.date)}
+                          className="rounded-lg p-1.5 text-destructive transition hover:bg-destructive/10"
+                          aria-label={`Unblock ${d.date}`}
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </li>
+                    ))}
+                </ul>
+              )}
+              <p className="mt-4 flex items-center gap-1.5 text-xs text-muted-foreground">
+                <CalendarCheck2 className="h-3.5 w-3.5" /> Confirmed bookings also block their nights automatically.
+              </p>
+            </div>
+          </div>
+        </TabsContent>
+
+        {/* Inquiries tab */}
+        <TabsContent value="inquiries" className="mt-4">
+          {inquiries.length === 0 ? (
+            <EmptyState icon={<Inbox className="h-8 w-8" />} title="Inbox zero" text="Guest inquiries from the contact form will land here." />
+          ) : (
+            <div className="nice-scroll max-h-[36rem] space-y-3 overflow-y-auto pr-1">
+              {inquiries.map((q) => (
+                <div
+                  key={q.id}
+                  className={cn(
+                    "rounded-2xl border bg-card p-5",
+                    q.status === "NEW" ? "border-ember/40 shadow-sm" : "border-border"
+                  )}
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <p className="font-semibold text-bark">
+                        {q.name}
+                        {q.status === "NEW" && (
+                          <span className="ml-2 rounded-full bg-ember px-2 py-0.5 text-[10px] font-bold uppercase text-primary-foreground">
+                            New
+                          </span>
+                        )}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {q.email} · {q.phone || "no phone"} ·{" "}
+                        {new Date(q.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+                      </p>
+                    </div>
+                    <div className="flex gap-2">
+                      {q.status === "NEW" && (
+                        <button
+                          onClick={() => markInquiry(q.id, "READ")}
+                          className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-cocoa transition hover:bg-sand"
+                        >
+                          Mark read
+                        </button>
+                      )}
+                      {q.status !== "RESOLVED" && (
+                        <button
+                          onClick={() => markInquiry(q.id, "RESOLVED")}
+                          className="rounded-lg border border-pine/40 px-3 py-1.5 text-xs font-medium text-pine transition hover:bg-pine-soft"
+                        >
+                          Resolve
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <p className="mt-3 text-sm leading-relaxed text-cocoa">{q.message}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
+
+function EmptyState({ icon, title, text }: { icon: React.ReactNode; title: string; text: string }) {
+  return (
+    <div className="flex flex-col items-center rounded-2xl border border-dashed border-border bg-card px-6 py-16 text-center">
+      <span className="flex h-16 w-16 items-center justify-center rounded-full bg-sand text-cocoa">
+        {icon}
+      </span>
+      <h3 className="mt-4 font-display text-lg font-semibold text-bark">{title}</h3>
+      <p className="mt-1 text-sm text-muted-foreground">{text}</p>
+    </div>
+  );
+}

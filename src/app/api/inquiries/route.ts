@@ -1,0 +1,44 @@
+import { NextRequest, NextResponse } from "next/server";
+import { db } from "@/lib/db";
+
+export const dynamic = "force-dynamic";
+
+// GET /api/inquiries
+export async function GET() {
+  try {
+    const inquiries = await db.inquiry.findMany({ orderBy: { createdAt: "desc" } });
+    return NextResponse.json({ inquiries });
+  } catch (e) {
+    console.error("inquiries GET error", e);
+    return NextResponse.json({ inquiries: [] }, { status: 500 });
+  }
+}
+
+// POST /api/inquiries — contact form
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const name = String(body.name ?? "").trim();
+    const email = String(body.email ?? "").trim();
+    const phone = String(body.phone ?? "").trim();
+    const message = String(body.message ?? "").trim();
+
+    if (name.length < 2) {
+      return NextResponse.json({ error: "Please share your name." }, { status: 400 });
+    }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      return NextResponse.json({ error: "Valid email is required." }, { status: 400 });
+    }
+    if (message.length < 5) {
+      return NextResponse.json({ error: "Message is a little short." }, { status: 400 });
+    }
+
+    const inquiry = await db.inquiry.create({
+      data: { name, email, phone: phone || null, message: message.slice(0, 2000) },
+    });
+    return NextResponse.json({ inquiry: { id: inquiry.id } });
+  } catch (e) {
+    console.error("inquiries POST error", e);
+    return NextResponse.json({ error: "Server error — please try again." }, { status: 500 });
+  }
+}

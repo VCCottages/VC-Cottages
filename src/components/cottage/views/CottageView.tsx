@@ -1,0 +1,547 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useStore } from "@/lib/store";
+import {
+  COTTAGE,
+  PHOTOS,
+  AMENITIES,
+  HIGHLIGHTS,
+  REVIEWS,
+  PRICING,
+  formatINR,
+  eachNight,
+  isWeekendNight,
+} from "@/lib/cottage";
+import { Stars, RatingBadge } from "../Stars";
+import AvailabilityCalendar from "../AvailabilityCalendar";
+import {
+  Mountain, Flame, Wifi, ChefHat, Car, UtensilsCrossed, BedDouble, ShowerHead,
+  FlameKindling, Trees, Dog, WashingMachine, Music, Sparkles, ChevronDown, ShieldCheck,
+  Clock, MapPin, CalendarCheck, Users, BadgeCheck, Leaf, X,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+
+const AMENITY_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  Mountain, Flame, Wifi, ChefHat, Car, UtensilsCrossed, BedDouble, ShowerHead,
+  FlameKindling, Trees, Dog, WashingMachine, Music, Sparkles,
+};
+
+const HIGHLIGHT_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  CliffsideDeck: Mountain, Hearth: Flame, Chef: ChefHat, Trail: Trees,
+};
+
+type Availability = { unavailable: string[] };
+
+export default function CottageView() {
+  const { setView, setDraft, draft, openLightbox, setLightboxPhotos } = useStore();
+  const [avail, setAvail] = useState<Set<string>>(new Set());
+  const [loadingAvail, setLoadingAvail] = useState(true);
+  const [showAllAmenities, setShowAllAmenities] = useState(false);
+  const [showAllReviews, setShowAllReviews] = useState(false);
+
+  useEffect(() => {
+    setLightboxPhotos(PHOTOS.map((p) => ({ url: p.url, caption: p.caption })));
+  }, [setLightboxPhotos]);
+
+  useEffect(() => {
+    let live = true;
+    fetch("/api/availability")
+      .then((r) => r.json())
+      .then((d: Availability) => {
+        if (live) setAvail(new Set(d.unavailable ?? []));
+      })
+      .catch(() => {})
+      .finally(() => live && setLoadingAvail(false));
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  const openGallery = () => {
+    setLightboxPhotos(PHOTOS.map((p) => ({ url: p.url, caption: p.caption })));
+    openLightbox(0);
+  };
+
+  const goBooking = () => {
+    setDraft({ checkIn: draft.checkIn, checkOut: draft.checkOut });
+    setView("booking");
+  };
+
+  const main = PHOTOS[0];
+  const side = PHOTOS.slice(1, 6);
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 pb-28 pt-8 sm:px-6 lg:pb-16">
+      {/* ── Photo mosaic ── */}
+      <section className="relative">
+        <button
+          onClick={openGallery}
+          className="group relative block w-full overflow-hidden rounded-2xl"
+          aria-label="Open photo gallery"
+        >
+          { }
+          <img
+            src={main.url}
+            alt={main.caption}
+            className="h-64 w-full object-cover transition duration-500 group-hover:scale-[1.02] sm:h-96"
+          />
+          <span className="absolute inset-0 bg-gradient-to-t from-bark/40 to-transparent" />
+          <span className="absolute bottom-4 left-4 rounded-full bg-cream/90 px-4 py-1.5 text-xs font-semibold text-bark backdrop-blur">
+            {main.caption}
+          </span>
+        </button>
+        <div className="mt-2 grid grid-cols-3 gap-2 sm:mt-3 sm:gap-3">
+          {side.map((p, i) => (
+            <button
+              key={p.url}
+              onClick={() => {
+                setLightboxPhotos(PHOTOS.map((x) => ({ url: x.url, caption: x.caption })));
+                openLightbox(i + 1);
+              }}
+              className="group relative overflow-hidden rounded-xl"
+              aria-label={`Open photo: ${p.caption}`}
+            >
+              { }
+              <img
+                src={p.url}
+                alt={p.caption}
+                className="h-24 w-full object-cover transition duration-500 group-hover:scale-105 sm:h-44"
+              />
+              {i === side.length - 1 && (
+                <span className="absolute inset-0 flex items-center justify-center bg-bark/50 text-sm font-semibold text-cream backdrop-blur-[2px]">
+                  +{PHOTOS.length - 5} photos
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <div className="mt-10 grid gap-12 lg:grid-cols-[1fr_380px]">
+        {/* ── Main column ── */}
+        <div>
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1 rounded-full bg-pine-soft px-3 py-1 text-xs font-semibold text-pine">
+                  <BadgeCheck className="h-3.5 w-3.5" /> Guest favourite
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-ember-soft px-3 py-1 text-xs font-semibold text-ember">
+                  <Leaf className="h-3.5 w-3.5" /> {COTTAGE.propertyType}
+                </span>
+              </div>
+              <h1 className="mt-3 font-display text-3xl font-semibold text-bark sm:text-4xl">
+                {COTTAGE.name}
+              </h1>
+              <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+                <span className="inline-flex items-center gap-1">
+                  <MapPin className="h-4 w-4" /> {COTTAGE.location}
+                </span>
+                <RatingBadge rating={COTTAGE.rating} reviewCount={COTTAGE.reviewCount} />
+              </p>
+            </div>
+            <div className="flex items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3">
+              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-ember font-display text-lg font-bold text-primary-foreground">
+                {COTTAGE.host.initials}
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-bark">{COTTAGE.host.name}</p>
+                <p className="text-xs text-muted-foreground">
+                  <Clock className="mr-1 inline h-3 w-3" />
+                  Responds {COTTAGE.responseTime}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 border-y border-border py-4 text-sm font-medium text-cocoa">
+            <span className="inline-flex items-center gap-2">
+              <Users className="h-4 w-4 text-ember" /> Up to {COTTAGE.maxGuests} guests
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <BedDouble className="h-4 w-4 text-ember" /> {COTTAGE.bedrooms} bedrooms · {COTTAGE.beds} beds
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <ShowerHead className="h-4 w-4 text-ember" /> {COTTAGE.baths} baths
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <CalendarCheck className="h-4 w-4 text-ember" /> 2-night min on weekends
+            </span>
+          </div>
+
+          {/* Highlights */}
+          <section className="mt-10">
+            <h2 className="font-display text-2xl font-semibold text-bark">What makes it special</h2>
+            <div className="mt-5 grid gap-5 sm:grid-cols-2">
+              {HIGHLIGHTS.map((h) => {
+                const Icon = HIGHLIGHT_ICONS[h.icon] ?? Sparkles;
+                return (
+                  <div key={h.title} className="flex gap-4 rounded-xl bg-sand/50 p-4">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-card text-ember shadow-sm">
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-semibold text-bark">{h.title}</h3>
+                      <p className="mt-1 text-sm leading-relaxed text-cocoa">{h.text}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Description */}
+          <section className="mt-10">
+            <h2 className="font-display text-2xl font-semibold text-bark">About this space</h2>
+            <p className="mt-4 leading-relaxed text-cocoa">{COTTAGE.description}</p>
+            <p className="mt-4 leading-relaxed text-cocoa">
+              The cottage sleeps {COTTAGE.maxGuests} across {COTTAGE.bedrooms} bedrooms: a
+              ground-floor cedar master with its own fireplace, a gable-roofed king room under
+              the eaves, and an attic suite whose daybed window seat is where most guests end
+              up reading. All bedrooms face the valley. The great room centres on the
+              dry-stone hearth, with a dining table built from a single deodar slab, and the
+              kitchen is stocked for real cooking — or call our cook and don&apos;t cook at
+              all.
+            </p>
+            <p className="mt-4 leading-relaxed text-cocoa">
+              Outside, the glass-railed deck juts over the ridge with an iron fire pit, and
+              the fenced lawn below is your bonfire arena. The trail to Lamadug meadows starts
+              at the gate; Dhompa our caretaker walks it with guests most mornings.
+            </p>
+          </section>
+
+          {/* Amenities */}
+          <section className="mt-10">
+            <h2 className="font-display text-2xl font-semibold text-bark">
+              What this place offers
+            </h2>
+            <div className="mt-5 grid gap-x-8 gap-y-4 sm:grid-cols-2">
+              {(showAllAmenities ? AMENITIES : AMENITIES.slice(0, 8)).map((a) => {
+                const Icon = AMENITY_ICONS[a.icon] ?? Sparkles;
+                return (
+                  <div key={a.label} className="flex items-start gap-3">
+                    <Icon className="mt-0.5 h-5 w-5 shrink-0 text-cocoa" />
+                    <div>
+                      <p className="text-sm font-medium text-bark">{a.label}</p>
+                      {a.note && <p className="text-xs text-muted-foreground">{a.note}</p>}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <button
+              onClick={() => setShowAllAmenities(!showAllAmenities)}
+              className="mt-6 inline-flex items-center gap-1.5 rounded-full border border-bark px-5 py-2.5 text-sm font-semibold text-bark transition hover:bg-sand"
+            >
+              {showAllAmenities ? "Show less" : `Show all ${AMENITIES.length} amenities`}
+              <ChevronDown className={cn("h-4 w-4 transition-transform", showAllAmenities && "rotate-180")} />
+            </button>
+          </section>
+
+          {/* Availability */}
+          <section className="mt-12" id="availability">
+            <h2 className="font-display text-2xl font-semibold text-bark">Availability</h2>
+            <p className="mt-1.5 text-sm text-muted-foreground">
+              Crossed-out dates are booked or blocked. Minimum {COTTAGE.minNights} nights ·
+              maximum {COTTAGE.maxNights} nights.
+            </p>
+            <div className="mt-5 rounded-2xl border border-border bg-card p-4 sm:p-6">
+              {loadingAvail ? (
+                <div className="flex h-64 items-center justify-center text-sm text-muted-foreground">
+                  Loading calendar…
+                </div>
+              ) : (
+                <AvailabilityCalendar
+                  unavailable={avail}
+                  checkIn={draft.checkIn}
+                  checkOut={draft.checkOut}
+                  onPick={(ci, co) => setDraft({ checkIn: ci, checkOut: co })}
+                  months={2}
+                  minNights={COTTAGE.minNights}
+                  maxNights={COTTAGE.maxNights}
+                />
+              )}
+              {draft.checkIn && draft.checkOut && (
+                <button
+                  onClick={goBooking}
+                  className="mt-5 w-full rounded-xl bg-ember py-3.5 text-base font-semibold text-primary-foreground shadow transition hover:bg-ember-dark active:scale-[0.99] sm:w-auto sm:px-10"
+                >
+                  Continue to book →
+                </button>
+              )}
+            </div>
+          </section>
+
+          {/* House rules */}
+          <section className="mt-12">
+            <h2 className="font-display text-2xl font-semibold text-bark">House rules &amp; policies</h2>
+            <div className="mt-5 grid gap-4 sm:grid-cols-3">
+              {[
+                { icon: <Clock className="h-5 w-5 text-ember" />, t: "Check-in / out", d: `Check-in ${COTTAGE.checkInWindow} · Check-out ${COTTAGE.checkOutTime}. Early check-in on request.` },
+                { icon: <ShieldCheck className="h-5 w-5 text-ember" />, t: "Cancellation", d: "Free up to 7 days before check-in. 50% credit note within 7 days. No-shows non-refundable." },
+                { icon: <Users className="h-5 w-5 text-ember" />, t: "Good to know", d: "Pets welcome free. Smoking indoors not allowed. Quiet hours 10 PM – 7 AM. Parties on the lawn till 10 PM only." },
+              ].map((r) => (
+                <div key={r.t} className="rounded-xl border border-border bg-card p-5">
+                  {r.icon}
+                  <h3 className="mt-3 text-sm font-semibold text-bark">{r.t}</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-cocoa">{r.d}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Reviews */}
+          <section className="mt-12">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="font-display text-2xl font-semibold text-bark">
+                <Stars rating={5} className="mr-2 inline-flex" />
+                {COTTAGE.rating} · {COTTAGE.reviewCount} reviews
+              </h2>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-pine-soft px-3 py-1 text-xs font-semibold text-pine">
+                <Flame className="h-3.5 w-3.5" /> Booked {COTTAGE.bookedTimesThisMonth}× this month
+              </span>
+            </div>
+            <div className="mt-6 grid gap-5 sm:grid-cols-2">
+              {(showAllReviews ? REVIEWS : REVIEWS.slice(0, 4)).map((r) => (
+                <figure key={r.name} className="rounded-2xl border border-border bg-card p-6">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <span
+                        className="flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold text-cream"
+                        style={{ backgroundColor: `hsl(${r.avatarHue} 45% 42%)` }}
+                      >
+                        {r.name.charAt(0)}
+                      </span>
+                      <div>
+                        <p className="text-sm font-semibold text-bark">{r.name}</p>
+                        <p className="text-xs text-muted-foreground">{r.city} · {r.date}</p>
+                      </div>
+                    </div>
+                    <Stars rating={r.rating} />
+                  </div>
+                  <blockquote className="mt-4 text-sm leading-relaxed text-cocoa">“{r.text}”</blockquote>
+                </figure>
+              ))}
+            </div>
+            {!showAllReviews && (
+              <button
+                onClick={() => setShowAllReviews(true)}
+                className="mt-6 inline-flex items-center gap-1.5 rounded-full border border-bark px-5 py-2.5 text-sm font-semibold text-bark transition hover:bg-sand"
+              >
+                Show all {REVIEWS.length} reviews <ChevronDown className="h-4 w-4" />
+              </button>
+            )}
+          </section>
+
+          {/* Location */}
+          <section className="mt-12">
+            <h2 className="font-display text-2xl font-semibold text-bark">Where you&apos;ll be</h2>
+            <p className="mt-2 text-sm leading-relaxed text-cocoa">
+              {COTTAGE.address} — 30 min from Mall Road, 25 min from Bhuntar airport (KUU).
+              The trail to Lamadug meadows begins at the gate; Goshal village bakeries are a
+              10-minute walk downhill.
+            </p>
+            <div className="mt-5 overflow-hidden rounded-2xl border border-border">
+              <iframe
+                title="Map — Cedarwood Haven, Old Manali"
+                src={COTTAGE.mapEmbed}
+                className="h-72 w-full"
+                loading="lazy"
+              />
+            </div>
+          </section>
+        </div>
+
+        {/* ── Desktop booking widget ── */}
+        <aside className="hidden lg:block">
+          <div className="sticky top-24">
+            <BookingWidget unavailable={avail} loading={loadingAvail} />
+          </div>
+        </aside>
+      </div>
+
+      {/* ── Mobile sticky booking bar ── */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 p-3 shadow-[0_-4px_20px_rgba(50,42,34,0.12)] backdrop-blur lg:hidden">
+        <div className="flex items-center justify-between gap-3 px-1">
+          <div>
+            <p className="text-base font-bold text-bark">
+              {formatINR(PRICING.baseNight)}
+              <span className="text-xs font-normal text-muted-foreground"> / night</span>
+            </p>
+            <p className="text-xs text-muted-foreground">
+              <Stars rating={COTTAGE.rating} className="mr-1 inline-flex [&_svg]:h-3 [&_svg]:w-3" />
+              {COTTAGE.reviewCount} reviews
+            </p>
+          </div>
+          <button
+            onClick={() => setView("booking")}
+            className="rounded-full bg-ember px-7 py-3 text-sm font-semibold text-primary-foreground shadow transition hover:bg-ember-dark active:scale-[0.98]"
+          >
+            Reserve
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function BookingWidget({
+  unavailable,
+  loading,
+}: {
+  unavailable: Set<string>;
+  loading: boolean;
+}) {
+  const { draft, setDraft, setView } = useStore();
+  const [openCal, setOpenCal] = useState(false);
+  const [openGuests, setOpenGuests] = useState(false);
+
+  const nights =
+    draft.checkIn && draft.checkOut ? eachNight(draft.checkIn, draft.checkOut).length : 0;
+  const subtotal =
+    draft.checkIn && draft.checkOut
+      ? eachNight(draft.checkIn, draft.checkOut).reduce(
+          (s, d) => s + (isWeekendNight(d) ? PRICING.weekendNight : PRICING.baseNight),
+          0
+        )
+      : 0;
+
+  return (
+    <div className="rounded-2xl border border-border bg-card p-6 shadow-lg shadow-bark/5">
+      <div className="flex items-baseline justify-between">
+        <p className="font-display text-2xl font-semibold text-bark">
+          {formatINR(PRICING.baseNight)}{" "}
+          <span className="font-sans text-sm font-normal text-muted-foreground">/ night</span>
+        </p>
+        <span className="inline-flex items-center gap-1 text-sm">
+          <span className="font-semibold">★ {COTTAGE.rating}</span>
+          <span className="text-muted-foreground">· {COTTAGE.reviewCount}</span>
+        </span>
+      </div>
+
+      <div className="mt-4 overflow-hidden rounded-xl border border-border">
+        <button
+          onClick={() => { setOpenCal(!openCal); setOpenGuests(false); }}
+          className="grid w-full grid-cols-2 divide-x divide-border text-left"
+          aria-expanded={openCal}
+        >
+          <span className="px-4 py-3">
+            <span className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Check-in</span>
+            <span className="text-sm font-medium text-bark">{draft.checkIn ?? "Add date"}</span>
+          </span>
+          <span className="px-4 py-3">
+            <span className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Checkout</span>
+            <span className="text-sm font-medium text-bark">{draft.checkOut ?? "Add date"}</span>
+          </span>
+        </button>
+        <button
+          onClick={() => { setOpenGuests(!openGuests); setOpenCal(false); }}
+          className="block w-full border-t border-border px-4 py-3 text-left"
+          aria-expanded={openGuests}
+        >
+          <span className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Guests</span>
+          <span className="text-sm font-medium text-bark">
+            {draft.guests} guest{draft.guests > 1 ? "s" : ""}
+          </span>
+        </button>
+      </div>
+
+      {openCal && (
+        <div className="mt-4 rounded-xl border border-border bg-cream/60 p-3">
+          {loading ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">Loading…</p>
+          ) : (
+            <AvailabilityCalendar
+              unavailable={unavailable}
+              checkIn={draft.checkIn}
+              checkOut={draft.checkOut}
+              onPick={(ci, co) => setDraft({ checkIn: ci, checkOut: co })}
+              months={1}
+              minNights={COTTAGE.minNights}
+              maxNights={COTTAGE.maxNights}
+            />
+          )}
+        </div>
+      )}
+
+      {openGuests && (
+        <div className="mt-3 flex items-center justify-between rounded-xl border border-border bg-cream/60 px-4 py-3">
+          <div>
+            <p className="text-sm font-medium text-bark">Guests</p>
+            <p className="text-xs text-muted-foreground">Max {COTTAGE.maxGuests}</p>
+          </div>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setDraft({ guests: Math.max(1, draft.guests - 1) })}
+              className="h-9 w-9 rounded-full border border-border text-lg font-semibold text-bark transition hover:bg-sand disabled:opacity-30"
+              disabled={draft.guests <= 1}
+              aria-label="Remove guest"
+            >
+              −
+            </button>
+            <span className="w-6 text-center font-semibold">{draft.guests}</span>
+            <button
+              onClick={() => setDraft({ guests: Math.min(COTTAGE.maxGuests, draft.guests + 1) })}
+              className="h-9 w-9 rounded-full border border-border text-lg font-semibold text-bark transition hover:bg-sand disabled:opacity-30"
+              disabled={draft.guests >= COTTAGE.maxGuests}
+              aria-label="Add guest"
+            >
+              +
+            </button>
+          </div>
+        </div>
+      )}
+
+      {nights > 0 && subtotal > 0 && (
+        <div className="mt-4 space-y-2 text-sm">
+          <div className="flex justify-between text-cocoa">
+            <span>
+              {formatINR(PRICING.baseNight)} × {nights} night{nights > 1 ? "s" : ""}
+            </span>
+            <span>{formatINR(subtotal)}</span>
+          </div>
+          <div className="flex justify-between text-cocoa">
+            <span>Cleaning fee</span>
+            <span>{formatINR(PRICING.cleaningFee)}</span>
+          </div>
+          {draft.guests > COTTAGE.includedGuests && (
+            <div className="flex justify-between text-cocoa">
+              <span>{draft.guests - COTTAGE.includedGuests} extra guest × {nights}n</span>
+              <span>
+                {formatINR((draft.guests - COTTAGE.includedGuests) * PRICING.extraGuestFee * nights)}
+              </span>
+            </div>
+          )}
+          <div className="flex justify-between border-t border-border pt-2 font-bold text-bark">
+            <span>Total</span>
+            <span>
+              {formatINR(
+                subtotal +
+                  PRICING.cleaningFee +
+                  Math.round(
+                    (subtotal +
+                      Math.max(0, draft.guests - COTTAGE.includedGuests) *
+                        PRICING.extraGuestFee *
+                        nights) *
+                      PRICING.serviceFeePct
+                  ) +
+                  Math.max(0, draft.guests - COTTAGE.includedGuests) * PRICING.extraGuestFee * nights
+              )}
+            </span>
+          </div>
+        </div>
+      )}
+
+      <button
+        onClick={() => setView("booking")}
+        className="mt-4 w-full rounded-xl bg-ember py-3.5 text-base font-semibold text-primary-foreground shadow transition hover:bg-ember-dark active:scale-[0.99]"
+      >
+        {draft.checkIn && draft.checkOut ? "Continue to book" : "Check availability"}
+      </button>
+      <p className="mt-3 text-center text-xs text-muted-foreground">
+        You won&apos;t be charged yet · Best rate guaranteed
+      </p>
+    </div>
+  );
+}
