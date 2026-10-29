@@ -6,7 +6,6 @@ import {
   PHOTOS,
   HERO_IMAGE,
   HERO_IMAGE_HOVER,
-  HERO_FALLBACK,
   HIGHLIGHTS,
   REVIEWS,
   PRICING,
@@ -35,7 +34,7 @@ const HIGHLIGHT_ICONS: Record<string, React.ReactNode> = {
   Trail: <Trees className="h-6 w-6" />,
 };
 
-// Hide an <img> layer if the file isn't there yet (photo set 2 pending)
+// Hide an <img> layer gracefully if the file ever fails to load
 function hideSelf(e: React.SyntheticEvent<HTMLImageElement>) {
   const img = e.currentTarget;
   if (img.dataset.fbk) return;
@@ -50,14 +49,6 @@ export default function HomeView() {
     <div className="anim-fade-up">
       {/* ── Hero — Exterior.jpeg by default, Night Lite Facade.jpeg on hover ── */}
       <section className="group relative grain min-h-[78vh] sm:min-h-[86vh]">
-        { }
-        {/* base layer: shown until exterior.jpeg arrives */}
-        <img
-          src={HERO_FALLBACK}
-          alt=""
-          aria-hidden
-          className="absolute inset-0 h-full w-full object-cover"
-        />
         <img
           src={HERO_IMAGE}
           onError={hideSelf}

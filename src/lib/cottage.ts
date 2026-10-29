@@ -50,10 +50,8 @@ export const PRICING = {
 
 // ── Hero images ──
 // Exterior.jpeg is the default; hovering the hero swaps to Night Lite Facade.jpeg.
-// Until those originals arrive (next photo set), HERO_FALLBACK shows instead.
 export const HERO_IMAGE = "/images/exterior.jpeg";
 export const HERO_IMAGE_HOVER = "/images/night-lite-facade.jpeg";
-export const HERO_FALLBACK = "/images/bedroom-1-balcony.jpeg";
 
 export type BookingMode = "room" | "villa";
 
@@ -63,12 +61,68 @@ export type Photo = {
   category: "Exterior" | "Living" | "Bedrooms" | "Bathrooms" | "Dining" | "Views & Outdoor";
 };
 
-// ── Real property photos (set 1 of 2 — 10 of 22) ──
+// ── Real property photos — 20 of 22 originals received (2 more pending) ──
+// Order matters: index 0 leads the Cottage page mosaic and the home gallery strip.
 export const PHOTOS: Photo[] = [
+  {
+    url: "/images/exterior.jpeg",
+    caption: "The retreat facade on a Coonoor evening",
+    category: "Exterior",
+  },
+  {
+    url: "/images/night-lite-facade.jpeg",
+    caption: "After dark — every window glowing",
+    category: "Exterior",
+  },
+  {
+    url: "/images/gf-living-1.jpeg",
+    caption: "Ground-floor living, dining & hall",
+    category: "Living",
+  },
+  {
+    url: "/images/gf-bedroom-1.jpeg",
+    caption: "Ground-floor Bedroom 1 · bright & homey",
+    category: "Bedrooms",
+  },
   {
     url: "/images/bedroom-1.jpeg",
     caption: "Bedroom 1 · mountain-view double at dusk",
     category: "Bedrooms",
+  },
+  {
+    url: "/images/bonfire.jpeg",
+    caption: "Bonfire corner · chairs around the flames",
+    category: "Views & Outdoor",
+  },
+  {
+    url: "/images/gf-bedroom-2.jpeg",
+    caption: "Ground-floor Bedroom 2 · double bed & wardrobe nook",
+    category: "Bedrooms",
+  },
+  {
+    url: "/images/gf-living-2.jpeg",
+    caption: "The hall — sofas, staircase & dining table set",
+    category: "Living",
+  },
+  {
+    url: "/images/gf-living-3.jpeg",
+    caption: "TV lounge & the staircase to the first floor",
+    category: "Living",
+  },
+  {
+    url: "/images/exterior-2.jpeg",
+    caption: "Evening light over the home & the tea bushes",
+    category: "Exterior",
+  },
+  {
+    url: "/images/gf-bedroom-1-2.jpeg",
+    caption: "Ground-floor Bedroom 1 · double bed & TV wall",
+    category: "Bedrooms",
+  },
+  {
+    url: "/images/gf-bedroom-2-bathroom.jpeg",
+    caption: "Ground-floor Bedroom 2 · attached bathroom & toilet",
+    category: "Bathrooms",
   },
   {
     url: "/images/bedroom-1-balcony.jpeg",
@@ -109,11 +163,6 @@ export const PHOTOS: Photo[] = [
     url: "/images/passage.jpeg",
     caption: "First-floor passage, softly lit",
     category: "Living",
-  },
-  {
-    url: "/images/bonfire.jpeg",
-    caption: "Bonfire corner · chairs around the flames",
-    category: "Views & Outdoor",
   },
 ];
 
