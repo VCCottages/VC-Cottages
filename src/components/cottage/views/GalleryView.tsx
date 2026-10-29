@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useStore } from "@/lib/store";
 import { PHOTOS } from "@/lib/cottage";
 import { cn } from "@/lib/utils";
@@ -11,16 +11,19 @@ export default function GalleryView() {
   const { openLightbox, setLightboxPhotos } = useStore();
   const [cat, setCat] = useState<(typeof CATEGORIES)[number]>("All");
 
-  const filtered = cat === "All" ? PHOTOS : PHOTOS.filter((p) => p.category === cat);
-
-  // only show chips that actually have photos (more categories arrive with photo set 2)
-  const activeCats = CATEGORIES.filter(
-    (c) => c === "All" || PHOTOS.some((p) => p.category === c)
+  const list = useMemo(
+    () => (cat === "All" ? PHOTOS : PHOTOS.filter((p) => p.category === cat)),
+    [cat]
   );
 
   useEffect(() => {
-    setLightboxPhotos(filtered.map((p) => ({ url: p.url, caption: p.caption })));
-  }, [cat, filtered, setLightboxPhotos]);
+    setLightboxPhotos(list.map((p) => ({ url: p.url, caption: p.caption })));
+  }, [list, setLightboxPhotos]);
+
+  // only show chips that actually have photos
+  const activeCats = CATEGORIES.filter(
+    (c) => c === "All" || PHOTOS.some((p) => p.category === c)
+  );
 
   return (
     <div className="anim-fade-up mx-auto max-w-6xl px-4 py-12 sm:px-6">
@@ -54,7 +57,7 @@ export default function GalleryView() {
       </div>
 
       <div className="mt-8 columns-2 gap-4 sm:columns-3 [&>*]:mb-4">
-        {filtered.map((p, i) => (
+        {list.map((p, i) => (
           <button
             key={p.url}
             onClick={() => openLightbox(i)}

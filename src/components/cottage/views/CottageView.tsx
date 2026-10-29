@@ -20,13 +20,13 @@ import AvailabilityCalendar from "../AvailabilityCalendar";
 import {
   Mountain, Flame, Wifi, ChefHat, Car, UtensilsCrossed, BedDouble, ShowerHead,
   FlameKindling, Trees, Dog, WashingMachine, Music, Sparkles, ChevronDown, ShieldCheck,
-  Clock, MapPin, CalendarCheck, Users, BadgeCheck, Leaf, X, Tv,
+  Clock, MapPin, CalendarCheck, Users, BadgeCheck, Leaf, X, Tv, Telescope,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const AMENITY_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   Mountain, Flame, Wifi, ChefHat, Car, UtensilsCrossed, BedDouble, ShowerHead,
-  FlameKindling, Trees, Dog, WashingMachine, Music, Sparkles, Tv,
+  FlameKindling, Trees, Dog, WashingMachine, Music, Sparkles, Tv, Telescope,
 };
 
 const HIGHLIGHT_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {

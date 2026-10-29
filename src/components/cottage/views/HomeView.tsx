@@ -168,8 +168,8 @@ export default function HomeView() {
               className="mt-8 h-48 w-full rounded-xl object-cover shadow-md sm:h-64"
             />
             <img
-              src={PHOTOS[9].url}
-              alt={PHOTOS[9].caption}
+              src={PHOTOS[10].url}
+              alt={PHOTOS[10].caption}
               className="-mt-4 h-44 w-full rounded-xl object-cover shadow-md sm:h-56"
             />
             <img

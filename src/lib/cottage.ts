@@ -61,7 +61,7 @@ export type Photo = {
   category: "Exterior" | "Living" | "Bedrooms" | "Bathrooms" | "Dining" | "Views & Outdoor";
 };
 
-// ── Real property photos — 20 of 22 originals received (2 more pending) ──
+// ── Real property photos — all 22 originals received & integrated ──
 // Order matters: index 0 leads the Cottage page mosaic and the home gallery strip.
 export const PHOTOS: Photo[] = [
   {
@@ -90,6 +90,11 @@ export const PHOTOS: Photo[] = [
     category: "Bedrooms",
   },
   {
+    url: "/images/terrace-view-deck.jpeg",
+    caption: "Rooftop deck · 360° view of hills & tea gardens",
+    category: "Views & Outdoor",
+  },
+  {
     url: "/images/bonfire.jpeg",
     caption: "Bonfire corner · chairs around the flames",
     category: "Views & Outdoor",
@@ -112,6 +117,11 @@ export const PHOTOS: Photo[] = [
   {
     url: "/images/exterior-2.jpeg",
     caption: "Evening light over the home & the tea bushes",
+    category: "Exterior",
+  },
+  {
+    url: "/images/sit-out-portico.jpeg",
+    caption: "The sit-out portico, lit up for the evening",
     category: "Exterior",
   },
   {
@@ -238,6 +248,7 @@ export const AMENITIES: Amenity[] = [
   { icon: "BedDouble", label: "5 comfortable bedrooms · 7 beds", note: "Premium linen & room heaters" },
   { icon: "ShowerHead", label: "5 attached bathrooms · 24×7 hot water", note: "Every bedroom has its own bathroom & toilet" },
   { icon: "FlameKindling", label: "Bonfire corner in the garden", note: "Complimentary once per stay" },
+  { icon: "Telescope", label: "Rooftop terrace · 360° view deck", note: "Sunrise, sunset & valley views" },
   { icon: "Trees", label: "Private tea-garden walking trail", note: "Guided estate walk at 7 AM" },
   { icon: "Dog", label: "Pet friendly", note: "Fur babies welcome free" },
   { icon: "WashingMachine", label: "Housekeeping & laundry", note: "Daily light housekeeping" },
