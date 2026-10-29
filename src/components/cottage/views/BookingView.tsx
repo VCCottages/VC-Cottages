@@ -27,6 +27,10 @@ type Confirmation = {
   checkOut: string;
   guests: number;
   totalAmount: number;
+  nights: number;
+  paymentPlan: string;
+  amountPaid: number;
+  amountDue: number;
   guestName: string;
 };
 
@@ -54,7 +58,7 @@ const MODES: {
     perks: [
       "Up to 15 guests · extra guests ₹700/night",
       "Complimentary breakfast for everyone",
-      "No minimum stay — book 1 night or more",
+      "Free cancellation until 24 hrs before check-in",
     ],
   },
 ];
@@ -68,6 +72,7 @@ export default function BookingView() {
   const [loadingAvail, setLoadingAvail] = useState(true);
   const [guest, setGuest] = useState({ name: "", email: "", phone: "", requests: "" });
   const [card, setCard] = useState({ number: "", name: "", expiry: "", cvv: "" });
+  const [payPlan, setPayPlan] = useState<"FULL" | "ADVANCE">("FULL");
   const [placing, setPlacing] = useState(false);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
 
@@ -134,6 +139,7 @@ export default function BookingView() {
           guestEmail: guest.email.trim(),
           guestPhone: guest.phone.trim(),
           specialRequests: guest.requests.trim(),
+          paymentPlan: payPlan,
         }),
       });
       const data = await res.json();
@@ -270,7 +276,7 @@ export default function BookingView() {
                 When are you coming?
               </h3>
               <p className="mt-1 text-sm text-muted-foreground">
-                Standard check-in {COTTAGE.checkInWindow} · check-out {COTTAGE.checkOutTime} · no minimum stay
+                Standard check-in {COTTAGE.checkInWindow} · check-out {COTTAGE.checkOutTime}
               </p>
               <div className="mt-5">
                 {loadingAvail ? (
@@ -402,8 +408,69 @@ export default function BookingView() {
               <p className="mt-1 text-sm text-muted-foreground">
                 Demo checkout pre-filled with Stripe test card. Click pay to confirm instantly.
               </p>
+
+              {/* ── Payment plan: full or 25% advance ── */}
+              <div className="mt-5">
+                <p className="text-sm font-semibold text-bark">How would you like to pay?</p>
+                <div className="mt-2.5 grid gap-3 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    onClick={() => setPayPlan("FULL")}
+                    aria-pressed={payPlan === "FULL"}
+                    className={cn(
+                      "rounded-xl border-2 p-4 text-left transition",
+                      payPlan === "FULL"
+                        ? "border-ember bg-ember-soft/60 shadow-sm"
+                        : "border-border bg-card hover:border-gold/60"
+                    )}
+                  >
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-semibold text-bark">Pay in full</span>
+                      <span className={cn(
+                        "h-4 w-4 rounded-full border-2",
+                        payPlan === "FULL" ? "border-ember bg-ember" : "border-border"
+                      )} />
+                    </span>
+                    <span className="mt-1 block font-display text-lg font-semibold text-ember">
+                      {quote ? formatINR(quote.totalAmount) : "—"}
+                      <span className="ml-1 font-sans text-xs font-normal text-muted-foreground">charged now</span>
+                    </span>
+                    <span className="mt-1 block text-xs text-muted-foreground">Nothing to settle at check-in</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPayPlan("ADVANCE")}
+                    aria-pressed={payPlan === "ADVANCE"}
+                    className={cn(
+                      "rounded-xl border-2 p-4 text-left transition",
+                      payPlan === "ADVANCE"
+                        ? "border-ember bg-ember-soft/60 shadow-sm"
+                        : "border-border bg-card hover:border-gold/60"
+                    )}
+                  >
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-semibold text-bark">
+                        25% advance
+                        <span className="ml-1.5 rounded-full bg-gold/20 px-1.5 py-0.5 align-middle text-[10px] font-bold uppercase text-gold-deep">popular</span>
+                      </span>
+                      <span className={cn(
+                        "h-4 w-4 rounded-full border-2",
+                        payPlan === "ADVANCE" ? "border-ember bg-ember" : "border-border"
+                      )} />
+                    </span>
+                    <span className="mt-1 block font-display text-lg font-semibold text-ember">
+                      {quote ? formatINR(quote.advanceAmount) : "—"}
+                      <span className="ml-1 font-sans text-xs font-normal text-muted-foreground">charged now</span>
+                    </span>
+                    <span className="mt-1 block text-xs text-muted-foreground">
+                      Balance {quote ? formatINR(quote.dueAtStay) : "—"} payable at check-in
+                    </span>
+                  </button>
+                </div>
+              </div>
+
               <form
-                className="mt-6 space-y-4"
+                className="mt-5 space-y-4"
                 onSubmit={(e) => { e.preventDefault(); placeBooking(); }}
               >
                 <div className="space-y-1.5">
@@ -443,12 +510,16 @@ export default function BookingView() {
                     </>
                   ) : (
                     <>
-                      <Lock className="h-4 w-4" /> Pay {quote ? formatINR(quote.totalAmount) : ""} & confirm
+                      <Lock className="h-4 w-4" /> Pay{" "}
+                      {quote ? formatINR(payPlan === "ADVANCE" ? quote.advanceAmount : quote.totalAmount) : ""} & confirm
                     </>
                   )}
                 </button>
                 <p className="text-center text-xs text-muted-foreground">
-                  Free cancellation until 24 hours before check-in · {formatINR(0)} charged today in test mode
+                  Free cancellation until 24 hours before check-in ·{" "}
+                  {payPlan === "ADVANCE" && quote
+                    ? `balance ${formatINR(quote.dueAtStay)} due at check-in`
+                    : "nothing more to pay at check-in"}
                 </p>
               </form>
             </section>
@@ -483,6 +554,16 @@ export default function BookingView() {
                     <li><strong className="text-bark">Check-out:</strong> {formatDateShort(confirmation.checkOut)}, by {COTTAGE.checkOutTime}</li>
                     <li><strong className="text-bark">Guests:</strong> {confirmation.guests}</li>
                     <li><strong className="text-bark">Total:</strong> {formatINR(confirmation.totalAmount)}</li>
+                    <li>
+                      <strong className="text-bark">Paid now:</strong> {formatINR(confirmation.amountPaid)}{" "}
+                      <span className="text-xs text-muted-foreground">({confirmation.paymentPlan === "ADVANCE" ? "25% advance" : "full payment"})</span>
+                    </li>
+                    {confirmation.amountDue > 0 && (
+                      <li>
+                        <strong className="text-bark">Due at check-in:</strong>{" "}
+                        <span className="font-semibold text-gold-deep">{formatINR(confirmation.amountDue)}</span>
+                      </li>
+                    )}
                   </ul>
                 </div>
                 <div className="rounded-xl bg-sand/60 p-5">
@@ -490,6 +571,9 @@ export default function BookingView() {
                   <ol className="mt-2.5 list-decimal space-y-1.5 pl-4 text-sm text-cocoa">
                     <li>Confirmation &amp; receipt emailed to you</li>
                     <li>Reception WhatsApps you within an hour</li>
+                    {confirmation.amountDue > 0 && (
+                      <li>Pay the balance of {formatINR(confirmation.amountDue)} at check-in (cash / card / UPI)</li>
+                    )}
                     <li>
                       {confirmation.mode === "ROOM"
                         ? "Breakfast add-on & menu arranged on arrival"
@@ -546,6 +630,10 @@ export default function BookingView() {
                   {draft.checkOut ? formatDateShort(draft.checkOut) : "—"}
                 </span>
               </div>
+              <div className="mt-1.5 flex items-center justify-between text-xs text-muted-foreground">
+                <span>Check-in {COTTAGE.checkInWindow}</span>
+                <span>Check-out {COTTAGE.checkOutTime}</span>
+              </div>
             </div>
 
             {quote ? (
@@ -573,6 +661,24 @@ export default function BookingView() {
                   <span>Total</span>
                   <span>{formatINR(quote.totalAmount)}</span>
                 </div>
+                {step >= 3 ? (
+                  <>
+                    <div className="flex justify-between font-semibold text-cocoa">
+                      <span>Pay now</span>
+                      <span>{formatINR(payPlan === "ADVANCE" ? quote.advanceAmount : quote.totalAmount)}</span>
+                    </div>
+                    {payPlan === "ADVANCE" && (
+                      <div className="flex justify-between text-cocoa">
+                        <span>Due at check-in</span>
+                        <span>{formatINR(quote.dueAtStay)}</span>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <p className="text-xs text-muted-foreground">
+                    At the payment step you can pay in full, or choose the 25% advance — balance at check-in.
+                  </p>
+                )}
                 <p className="text-xs text-muted-foreground">
                   {mode === "room"
                     ? `Breakfast optional at ${formatINR(PRICING.breakfastPerPerson)}/person/day, paid at the property. All prices final — no extra taxes.`

@@ -1,26 +1,33 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { formatINR, formatDateShort, fromISODate, toISODate } from "@/lib/cottage";
+import { formatINR, formatDateShort, toISODate } from "@/lib/cottage";
+import { useStore } from "@/lib/store";
 import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Lock, Loader2, LogOut, CalendarOff, CalendarCheck2, Inbox, BookOpen,
-  IndianRupee, Users, X, RotateCcw, Ban,
+  IndianRupee, Users, X, RotateCcw, Ban, ListChecks, Wrench, CheckCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type Booking = {
   id: string; confirmationCode: string; mode: string; guestName: string; guestEmail: string;
   guestPhone: string; checkIn: string; checkOut: string; nights: number;
-  guests: number; totalAmount: number; status: string; specialRequests: string | null;
+  guests: number; totalAmount: number; paymentPlan: string; amountPaid: number; amountDue: number;
+  status: string; specialRequests: string | null;
   createdAt: string;
 };
 type Blocked = { id: string; date: string; reason: string | null };
 type Inquiry = {
   id: string; name: string; email: string; phone: string;
   message: string; status: string; createdAt: string;
+};
+type ConfigReq = {
+  id: string; itemKey: string; section: string; label: string;
+  currentValue: string; requestedValue: string;
+  clientName: string; clientContact: string; status: string; createdAt: string;
 };
 
 const PASSCODE_KEY = "orm-admin-ok";
@@ -94,9 +101,11 @@ export default function AdminView() {
 
 function AdminDashboard({ onLogout }: { onLogout: () => void }) {
   const { toast } = useToast();
+  const setView = useStore((s) => s.setView);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [blocked, setBlocked] = useState<Blocked[]>([]);
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
+  const [configReqs, setConfigReqs] = useState<ConfigReq[]>([]);
   const [loading, setLoading] = useState(true);
   const [blockDate, setBlockDate] = useState("");
   const [blockReason, setBlockReason] = useState("");
@@ -104,14 +113,16 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [b, bl, iq] = await Promise.all([
+      const [b, bl, iq, cr] = await Promise.all([
         fetch("/api/bookings").then((r) => r.json()),
         fetch("/api/blocked-dates").then((r) => r.json()),
         fetch("/api/inquiries").then((r) => r.json()),
+        fetch("/api/config-requests").then((r) => r.json()),
       ]);
       setBookings(b.bookings ?? []);
       setBlocked(bl.blocked ?? []);
       setInquiries(iq.inquiries ?? []);
+      setConfigReqs(cr.requests ?? []);
     } finally {
       setLoading(false);
     }
@@ -180,6 +191,23 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
     if (res.ok) load();
   }
 
+  async function markConfigReq(id: string, status: string) {
+    const res = await fetch(`/api/config-requests/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status }),
+    });
+    if (res.ok) load();
+  }
+
+  async function deleteConfigReq(id: string) {
+    const res = await fetch(`/api/config-requests/${id}`, { method: "DELETE" });
+    if (res.ok) {
+      toast({ title: "Request discarded" });
+      load();
+    }
+  }
+
   const todayISO = toISODate(new Date());
   const upcoming = bookings
     .filter((b) => b.status === "CONFIRMED" && b.checkOut >= todayISO)
@@ -189,6 +217,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
     .filter((b) => b.status === "CONFIRMED")
     .reduce((s, b) => s + b.nights, 0);
   const newInquiries = inquiries.filter((i) => i.status === "NEW").length;
+  const newConfigReqs = configReqs.filter((c) => c.status === "NEW").length;
 
   return (
     <div className="anim-fade-up mx-auto max-w-6xl px-4 py-10 sm:px-6">
@@ -239,6 +268,14 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
               </span>
             )}
           </TabsTrigger>
+          <TabsTrigger value="requests" className="gap-1.5">
+            <ListChecks className="h-4 w-4" /> Site requests
+            {newConfigReqs > 0 && (
+              <span className="ml-1 flex h-5 w-5 items-center justify-center rounded-full bg-ember text-[11px] font-bold text-primary-foreground">
+                {newConfigReqs}
+              </span>
+            )}
+          </TabsTrigger>
         </TabsList>
 
         {/* Bookings tab */}
@@ -251,13 +288,14 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
             <EmptyState icon={<BookOpen className="h-8 w-8" />} title="No bookings yet" text="New bookings will appear here instantly." />
           ) : (
             <div className="nice-scroll max-h-[36rem] overflow-y-auto rounded-2xl border border-border">
-              <table className="w-full min-w-[820px] text-left text-sm">
+              <table className="w-full min-w-[960px] text-left text-sm">
                 <thead className="sticky top-0 bg-sand text-xs uppercase tracking-wider text-cocoa">
                   <tr>
                     <th className="px-4 py-3">Code</th>
                     <th className="px-4 py-3">Guest</th>
                     <th className="px-4 py-3">Dates</th>
-                    <th className="px-4 py-3">Stay</th>
+                    <th className="px-4 py-3">Nights</th>
+                    <th className="px-4 py-3">Room / Villa</th>
                     <th className="px-4 py-3">Pax</th>
                     <th className="px-4 py-3">Amount</th>
                     <th className="px-4 py-3">Status</th>
@@ -276,8 +314,8 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
                         {formatDateShort(b.checkIn)}
                         <span className="text-muted-foreground"> → </span>
                         {formatDateShort(b.checkOut)}
-                        <span className="ml-1 text-xs text-muted-foreground">({b.nights}n)</span>
                       </td>
+                      <td className="px-4 py-3 font-semibold text-bark">{b.nights}</td>
                       <td className="px-4 py-3">
                         <span
                           className={cn(
@@ -289,7 +327,14 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
                         </span>
                       </td>
                       <td className="px-4 py-3">{b.guests}</td>
-                      <td className="px-4 py-3 font-semibold">{formatINR(b.totalAmount)}</td>
+                      <td className="px-4 py-3">
+                        <p className="font-semibold">{formatINR(b.totalAmount)}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {b.paymentPlan === "ADVANCE"
+                            ? `Paid ${formatINR(b.amountPaid)} · due ${formatINR(b.amountDue)}`
+                            : "Paid in full"}
+                        </p>
+                      </td>
                       <td className="px-4 py-3">
                         <span
                           className={cn(
@@ -440,6 +485,91 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
                     </div>
                   </div>
                   <p className="mt-3 text-sm leading-relaxed text-cocoa">{q.message}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </TabsContent>
+        {/* Site configuration requests tab */}
+        <TabsContent value="requests" className="mt-4">
+          <p className="mb-4 rounded-xl bg-sand/60 px-4 py-3 text-sm text-cocoa">
+            Changes the owner saved on the{" "}
+            <button onClick={() => setView("config")} className="font-semibold text-ember underline underline-offset-2">
+              Website Configuration
+            </button>{" "}
+            page land here. Mark each one as you start / finish it — nothing on the guest-facing
+            site changes until these are confirmed.
+          </p>
+          {configReqs.length === 0 ? (
+            <EmptyState
+              icon={<ListChecks className="h-8 w-8" />}
+              title="No configuration requests yet"
+              text="When the owner saves changes on the Website Configuration page, they appear here."
+            />
+          ) : (
+            <div className="nice-scroll max-h-[36rem] space-y-3 overflow-y-auto pr-1">
+              {configReqs.map((c) => (
+                <div
+                  key={c.id}
+                  className={cn(
+                    "rounded-2xl border bg-card p-5",
+                    c.status === "NEW" ? "border-ember/40 shadow-sm" : "border-border"
+                  )}
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <p className="font-semibold text-bark">
+                        {c.label}
+                        <span className="ml-2 rounded-full bg-sand px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-cocoa">
+                          {c.section}
+                        </span>
+                        {c.status === "NEW" && (
+                          <span className="ml-2 rounded-full bg-ember px-2 py-0.5 text-[10px] font-bold uppercase text-primary-foreground">
+                            New
+                          </span>
+                        )}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {c.clientName} · {c.clientContact} ·{" "}
+                        {new Date(c.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+                      </p>
+                    </div>
+                    <div className="flex gap-2">
+                      {c.status === "NEW" && (
+                        <button
+                          onClick={() => markConfigReq(c.id, "IN_PROGRESS")}
+                          className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-cocoa transition hover:bg-sand"
+                        >
+                          <Wrench className="h-3 w-3" /> Start
+                        </button>
+                      )}
+                      {c.status !== "DONE" && (
+                        <button
+                          onClick={() => markConfigReq(c.id, "DONE")}
+                          className="inline-flex items-center gap-1 rounded-lg border border-pine/40 px-3 py-1.5 text-xs font-medium text-pine transition hover:bg-pine-soft"
+                        >
+                          <CheckCheck className="h-3 w-3" /> Done
+                        </button>
+                      )}
+                      <button
+                        onClick={() => deleteConfigReq(c.id)}
+                        className="rounded-lg p-1.5 text-destructive transition hover:bg-destructive/10"
+                        aria-label="Discard request"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                  <div className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+                    <p className="rounded-lg bg-sand/60 px-3 py-2 text-xs leading-relaxed text-cocoa">
+                      <span className="block text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Currently</span>
+                      {c.currentValue}
+                    </p>
+                    <p className="rounded-lg bg-ember-soft/40 px-3 py-2 text-xs leading-relaxed text-bark">
+                      <span className="block text-[10px] font-bold uppercase tracking-wider text-ember">Change to</span>
+                      {c.requestedValue}
+                    </p>
+                  </div>
                 </div>
               ))}
             </div>

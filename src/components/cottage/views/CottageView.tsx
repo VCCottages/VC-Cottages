@@ -174,7 +174,7 @@ export default function CottageView() {
               <ShowerHead className="h-4 w-4 text-ember" /> {COTTAGE.baths} attached bathrooms
             </span>
             <span className="inline-flex items-center gap-2">
-              <CalendarCheck className="h-4 w-4 text-ember" /> No minimum stay · check-in {COTTAGE.checkInWindow}
+              <CalendarCheck className="h-4 w-4 text-ember" /> Check-in {COTTAGE.checkInWindow} · check-out {COTTAGE.checkOutTime}
             </span>
           </div>
 
@@ -255,8 +255,8 @@ export default function CottageView() {
             <h2 className="font-display text-2xl font-semibold text-bark">Availability</h2>
             <p className="mt-1.5 text-sm text-muted-foreground">
               Crossed-out dates are booked or blocked — shown for{" "}
-              {draft.mode === "room" ? "bedroom" : "entire-villa"} bookings. No minimum stay ·
-              maximum {COTTAGE.maxNights} nights.
+              {draft.mode === "room" ? "bedroom" : "entire-villa"} bookings. Maximum{" "}
+              {COTTAGE.maxNights} nights per booking.
             </p>
             <div className="mt-5 rounded-2xl border border-border bg-card p-4 sm:p-6">
               {loadingAvail ? (
@@ -459,11 +459,15 @@ function BookingWidget({
           aria-expanded={openCal}
         >
           <span className="px-4 py-3">
-            <span className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Check-in</span>
+            <span className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Check-in · {COTTAGE.checkInWindow}
+            </span>
             <span className="text-sm font-medium text-bark">{draft.checkIn ?? "Add date"}</span>
           </span>
           <span className="px-4 py-3">
-            <span className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Checkout</span>
+            <span className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Check-out · by {COTTAGE.checkOutTime}
+            </span>
             <span className="text-sm font-medium text-bark">{draft.checkOut ?? "Add date"}</span>
           </span>
         </button>

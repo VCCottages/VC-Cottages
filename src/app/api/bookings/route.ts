@@ -30,6 +30,7 @@ export async function POST(req: NextRequest) {
     const guestEmail: string = String(body.guestEmail ?? "").trim();
     const guestPhone: string = String(body.guestPhone ?? "").trim();
     const specialRequests: string = String(body.specialRequests ?? "").trim().slice(0, 1000);
+    const paymentPlan: "FULL" | "ADVANCE" = body.paymentPlan === "ADVANCE" ? "ADVANCE" : "FULL";
 
     // validations
     if (!/^\d{4}-\d{2}-\d{2}$/.test(checkIn ?? "") || !/^\d{4}-\d{2}-\d{2}$/.test(checkOut ?? "")) {
@@ -73,22 +74,23 @@ export async function POST(req: NextRequest) {
 
     const blockedSet = new Set(blocked.map((b) => b.date));
     const roomSold = new Map<string, number>();
-    let villaTaken = false;
+    const villaNights = new Set<string>();
 
     for (const b of bookings) {
       for (const n of eachNight(b.checkIn, b.checkOut)) {
         if (b.mode === "ROOM") roomSold.set(n, (roomSold.get(n) ?? 0) + 1);
-        else villaTaken = true;
+        else villaNights.add(n);
       }
     }
 
+    // per-night conflict check — a checkout day frees the night for a new check-in
     let conflict = false;
     for (const n of eachNight(checkIn, checkOut)) {
       if (blockedSet.has(n)) { conflict = true; break; }
       if (mode === "villa") {
-        if (villaTaken || (roomSold.get(n) ?? 0) >= 1) { conflict = true; break; }
+        if (villaNights.has(n) || (roomSold.get(n) ?? 0) >= 1) { conflict = true; break; }
       } else {
-        if (villaTaken || (roomSold.get(n) ?? 0) >= ROOMS_TOTAL) { conflict = true; break; }
+        if (villaNights.has(n) || (roomSold.get(n) ?? 0) >= ROOMS_TOTAL) { conflict = true; break; }
       }
     }
     if (conflict) {
@@ -109,6 +111,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Could not price this stay." }, { status: 400 });
     }
 
+    // payment split — advance = 25% of total (rounded), balance at check-in
+    const amountPaid = paymentPlan === "ADVANCE" ? quote.advanceAmount : quote.totalAmount;
+    const amountDue = quote.totalAmount - amountPaid;
+
     const confirmationCode = `ORM-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
 
     const booking = await db.booking.create({
@@ -125,6 +131,9 @@ export async function POST(req: NextRequest) {
         baseAmount: quote.baseAmount,
         extraGuestFee: quote.extraGuestFee,
         totalAmount: quote.totalAmount,
+        paymentPlan,
+        amountPaid,
+        amountDue,
         status: "CONFIRMED",
         specialRequests: specialRequests || null,
       },
@@ -140,6 +149,9 @@ export async function POST(req: NextRequest) {
         guests: booking.guests,
         totalAmount: booking.totalAmount,
         nights: booking.nights,
+        paymentPlan: booking.paymentPlan,
+        amountPaid: booking.amountPaid,
+        amountDue: booking.amountDue,
       },
     });
   } catch (e) {

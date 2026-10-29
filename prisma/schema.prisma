@@ -49,3 +49,16 @@ model Inquiry {
   status    String   @default("NEW") // NEW | READ | RESOLVED
   createdAt DateTime @default(now())
 }
+
+model ConfigRequest {
+  id             String   @id @default(cuid())
+  itemKey        String // stable key, e.g. "prices.roomNight"
+  section        String // section title, e.g. "Prices"
+  label          String // human-readable item name
+  currentValue   String // what the site shows today
+  requestedValue String // what the client asked to change it to
+  clientName     String
+  clientContact  String // phone / WhatsApp / email of the person who saved
+  status         String   @default("NEW") // NEW | IN_PROGRESS | DONE
+  createdAt      DateTime @default(now())
+}

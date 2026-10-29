@@ -36,6 +36,7 @@ export default function Footer() {
                 { v: "booking" as const, l: "Book Your Stay" },
                 { v: "about" as const, l: "About & Contact" },
                 { v: "admin" as const, l: "Host Login" },
+                { v: "config" as const, l: "Website Configuration" },
               ].map((i) => (
                 <li key={i.v}>
                   <button onClick={() => setView(i.v)} className="transition-colors hover:text-gold-soft">

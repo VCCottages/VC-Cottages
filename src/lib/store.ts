@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 
-export type ViewName = "home" | "cottage" | "gallery" | "booking" | "about" | "admin";
+export type ViewName = "home" | "cottage" | "gallery" | "booking" | "about" | "admin" | "config";
 export type DraftMode = "room" | "villa";
 
 type BookingDraft = {
@@ -25,7 +25,7 @@ type StoreState = {
   setLightboxPhotos: (p: { url: string; caption: string }[]) => void;
 };
 
-const VALID: ViewName[] = ["home", "cottage", "gallery", "booking", "about", "admin"];
+const VALID: ViewName[] = ["home", "cottage", "gallery", "booking", "about", "admin", "config"];
 
 function viewFromHash(): ViewName {
   if (typeof window === "undefined") return "home";

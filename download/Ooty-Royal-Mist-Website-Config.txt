@@ -10,6 +10,11 @@ Purpose     :  A complete list of everything the website shows and does.
 
 HOW TO USE THIS FILE
 --------------------------------------------------------------------------------
+  • PREFERRED: the website now has a LIVE "Website Configuration" page
+    (footer link, or add #/config to the address). There you can review every
+    setting, type changes / pick options and SAVE — your responses reach the
+    team instantly and appear in the Host Dashboard. This printed sheet is
+    the offline backup of the same information.
   • Each line shows:  Setting name  →  CURRENT VALUE on the site.
   • Under each section there is a  "CHANGE TO:"  space. Write new values there.
   • [QUICK]  = text/number/price change, updated in minutes.
@@ -95,8 +100,9 @@ SECTION 4 — GUEST LIMITS  (who can book what)
 SECTION 5 — STAY RULES  (dates & times)
 ================================================================================
 5.1  Minimum number of nights
-     CURRENT : NONE — 1-night bookings are accepted for both a
-               bedroom and the entire villa                     [QUICK]
+     CURRENT : No minimum — 1-night stays are accepted for a bedroom or
+               the whole villa. (The words "no minimum stay" are no longer
+               printed anywhere on the site.)                     [QUICK]
 5.2  Maximum number of nights in one booking
      CURRENT : 14 nights                                        [QUICK]
 5.3  Standard check-in time
@@ -138,9 +144,15 @@ SECTION 7 — PAYMENTS  (important!)
      CURRENT : Booking is saved, a confirmation code starting
                with "ORM-" is shown, and the guest is invited to
                message Reception on WhatsApp for coordination.  [QUICK]
-7.3  Advance-payment split (e.g., pay 30% now, rest at property)
-     CURRENT : Full amount online (in demo). A pay-at-property
-               option can be added.                             [FEATURE]
+7.3  Advance-payment option
+     CURRENT : LIVE — the guest CHOOSES at the payment step:
+               • "Pay in full" — whole amount online, nothing to
+                 settle at check-in, or
+               • "25% advance" — 25% of the total (rounded to the
+                 nearest rupee) online, balance payable at check-in
+                 (cash / card / UPI).
+               → Want a different split (e.g. 30%, or a flat
+                 ₹5,000)? Just say the number.                  [QUICK]
 
      CHANGE TO: ____________________________________________________________
 
@@ -154,8 +166,10 @@ Step 3  Guests       : counter with mode limits (Sections 4)
 Step 4  Price quote  : nightly rate × nights + extras, shown BEFORE payment
 Step 5  Guest details: name, email, phone, special requests
                        (anniversary setup, pickup, diet, early check-in…)
-Step 6  Payment      : demo card screen (Section 7)
-Step 7  Confirmation : ORM-code + summary + WhatsApp button to Reception
+Step 6  Payment      : choose "Pay in full" OR "25% advance, balance at
+                       check-in" — then demo card screen (Section 7)
+Step 7  Confirmation : ORM-code + amount paid now + balance due at
+                       check-in + WhatsApp button to Reception
 
 8.1  Mode names & descriptions shown to guests        [QUICK]
      CURRENT : "A private bedroom — any one of the 5 bedrooms,
@@ -198,10 +212,15 @@ SECTION 10 — HOST LOGIN (ADMIN PANEL)  — keep this private
                     → RECOMMENDED: change this before sharing the site
                       publicly. Just tell us the new passcode.    [QUICK]
 10.3  What you can do there today
-        • See every booking (name, dates, guests, room/villa, amount)
-        • See confirmation codes and payment status
+        • See every booking — table shows confirmation code, guest
+          name & phone, dates, NIGHTS COUNT, ROOM or VILLA, guests,
+          amount with "paid now / due at check-in" split, status
+        • Cancel or reinstate any booking (dates free up instantly)
         • Block/unblock dates on the calendar (9.3)
-        • Simple revenue figures (total earnings, per-mode split)
+        • Read & resolve contact-form inquiries
+        • Read the owner's saved Website Configuration responses
+          (from the #/config page) — mark each Start / Done
+        • Simple revenue figures (total earnings, guest nights)
 10.4  What could be added later                               [FEATURE]
         • Export bookings to Excel
         • Mark bookings checked-in / checked-out
@@ -293,6 +312,14 @@ SECTION 15 — PAGES THE SITE HAS
      • HOST LOGIN    admin panel (Section 10)
 15.1  Want any page renamed, reordered or hidden?                [QUICK]
      CHANGE TO: ____________________________________________________________
+
+     NEW PAGE: "WEBSITE CONFIGURATION" (#/config, footer link)
+     ------------------------------------------------------------------
+     An interactive version of this whole sheet lives on the website.
+     The owner opens it, reviews every setting, types changes or picks
+     options, fills their name and presses SAVE. Responses are stored
+     on the site, pre-filled next time they visit, and appear in the
+     Host Dashboard under "Site requests" with Start / Done buttons.
 
 ================================================================================
 SECTION 16 — HOUSE RULES TEXT  (Cottage page)
