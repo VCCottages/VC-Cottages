@@ -42,7 +42,7 @@ export default function HomeView() {
         { }
         <img
           src={HERO_IMAGE}
-          alt="Cedarwood Haven cliff-edge deck overlooking a misty mountain valley at dusk"
+          alt="Ooty Royal Mist Retreat stone villa with flower pots under the Nilgiris hills"
           className="absolute inset-0 h-full w-full object-cover"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-bark/90 via-bark/35 to-bark/30" />
@@ -52,15 +52,15 @@ export default function HomeView() {
               <Sparkles className="h-3.5 w-3.5 text-gold" /> Guest favourite · 2026
             </p>
             <h1 className="anim-fade-up-1 font-display text-4xl font-semibold leading-[1.05] sm:text-6xl">
-              Cedarwood Haven
+              Ooty Royal Mist Retreat
             </h1>
             <p className="anim-fade-up-2 mt-3 font-display text-lg italic text-cream/90 sm:text-2xl">
               {COTTAGE.tagline}
             </p>
             <p className="anim-fade-up-2 mt-4 max-w-xl text-sm leading-relaxed text-cream/80 sm:text-base">
-              A hand-built cedarwood cottage on a quiet ridge above {COTTAGE.region.split(",")[0]} —
-              floor-to-ceiling valley views, a stone hearth that never goes cold, and a bonfire
-              lawn under some of the darkest skies in Himachal.
+              A family-run stone villa wrapped in flower gardens above Coonoor — mist-veiled
+              tea estates out of every window, a wood-burning fireplace lounge for cold
+              Nilgiris evenings, and breakfast that tastes like home.
             </p>
             <div className="anim-fade-up-3 mt-7 flex flex-wrap items-center gap-3">
               <button
@@ -81,7 +81,7 @@ export default function HomeView() {
               <span className="inline-flex items-center gap-1.5">
                 <Stars rating={5} /> {COTTAGE.rating} · {COTTAGE.reviewCount} reviews
               </span>
-              <span>from {formatINR(8500)}/night</span>
+              <span>from {formatINR(7500)}/night</span>
               <span className="hidden sm:inline">·</span>
               <span>Sleeps {COTTAGE.maxGuests}</span>
             </div>
@@ -93,10 +93,10 @@ export default function HomeView() {
       <section className="border-b border-border bg-card">
         <div className="mx-auto grid max-w-6xl grid-cols-2 divide-x divide-border px-4 sm:grid-cols-4 sm:px-6">
           {[
-            { icon: <BedDouble className="h-5 w-5 text-ember" />, top: `${COTTAGE.bedrooms} bedrooms`, sub: `${COTTAGE.beds} beds · cedar interiors` },
-            { icon: <Users className="h-5 w-5 text-ember" />, top: `Sleeps ${COTTAGE.maxGuests}`, sub: "families & small crews" },
-            { icon: <Mountain className="h-5 w-5 text-ember" />, top: "Valley views", sub: "2,100 m above sea level" },
-            { icon: <Flame className="h-5 w-5 text-ember" />, top: "Hearth + bonfire", sub: "firewood & marshmallows in" },
+            { icon: <BedDouble className="h-5 w-5 text-ember" />, top: `${COTTAGE.bedrooms} comfortable rooms`, sub: `${COTTAGE.beds} beds · stone & pine interiors` },
+            { icon: <Users className="h-5 w-5 text-ember" />, top: `Sleeps ${COTTAGE.maxGuests}`, sub: "two families or a small crew" },
+            { icon: <Mountain className="h-5 w-5 text-ember" />, top: "Mountain views", sub: "1,850 m in the Nilgiris" },
+            { icon: <Flame className="h-5 w-5 text-ember" />, top: "Fireplace + bonfire", sub: "firewood & marshmallows in" },
           ].map((s, i) => (
             <div key={i} className="flex items-center gap-3 px-3 py-5 sm:px-5">
               <div className="hidden sm:block">{s.icon}</div>
@@ -119,11 +119,11 @@ export default function HomeView() {
             </h2>
             <p className="mt-5 leading-relaxed text-cocoa">{COTTAGE.description}</p>
             <p className="mt-4 leading-relaxed text-cocoa">
-              Weekends are what we built this place for. Arrive Friday to a lit hearth and
-              chai on the deck, spend Saturday on the trail or in a hammock with the valley
-              doing absolutely nothing, and leave Sunday with a jar of wildflower honey from
-              our neighbours. Everything — firewood, linens, breakfast — is thought through
-              before you arrive.
+              Weekends are what we keep this place for. Arrive by afternoon to tea and hot
+              pakoras on the balcony as the mist fills the valley, spend Saturday on the tea
+              trail or watching the toy train cross the viaduct, and leave Sunday with a jar
+              of homemade chocolate and forest-honey from our neighbours. Everything —
+              firewood, linens, breakfast — is thought through before you arrive.
             </p>
             <div className="mt-7 grid grid-cols-2 gap-3 sm:max-w-md">
               {[
@@ -197,7 +197,7 @@ export default function HomeView() {
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ember">Gallery</p>
             <h2 className="mt-2 font-display text-3xl font-semibold text-bark sm:text-4xl">
-              Wander through the Haven
+              Wander through the Retreat
             </h2>
           </div>
           <button
@@ -239,7 +239,7 @@ export default function HomeView() {
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ember-soft">Guest stories</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-soft">Guest stories</p>
               <h2 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">
                 {COTTAGE.rating} out of 5 — from {COTTAGE.reviewCount} stays
               </h2>
@@ -291,17 +291,18 @@ export default function HomeView() {
           </h2>
           <p className="relative mx-auto mt-3 max-w-xl text-sm leading-relaxed text-primary-foreground/90 sm:text-base">
             Direct bookings get our best rate — no platform fees, free date changes within 7
-            days, and a welcome hamper of local apple chutney &amp; acacia honey on arrival.
+            days, and a welcome hamper of estate-fresh Nilgiris tea &amp; homemade chocolate
+            on arrival.
           </p>
           <div className="relative mt-8 flex flex-wrap justify-center gap-3">
             <button
               onClick={() => setView("booking")}
               className="rounded-full bg-cream px-8 py-3.5 text-base font-semibold text-ember shadow-lg transition hover:bg-white active:scale-[0.98]"
             >
-              Book your stay — from {formatINR(8500)}/night
+              Book your stay — from {formatINR(7500)}/night
             </button>
             <a
-              href={whatsappLink("Hi Cedarwood Haven! I'd like to plan a weekend stay. Can you help?")}
+              href={whatsappLink("Hi Ooty Royal Mist Retreat! I'd like to plan a weekend stay. Can you help?")}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-2 rounded-full border border-cream/50 px-8 py-3.5 text-base font-semibold text-cream transition hover:bg-cream/10"

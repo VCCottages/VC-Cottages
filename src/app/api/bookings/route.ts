@@ -81,7 +81,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Could not price this stay." }, { status: 400 });
     }
 
-    const confirmationCode = `CED-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+    const confirmationCode = `ORM-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
 
     const booking = await db.booking.create({
       data: {

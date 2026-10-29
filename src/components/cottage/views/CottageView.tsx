@@ -196,18 +196,19 @@ export default function CottageView() {
             <h2 className="font-display text-2xl font-semibold text-bark">About this space</h2>
             <p className="mt-4 leading-relaxed text-cocoa">{COTTAGE.description}</p>
             <p className="mt-4 leading-relaxed text-cocoa">
-              The cottage sleeps {COTTAGE.maxGuests} across {COTTAGE.bedrooms} bedrooms: a
-              ground-floor cedar master with its own fireplace, a gable-roofed king room under
-              the eaves, and an attic suite whose daybed window seat is where most guests end
-              up reading. All bedrooms face the valley. The great room centres on the
-              dry-stone hearth, with a dining table built from a single deodar slab, and the
-              kitchen is stocked for real cooking — or call our cook and don&apos;t cook at
-              all.
+              The villa sleeps {COTTAGE.maxGuests} across {COTTAGE.bedrooms} bedrooms: two
+              ground-floor rooms that open onto the flower garden — including the stone-walled
+              king suite with its own sit-out — a first-floor mist-view double, and the
+              book-lover&apos;s room stacked with Nilgiris paperbacks. Every bedroom gets the
+              morning sun and a heater for cool nights. The lounge centres on the brick
+              fireplace, the dining nook seats the whole house for breakfast, and the kitchen
+              is stocked for real cooking — or call our cook and don&apos;t cook at all.
             </p>
             <p className="mt-4 leading-relaxed text-cocoa">
-              Outside, the glass-railed deck juts over the ridge with an iron fire pit, and
-              the fenced lawn below is your bonfire arena. The trail to Lamadug meadows starts
-              at the gate; Dhompa our caretaker walks it with guests most mornings.
+              Outside, potted geraniums and dahlias line the porch, the terrace has an iron
+              fire pit for stargazing, and a private path winds down through the tea garden.
+              Murugan, our caretaker, leads the 7 AM estate walk most mornings — ask him where
+              the toy train crosses the viaduct for the best photo.
             </p>
           </section>
 
@@ -338,13 +339,14 @@ export default function CottageView() {
           <section className="mt-12">
             <h2 className="font-display text-2xl font-semibold text-bark">Where you&apos;ll be</h2>
             <p className="mt-2 text-sm leading-relaxed text-cocoa">
-              {COTTAGE.address} — 30 min from Mall Road, 25 min from Bhuntar airport (KUU).
-              The trail to Lamadug meadows begins at the gate; Goshal village bakeries are a
-              10-minute walk downhill.
+              {COTTAGE.address} — 10 minutes from Coonoor station and Sim&apos;s Park, 20
+              minutes from Ooty town. Dolphin&apos;s Nose and Lamb&apos;s Rock viewpoints are a
+              15-minute drive, and the Nilgiri Mountain Railway&apos;s viaduct crossing lies
+              right below the estate.
             </p>
             <div className="mt-5 overflow-hidden rounded-2xl border border-border">
               <iframe
-                title="Map — Cedarwood Haven, Old Manali"
+                title="Map — Ooty Royal Mist Retreat, Coonoor"
                 src={COTTAGE.mapEmbed}
                 className="h-72 w-full"
                 loading="lazy"
@@ -362,7 +364,7 @@ export default function CottageView() {
       </div>
 
       {/* ── Mobile sticky booking bar ── */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 p-3 shadow-[0_-4px_20px_rgba(50,42,34,0.12)] backdrop-blur lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 p-3 shadow-[0_-4px_20px_rgba(20,42,29,0.14)] backdrop-blur lg:hidden">
         <div className="flex items-center justify-between gap-3 px-1">
           <div>
             <p className="text-base font-bold text-bark">

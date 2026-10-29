@@ -12,11 +12,11 @@ export default function Footer() {
         <div className="grid gap-10 md:grid-cols-4">
           <div className="md:col-span-2">
             <h3 className="font-display text-2xl font-semibold">
-              Cedarwood <span className="text-ember-soft">Haven</span>
+              Ooty Royal Mist <span className="text-gold-soft">Retreat</span>
             </h3>
             <p className="mt-3 max-w-sm text-sm leading-relaxed text-cream/70">
-              {COTTAGE.tagline}. A hand-built cedarwood cottage in {COTTAGE.region} —
-              for slow weekends, warm fires and big skies.
+              {COTTAGE.tagline}. A family-run stone villa in {COTTAGE.region} — for
+              misty mornings, warm fires and slow afternoons.
             </p>
             <div className="mt-4 flex items-center gap-2 text-sm text-cream/80">
               <Star className="h-4 w-4 fill-gold text-gold" />
@@ -38,7 +38,7 @@ export default function Footer() {
                 { v: "admin" as const, l: "Host Login" },
               ].map((i) => (
                 <li key={i.v}>
-                  <button onClick={() => setView(i.v)} className="transition-colors hover:text-ember-soft">
+                  <button onClick={() => setView(i.v)} className="transition-colors hover:text-gold-soft">
                     {i.l}
                   </button>
                 </li>
@@ -53,21 +53,26 @@ export default function Footer() {
             <ul className="mt-3 space-y-2 text-sm text-cream/80">
               <li>{COTTAGE.address}</li>
               <li>
-                <a href={`tel:${COTTAGE.phone.replace(/\s/g, "")}`} className="hover:text-ember-soft">
+                <a href={`tel:${COTTAGE.phone.replace(/\s/g, "")}`} className="hover:text-gold-soft">
                   {COTTAGE.phone}
                 </a>
               </li>
               <li>
-                <a href={`mailto:${COTTAGE.email}`} className="hover:text-ember-soft">
+                <a href={`tel:${COTTAGE.altPhone.replace(/\s/g, "")}`} className="hover:text-gold-soft">
+                  {COTTAGE.altPhone}
+                </a>
+              </li>
+              <li>
+                <a href={`mailto:${COTTAGE.email}`} className="hover:text-gold-soft">
                   {COTTAGE.email}
                 </a>
               </li>
               <li>
                 <a
-                  href={whatsappLink("Hi Cedarwood Haven! I have a question about booking a stay.")}
+                  href={whatsappLink("Hi Ooty Royal Mist Retreat! I have a question about booking a stay.")}
                   target="_blank"
                   rel="noreferrer"
-                  className="hover:text-ember-soft"
+                  className="hover:text-gold-soft"
                 >
                   WhatsApp us — {COTTAGE.responseTime}
                 </a>
@@ -77,13 +82,13 @@ export default function Footer() {
         </div>
 
         <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-cream/15 pt-6 text-xs text-cream/55 sm:flex-row sm:items-center">
-          <p>© 2026 Cedarwood Haven · Naggar Road, Old Manali · All rights reserved</p>
+          <p>© 2026 Ooty Royal Mist Retreat · Bengal 7 Acre, Coonoor, The Nilgiris · All rights reserved</p>
           <p className="flex items-center gap-4">
             <span className="inline-flex items-center gap-1.5">
               <ShieldCheck className="h-3.5 w-3.5" /> Secure demo checkout
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <Heart className="h-3.5 w-3.5" /> Built with love in the mountains
+              <Heart className="h-3.5 w-3.5" /> Stay · Relax · Rejuvenate
             </span>
           </p>
         </div>

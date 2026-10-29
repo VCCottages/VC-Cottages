@@ -41,73 +41,75 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  /* Rustic warmth palette */
-  --color-cream: #faf6ef;
-  --color-sand: #f1e9dc;
-  --color-bark: #322a22;
-  --color-cocoa: #5c4f41;
-  --color-ember: #b4552d;
-  --color-ember-dark: #93431f;
-  --color-ember-soft: #f4e3d7;
-  --color-pine: #4d5f45;
-  --color-pine-soft: #e7ecdf;
-  --color-gold: #c79a4b;
+  /* Royal mist palette — deep Nilgiris green & gold */
+  --color-cream: #faf7ec;
+  --color-sand: #efe8d6;
+  --color-bark: #142a1d;
+  --color-cocoa: #4a5a42;
+  --color-ember: #1d5c41;
+  --color-ember-dark: #134832;
+  --color-ember-soft: #e2efe2;
+  --color-pine: #103c29;
+  --color-pine-soft: #e3eee1;
+  --color-gold: #c39a3f;
+  --color-gold-deep: #96762a;
+  --color-gold-soft: #e5d5a4;
 }
 
 :root {
   --radius: 0.75rem;
-  --background: #faf6ef;
-  --foreground: #322a22;
-  --card: #fffdf9;
-  --card-foreground: #322a22;
-  --popover: #fffdf9;
-  --popover-foreground: #322a22;
-  --primary: #b4552d;
-  --primary-foreground: #fdf8f2;
-  --secondary: #f1e9dc;
-  --secondary-foreground: #4a3f33;
-  --muted: #f3ede2;
-  --muted-foreground: #7d6f5f;
-  --accent: #f4e3d7;
-  --accent-foreground: #6b3a1f;
+  --background: #faf7ec;
+  --foreground: #142a1d;
+  --card: #fffdf6;
+  --card-foreground: #142a1d;
+  --popover: #fffdf6;
+  --popover-foreground: #142a1d;
+  --primary: #1d5c41;
+  --primary-foreground: #fbf7ea;
+  --secondary: #efe8d6;
+  --secondary-foreground: #33422c;
+  --muted: #ebe4d0;
+  --muted-foreground: #6f7a63;
+  --accent: #e2efe2;
+  --accent-foreground: #16452f;
   --destructive: #b3402d;
-  --border: #e6dccb;
-  --input: #e6dccb;
-  --ring: #b4552d;
-  --chart-1: #b4552d;
-  --chart-2: #4d5f45;
-  --chart-3: #c79a4b;
-  --chart-4: #7d6f5f;
-  --chart-5: #93431f;
-  --sidebar: #faf6ef;
-  --sidebar-foreground: #322a22;
-  --sidebar-primary: #b4552d;
-  --sidebar-primary-foreground: #fdf8f2;
-  --sidebar-accent: #f1e9dc;
-  --sidebar-accent-foreground: #4a3f33;
-  --sidebar-border: #e6dccb;
-  --sidebar-ring: #b4552d;
+  --border: #dedac2;
+  --input: #dedac2;
+  --ring: #1d5c41;
+  --chart-1: #1d5c41;
+  --chart-2: #c39a3f;
+  --chart-3: #4a5a42;
+  --chart-4: #6f7a63;
+  --chart-5: #134832;
+  --sidebar: #faf7ec;
+  --sidebar-foreground: #142a1d;
+  --sidebar-primary: #1d5c41;
+  --sidebar-primary-foreground: #fbf7ea;
+  --sidebar-accent: #efe8d6;
+  --sidebar-accent-foreground: #33422c;
+  --sidebar-border: #dedac2;
+  --sidebar-ring: #1d5c41;
 }
 
 .dark {
-  --background: #201a14;
-  --foreground: #f3ede2;
-  --card: #2a2219;
-  --card-foreground: #f3ede2;
-  --popover: #2a2219;
-  --popover-foreground: #f3ede2;
-  --primary: #c96a3f;
-  --primary-foreground: #201a14;
-  --secondary: #362d22;
-  --secondary-foreground: #f3ede2;
-  --muted: #362d22;
-  --muted-foreground: #b3a591;
-  --accent: #3d3225;
-  --accent-foreground: #f3ede2;
+  --background: #0e1a12;
+  --foreground: #ece4d0;
+  --card: #16251a;
+  --card-foreground: #ece4d0;
+  --popover: #16251a;
+  --popover-foreground: #ece4d0;
+  --primary: #35825f;
+  --primary-foreground: #0e1a12;
+  --secondary: #24382a;
+  --secondary-foreground: #ece4d0;
+  --muted: #24382a;
+  --muted-foreground: #a8b39c;
+  --accent: #2c4433;
+  --accent-foreground: #ece4d0;
   --destructive: #d0604a;
-  --border: #3d3225;
-  --input: #3d3225;
-  --ring: #c96a3f;
+  --border: #2c4433;
+  --input: #2c4433;
+  --ring: #35825f;
 }
 
 @layer base {
@@ -135,7 +137,7 @@
   inset: 0;
   pointer-events: none;
   opacity: 0.5;
-  background-image: radial-gradient(rgba(50, 42, 34, 0.18) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(20, 42, 29, 0.18) 1px, transparent 1px);
   background-size: 4px 4px;
   mix-blend-mode: overlay;
 }
@@ -146,15 +148,15 @@
   height: 8px;
 }
 .nice-scroll::-webkit-scrollbar-track {
-  background: #f1e9dc;
+  background: #efe8d6;
   border-radius: 8px;
 }
 .nice-scroll::-webkit-scrollbar-thumb {
-  background: #cdbfa5;
+  background: #c9c2a4;
   border-radius: 8px;
 }
 .nice-scroll::-webkit-scrollbar-thumb:hover {
-  background: #b4552d;
+  background: #1d5c41;
 }
 
 @keyframes fadeUp {

@@ -23,7 +23,7 @@ type Inquiry = {
   message: string; status: string; createdAt: string;
 };
 
-const PASSCODE_KEY = "cedar-admin-ok";
+const PASSCODE_KEY = "orm-admin-ok";
 
 export default function AdminView() {
   const { toast } = useToast();
@@ -48,7 +48,7 @@ export default function AdminView() {
         sessionStorage.setItem(PASSCODE_KEY, "1");
         setAuthed(true);
       } else {
-        toast({ title: "Wrong passcode", description: "Hint for the demo: cedar2026", variant: "destructive" });
+        toast({ title: "Wrong passcode", description: "Hint for the demo: royal2026", variant: "destructive" });
       }
     } finally {
       setChecking(false);
@@ -81,7 +81,7 @@ export default function AdminView() {
               {checking ? "Checking…" : "Unlock dashboard"}
             </button>
             <p className="text-center text-xs text-muted-foreground">
-              Demo passcode: <code className="rounded bg-sand px-1.5 py-0.5 font-mono">cedar2026</code>
+              Demo passcode: <code className="rounded bg-sand px-1.5 py-0.5 font-mono">royal2026</code>
             </p>
           </form>
         </div>
@@ -196,7 +196,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
         <div>
           <h1 className="font-display text-3xl font-semibold text-bark">Host Dashboard</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Cedarwood Haven · {upcoming.length} upcoming stay{upcoming.length !== 1 ? "s" : ""}
+            Ooty Royal Mist Retreat · {upcoming.length} upcoming stay{upcoming.length !== 1 ? "s" : ""}
           </p>
         </div>
         <button

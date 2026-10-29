@@ -1,7 +1,6 @@
 "use client";
 
 import { useStore, type ViewName } from "@/lib/store";
-import { COTTAGE } from "@/lib/cottage";
 import { Menu, X } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
@@ -26,16 +25,27 @@ export default function Header() {
           className="flex items-center gap-2.5 text-left"
           aria-label="Go to home"
         >
-          <svg width="34" height="34" viewBox="0 0 40 40" fill="none" aria-hidden>
-            <rect x="1.5" y="1.5" width="37" height="37" rx="10" fill="#B4552D" />
-            <path d="M9 21.5 20 11l11 10.5" stroke="#FAF6EF" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M13.5 19v9.5h13V19" stroke="#FAF6EF" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M17 28.5v-5.5h6v5.5" stroke="#FAF6EF" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          <svg width="36" height="36" viewBox="0 0 40 40" fill="none" aria-hidden>
+            <rect x="1.5" y="1.5" width="37" height="37" rx="11" fill="#142A1D" />
+            <rect x="1.5" y="1.5" width="37" height="37" rx="11" stroke="#C39A3F" strokeWidth="1.4" />
+            <path d="M12.5 15.8 14.9 10.9l2.8 2.9L20 9.6l2.3 4.2 2.8-2.9 2.4 4.9z" fill="#C39A3F" />
+            <text
+              x="20"
+              y="28.5"
+              textAnchor="middle"
+              fontSize="10.5"
+              fontWeight="700"
+              fill="#C39A3F"
+              fontFamily="Georgia, serif"
+              letterSpacing="1"
+            >
+              VC
+            </text>
           </svg>
-          <span className="font-display text-lg font-semibold leading-tight text-bark">
-            Cedarwood <span className="text-ember">Haven</span>
+          <span className="font-display text-base font-semibold leading-tight text-bark sm:text-lg">
+            Ooty Royal <span className="text-gold-deep">Mist</span> Retreat
             <span className="block text-[10px] font-sans font-medium uppercase tracking-[0.18em] text-cocoa/80">
-              {COTTAGE.region.split(",")[0]} · Himachal
+              Coonoor · The Nilgiris
             </span>
           </span>
         </button>

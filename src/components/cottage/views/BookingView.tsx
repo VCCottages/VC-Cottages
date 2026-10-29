@@ -122,7 +122,7 @@ export default function BookingView() {
       </button>
 
       <h1 className="mt-4 font-display text-3xl font-semibold text-bark sm:text-4xl">
-        Book Cedarwood Haven
+        Book Ooty Royal Mist Retreat
       </h1>
 
       {/* Stepper */}
@@ -342,7 +342,8 @@ export default function BookingView() {
                   You&apos;re going to the mountains!
                 </h2>
                 <p className="mt-2 text-sm text-cream/85">
-                  Booking confirmed instantly — Dhompa has lit the first fire.
+                  Booking confirmed instantly — Murugan has the kettle on and the first fire
+                  going.
                 </p>
                 <p className="mt-5 inline-block rounded-xl bg-cream/15 px-6 py-3 font-mono text-lg font-bold tracking-wider backdrop-blur">
                   {confirmation.confirmationCode}
@@ -371,7 +372,7 @@ export default function BookingView() {
                 <div className="sm:col-span-2 flex flex-wrap gap-3">
                   <a
                     href={whatsappLink(
-                      `Hi Cedarwood Haven! I just booked — confirmation ${confirmation.confirmationCode} (${formatDateShort(confirmation.checkIn)} → ${formatDateShort(confirmation.checkOut)}, ${confirmation.guests} guests). See you soon!`
+                      `Hi Ooty Royal Mist Retreat! I just booked — confirmation ${confirmation.confirmationCode} (${formatDateShort(confirmation.checkIn)} → ${formatDateShort(confirmation.checkOut)}, ${confirmation.guests} guests). See you soon!`
                     )}
                     target="_blank" rel="noreferrer"
                     className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#25D366] px-6 py-3.5 text-base font-semibold text-white shadow transition hover:brightness-105"

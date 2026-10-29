@@ -57,9 +57,9 @@ export default function AboutView() {
           </h1>
           <p className="mt-5 leading-relaxed text-cocoa">{COTTAGE.host.bio}</p>
           <p className="mt-4 leading-relaxed text-cocoa">
-            We built Cedarwood Haven because weekends in the hills had started to feel like
-            production runs — crowded parking lots, buffet queues, hourly check-ins. Ours is
-            the opposite: one cottage, one guest family at a time, and everything arranged
+            We opened Royal Mist because weekends in the hills had started to feel like
+            production runs — crowded viewpoints, buffet queues, hourly check-ins. Ours is
+            the opposite: one villa, one guest family at a time, and everything arranged
             before you arrive. When you book direct with us, there&apos;s no platform between
             you and your host — you get our best rate, our full attention, and a phone number
             that actually answers.
@@ -69,16 +69,16 @@ export default function AboutView() {
               {COTTAGE.host.joined}
             </span>
             <span className="rounded-full bg-sand px-4 py-1.5 text-sm font-medium text-bark">
-              300+ weekends hosted
+              250+ weekends hosted
             </span>
             <span className="rounded-full bg-sand px-4 py-1.5 text-sm font-medium text-bark">
-              Superhost since 2021
+              Superhost since 2022
             </span>
           </div>
         </div>
         <div className="rounded-3xl bg-bark p-8 text-cream sm:p-10">
           <div className="flex items-center gap-4">
-            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-ember font-display text-2xl font-bold">
+            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-gold font-display text-2xl font-bold text-bark">
               {COTTAGE.host.initials}
             </span>
             <div>
@@ -91,7 +91,7 @@ export default function AboutView() {
           <ul className="mt-8 space-y-4 text-sm">
             <li>
               <a
-                href={whatsappLink("Hi! I found you on the Cedarwood Haven website and have a question.")}
+                href={whatsappLink("Hi! I found you on the Ooty Royal Mist Retreat website and have a question.")}
                 target="_blank"
                 rel="noreferrer"
                 className="flex items-center gap-3 rounded-xl bg-cream/[0.08] p-4 transition hover:bg-cream/[0.15]"
@@ -108,10 +108,10 @@ export default function AboutView() {
                 href={`tel:${COTTAGE.phone.replace(/\s/g, "")}`}
                 className="flex items-center gap-3 rounded-xl bg-cream/[0.08] p-4 transition hover:bg-cream/[0.15]"
               >
-                <Phone className="h-5 w-5 text-gold" />
+                <Phone className="h-5 w-5 text-gold-soft" />
                 <span>
                   <span className="block font-semibold">Call us</span>
-                  <span className="text-cream/70">8 AM – 10 PM IST</span>
+                  <span className="text-cream/70">8 AM – 10 PM IST · {COTTAGE.altPhone}</span>
                 </span>
               </a>
             </li>
@@ -120,7 +120,7 @@ export default function AboutView() {
                 href={`mailto:${COTTAGE.email}`}
                 className="flex items-center gap-3 rounded-xl bg-cream/[0.08] p-4 transition hover:bg-cream/[0.15]"
               >
-                <Mail className="h-5 w-5 text-ember-soft" />
+                <Mail className="h-5 w-5 text-gold-soft" />
                 <span>
                   <span className="block font-semibold">Email</span>
                   <span className="text-cream/70">{COTTAGE.email}</span>
@@ -128,7 +128,7 @@ export default function AboutView() {
               </a>
             </li>
             <li className="flex items-center gap-3 rounded-xl bg-cream/[0.08] p-4">
-              <MapPin className="h-5 w-5 text-ember-soft" />
+              <MapPin className="h-5 w-5 text-gold-soft" />
               <span>
                 <span className="block font-semibold">Find us</span>
                 <span className="text-cream/70">{COTTAGE.address}</span>
@@ -193,13 +193,13 @@ export default function AboutView() {
         <div className="flex flex-col">
           <h2 className="font-display text-2xl font-semibold text-bark">Getting here</h2>
           <p className="mt-1.5 text-sm text-muted-foreground">
-            {COTTAGE.address}. Airport pickup from Bhuntar (KUU) ₹1,800 · Manali pickup
-            ₹1,200 round trip. Drive time from Delhi ≈ 12 hrs; overnight Volvo to Manali
-            works well.
+            {COTTAGE.address}. Coimbatore airport pickup ₹3,000 · Coonoor station pickup
+            free. The NMR toy train from Mettupalayam takes ≈ 3.5 hrs — book ahead. Drive
+            time: Bengaluru ≈ 7 hrs, Coimbatore ≈ 2.5 hrs, Ooty town ≈ 30 min.
           </p>
           <div className="mt-5 flex-1 overflow-hidden rounded-2xl border border-border">
             <iframe
-              title="Map — Cedarwood Haven, Old Manali"
+              title="Map — Ooty Royal Mist Retreat, Coonoor"
               src={COTTAGE.mapEmbed}
               className="h-full min-h-72 w-full"
               loading="lazy"

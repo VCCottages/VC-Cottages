@@ -1,4 +1,4 @@
-// Seed Cedarwood Haven with realistic demo data:
+// Seed Ooty Royal Mist Retreat with realistic demo data:
 // - a past booking, an upcoming booking (near weekend), a far-future booking
 // - blocked dates (owner hold) around next weekend
 import { PrismaClient } from "@prisma/client";
@@ -18,6 +18,12 @@ function nextFriday(): Date {
   d.setDate(d.getDate() + add);
   return d;
 }
+
+// Pricing mirrors src/lib/cottage.ts
+const WEEKEND = 8900;
+const WEEKDAY = 7500;
+const CLEANING = 1000;
+const SERVICE_PCT = 0.08;
 
 async function main() {
   const count = await db.booking.count();
@@ -45,7 +51,7 @@ async function main() {
 
   const bookings = [
     {
-      confirmationCode: "CED-7K2M9X",
+      confirmationCode: "ORM-7K2M9X",
       guestName: "Priya Sharma",
       guestEmail: "priya.sharma@example.com",
       guestPhone: "+91 98111 22334",
@@ -53,16 +59,16 @@ async function main() {
       checkOut: iso(sun),
       nights: 2,
       guests: 4,
-      baseAmount: 2 * 9800,
-      cleaningFee: 1200,
-      serviceFee: Math.round(2 * 9800 * 0.08),
+      baseAmount: 2 * WEEKEND,
+      cleaningFee: CLEANING,
+      serviceFee: Math.round(2 * WEEKEND * SERVICE_PCT),
       extraGuestFee: 0,
-      totalAmount: 2 * 9800 + 1200 + Math.round(2 * 9800 * 0.08),
+      totalAmount: 2 * WEEKEND + CLEANING + Math.round(2 * WEEKEND * SERVICE_PCT),
       status: "CONFIRMED",
       specialRequests: "Anniversary — cake on arrival if possible 🎂",
     },
     {
-      confirmationCode: "CED-QW3N8P",
+      confirmationCode: "ORM-QW3N8P",
       guestName: "Rohan Mehta",
       guestEmail: "rohan.m@example.com",
       guestPhone: "+91 98220 45678",
@@ -70,16 +76,16 @@ async function main() {
       checkOut: iso(farOut),
       nights: 3,
       guests: 6,
-      baseAmount: 9800 + 8500 + 8500,
-      cleaningFee: 1200,
-      serviceFee: Math.round((9800 + 17000 + 2 * 800 * 3) * 0.08),
-      extraGuestFee: 2 * 800 * 3,
-      totalAmount: 9800 + 17000 + 1200 + Math.round((9800 + 17000 + 2 * 800 * 3) * 0.08) + 2 * 800 * 3,
+      baseAmount: WEEKEND + 2 * WEEKDAY,
+      cleaningFee: CLEANING,
+      serviceFee: Math.round((WEEKEND + 2 * WEEKDAY) * SERVICE_PCT),
+      extraGuestFee: 0,
+      totalAmount: WEEKEND + 2 * WEEKDAY + CLEANING + Math.round((WEEKEND + 2 * WEEKDAY) * SERVICE_PCT),
       status: "CONFIRMED",
-      specialRequests: "Workation — need the loft desk and printer access.",
+      specialRequests: "Workation — need the fast Wi-Fi and the desk in the mist-view room.",
     },
     {
-      confirmationCode: "CED-PL5T2R",
+      confirmationCode: "ORM-PL5T2R",
       guestName: "Ananya Iyer",
       guestEmail: "ananya.iyer@example.com",
       guestPhone: "+91 99001 12345",
@@ -87,11 +93,11 @@ async function main() {
       checkOut: iso(pastOut),
       nights: 2,
       guests: 2,
-      baseAmount: 2 * 9800,
-      cleaningFee: 1200,
-      serviceFee: Math.round(2 * 9800 * 0.08),
+      baseAmount: 2 * WEEKEND,
+      cleaningFee: CLEANING,
+      serviceFee: Math.round(2 * WEEKEND * SERVICE_PCT),
       extraGuestFee: 0,
-      totalAmount: 2 * 9800 + 1200 + Math.round(2 * 9800 * 0.08),
+      totalAmount: 2 * WEEKEND + CLEANING + Math.round(2 * WEEKEND * SERVICE_PCT),
       status: "CONFIRMED",
       specialRequests: null,
     },
