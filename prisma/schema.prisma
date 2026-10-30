@@ -14,6 +14,7 @@ model Booking {
   id               String   @id @default(cuid())
   confirmationCode String   @unique
   mode             String   @default("VILLA") // ROOM | VILLA
+  roomType         String?  // ROOM bookings: rate-card label, e.g. "Ground Floor Bedroom"
   guestName        String
   guestEmail       String
   guestPhone       String

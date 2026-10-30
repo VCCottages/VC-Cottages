@@ -19,9 +19,9 @@ function nextFriday(): Date {
   return d;
 }
 
-// Pricing mirrors src/lib/cottage.ts
+// Pricing mirrors src/lib/cottage.ts (ROOM_TYPES rate cards)
 const VILLA_NIGHT = 25000;
-const ROOM_NIGHT = 3500;
+const GF_ROOM_NIGHT = 3000; // Ground Floor Bedroom rate card
 
 async function main() {
   const count = await db.booking.count();
@@ -47,9 +47,9 @@ async function main() {
   const roomOut = new Date(roomIn);
   roomOut.setDate(roomOut.getDate() + 2);
 
-  const villaTotal1 = 2 * VILLA_NIGHT + 0; // 8 guests ≤ 10 included
-  const villaTotal2 = 3 * VILLA_NIGHT + 2 * 700 * 3; // 12 guests → 2 extra × ₹700 × 3 nights
-  const roomTotal = 2 * ROOM_NIGHT + 0; // 2 guests, no mattress
+  const villaTotal1 = 2 * VILLA_NIGHT + 0; // up to 20 members included
+  const villaTotal2 = 3 * VILLA_NIGHT + 0; // 12 members — extra beds free
+  const roomTotal = 2 * GF_ROOM_NIGHT + 0; // 2 guests, ground-floor rate card
 
   const bookings = [
     {
@@ -79,7 +79,7 @@ async function main() {
       nights: 3,
       guests: 12,
       baseAmount: 3 * VILLA_NIGHT,
-      extraGuestFee: 2 * 700 * 3,
+      extraGuestFee: 0,
       totalAmount: villaTotal2,
       status: "CONFIRMED",
       specialRequests: "Workation — need the fast Wi-Fi and desks in two rooms.",
@@ -87,6 +87,7 @@ async function main() {
     {
       confirmationCode: "ORM-PL5T2R",
       mode: "ROOM",
+      roomType: "Ground Floor Bedroom",
       guestName: "Ananya Iyer",
       guestEmail: "ananya.iyer@example.com",
       guestPhone: "+91 99001 12345",
@@ -94,11 +95,11 @@ async function main() {
       checkOut: iso(roomOut),
       nights: 2,
       guests: 2,
-      baseAmount: 2 * ROOM_NIGHT,
+      baseAmount: 2 * GF_ROOM_NIGHT,
       extraGuestFee: 0,
       totalAmount: roomTotal,
       status: "CONFIRMED",
-      specialRequests: "Breakfast for both — we'll pay at the property.",
+      specialRequests: "Ground-floor room please — breakfast on the house.",
     },
   ];
 

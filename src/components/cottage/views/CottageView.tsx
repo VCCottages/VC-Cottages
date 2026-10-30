@@ -13,6 +13,7 @@ import {
   quoteStay,
   minNightsFor,
   maxGuestsFor,
+  roomTypeById,
   type BookingMode,
 } from "@/lib/cottage";
 import { Stars, RatingBadge } from "../Stars";
@@ -20,13 +21,13 @@ import AvailabilityCalendar from "../AvailabilityCalendar";
 import {
   Mountain, Flame, Wifi, ChefHat, Car, UtensilsCrossed, BedDouble, ShowerHead,
   FlameKindling, Trees, Dog, WashingMachine, Music, Sparkles, ChevronDown, ShieldCheck,
-  Clock, MapPin, CalendarCheck, Users, BadgeCheck, Leaf, X, Tv, Telescope,
+  Clock, MapPin, CalendarCheck, Users, BadgeCheck, Leaf, X, Tv, Telescope, KeyRound,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const AMENITY_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   Mountain, Flame, Wifi, ChefHat, Car, UtensilsCrossed, BedDouble, ShowerHead,
-  FlameKindling, Trees, Dog, WashingMachine, Music, Sparkles, Tv, Telescope,
+  FlameKindling, Trees, Dog, WashingMachine, Music, Sparkles, Tv, Telescope, KeyRound,
 };
 
 const HIGHLIGHT_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -204,21 +205,22 @@ export default function CottageView() {
             <h2 className="font-display text-2xl font-semibold text-bark">About this space</h2>
             <p className="mt-4 leading-relaxed text-cocoa">{COTTAGE.description}</p>
             <p className="mt-4 leading-relaxed text-cocoa">
-              The villa sleeps {COTTAGE.maxGuests} across {COTTAGE.bedrooms} bedrooms — and
+              The villa sleeps up to {COTTAGE.maxGuests} across {COTTAGE.bedrooms} bedrooms — and
               every bedroom has its own attached bathroom and toilet, so nobody queues in
               the morning. Rooms are finished in warm woods and marble tones: comfy double
               beds with premium linen, wall-mounted TVs, wardrobes, dressers and bedside
               lamps, and the upper-floor balconies look out over the hills as the dusk
-              light fades. The ground-floor rooms step right out towards the garden, the
-              sitting corners are made for slow chai, and every bathroom is stocked with
-              24×7 hot water. The bonfire corner is where evenings end — chairs in a
-              circle, flames up, hills dark all around.
+              light fades. The ground-floor rooms step right out towards the sit-out
+              portico, the sitting corners are made for slow chai, and every bathroom is
+              stocked with 24×7 hot water. The bonfire corner is where evenings end —
+              chairs in a circle, flames up, hills dark all around.
             </p>
             <p className="mt-4 leading-relaxed text-cocoa">
               Outside, potted geraniums and dahlias line the porch, the terrace has an iron
-              fire pit for stargazing, and a private path winds down through the tea garden.
-              Murugan, our caretaker, leads the 7 AM estate walk most mornings — ask him where
-              the toy train crosses the viaduct for the best photo.
+              fire pit for stargazing, and a private path winds down through the tea
+              plantation — open landscapes and tea estates in every direction, with no
+              busy roads in sight. Murugan, our caretaker, leads the 7 AM estate walk most
+              mornings — ask him where the toy train crosses the viaduct for the best photo.
             </p>
           </section>
 
@@ -292,7 +294,7 @@ export default function CottageView() {
               {[
                 { icon: <Clock className="h-5 w-5 text-ember" />, t: "Check-in / out", d: `Standard check-in ${COTTAGE.checkInWindow} · check-out ${COTTAGE.checkOutTime}. Early check-in on request.` },
                 { icon: <ShieldCheck className="h-5 w-5 text-ember" />, t: "Cancellation", d: "Free cancellation up to 24 hours before check-in — full refund. Within 24 hours or no-show: non-refundable." },
-                { icon: <Users className="h-5 w-5 text-ember" />, t: "Good to know", d: "Pets welcome free. Smoking indoors not allowed. Quiet hours 10 PM – 7 AM. Parties on the lawn till 10 PM only." },
+                { icon: <Users className="h-5 w-5 text-ember" />, t: "Good to know", d: "Pets welcome free. Smoking indoors not allowed. Quiet hours 10 PM – 7 AM. Parties in the outdoor sit-out area till 10 PM only." },
               ].map((r) => (
                 <div key={r.t} className="rounded-xl border border-border bg-card p-5">
                   {r.icon}
@@ -378,8 +380,8 @@ export default function CottageView() {
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 p-3 shadow-[0_-4px_20px_rgba(20,42,29,0.14)] backdrop-blur lg:hidden">
         <div className="flex items-center justify-between gap-3 px-1">
           <div>
-            <p className="text-base font-bold text-bark">
-              from {formatINR(PRICING.roomNight)}
+            <p className="text-sm font-bold text-bark">
+              from {formatINR(PRICING.roomNightFrom)}
               <span className="text-xs font-normal text-muted-foreground"> / room · villa {formatINR(PRICING.villaNight)}</span>
             </p>
             <p className="text-xs text-muted-foreground">
@@ -413,14 +415,21 @@ function BookingWidget({
 
   const quote =
     draft.checkIn && draft.checkOut
-      ? quoteStay(draft.checkIn, draft.checkOut, draft.guests, mode)
+      ? quoteStay(draft.checkIn, draft.checkOut, draft.guests, mode, draft.roomTypeId)
       : null;
 
   return (
     <div className="rounded-2xl border border-border bg-card p-6 shadow-lg shadow-bark/5">
       <div className="flex items-baseline justify-between">
         <p className="font-display text-2xl font-semibold text-bark">
-          {mode === "room" ? formatINR(PRICING.roomNight) : formatINR(PRICING.villaNight)}{" "}
+          {mode === "room" ? (
+            <>
+              <span className="text-base font-normal text-muted-foreground">from </span>
+              {formatINR(PRICING.roomNightFrom)}
+            </>
+          ) : (
+            formatINR(PRICING.villaNight)
+          )}{" "}
           <span className="font-sans text-sm font-normal text-muted-foreground">
             / {mode === "room" ? "room" : "villa"} · night
           </span>
@@ -448,8 +457,8 @@ function BookingWidget({
       </div>
       <p className="mt-2 text-xs text-muted-foreground">
         {mode === "room"
-          ? `Sleeps 2 adults + 1 child (extra bed ${formatINR(PRICING.extraMattressFee)}/n) · breakfast ${formatINR(PRICING.breakfastPerPerson)}/person at the property`
-          : `All 5 bedrooms · up to ${PRICING.villaMaxGuests} guests · breakfast included`}
+          ? `Sleeps 2 adults + 1 child (extra bed ${formatINR(PRICING.extraMattressFee)}/n) · breakfast included`
+          : `All 5 bedrooms · up to ${PRICING.villaMaxGuests} members · breakfast, bonfire & driver room included`}
       </p>
 
       <div className="mt-4 overflow-hidden rounded-xl border border-border">
@@ -550,7 +559,7 @@ function BookingWidget({
             <span>{formatINR(quote.totalAmount)}</span>
           </div>
           <p className="text-xs text-muted-foreground">
-            {mode === "villa" ? "Breakfast included · " : ""}All prices final — no extra taxes.
+            {mode === "room" ? `${roomTypeById(draft.roomTypeId).label} · ` : ""}Breakfast included · all prices final — no extra taxes.
           </p>
         </div>
       )}

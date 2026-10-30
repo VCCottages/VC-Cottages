@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useStore } from "@/lib/store";
 import {
   COTTAGE, PRICING, quoteStay, formatINR, formatDateShort, whatsappLink,
-  minNightsFor, maxGuestsFor, type BookingMode,
+  minNightsFor, maxGuestsFor, ROOM_TYPES, roomTypeById, type BookingMode,
 } from "@/lib/cottage";
 import AvailabilityCalendar from "../AvailabilityCalendar";
 import { Stars } from "../Stars";
@@ -23,6 +23,7 @@ type Step = 1 | 2 | 3 | 4;
 type Confirmation = {
   confirmationCode: string;
   mode: string;
+  roomType?: string | null;
   checkIn: string;
   checkOut: string;
   guests: number;
@@ -41,12 +42,12 @@ const MODES: {
     id: "room",
     icon: BedDouble,
     title: "A private bedroom",
-    price: `${formatINR(PRICING.roomNight)}/night`,
-    blurb: "Any one of the 5 bedrooms, assigned at check-in",
+    price: `from ${formatINR(PRICING.roomNightFrom)}/night`,
+    blurb: "Pick your room type below — ground floor or first floor",
     perks: [
+      "3 rate cards · ₹3,000 – ₹4,500 per night",
       "Sleeps 2 adults + 1 child · extra bed ₹500/night",
-      "Attached bathroom with 24×7 hot water",
-      `Breakfast add-on ${formatINR(PRICING.breakfastPerPerson)}/person, paid at the property`,
+      "Complimentary breakfast included",
     ],
   },
   {
@@ -54,11 +55,11 @@ const MODES: {
     icon: Home,
     title: "The entire villa",
     price: `${formatINR(PRICING.villaNight)}/night`,
-    blurb: "All 5 bedrooms, garden & bonfire corner to yourselves",
+    blurb: "All 5 bedrooms, bonfire corner & 360° view deck to yourselves",
     perks: [
-      "Up to 15 guests · extra guests ₹700/night",
-      "Complimentary breakfast for everyone",
-      "Free cancellation until 24 hrs before check-in",
+      `Up to ${PRICING.villaMaxGuests} members · extra beds included free`,
+      "Complimentary breakfast + bonfire evenings",
+      "Free separate room for your drivers",
     ],
   },
 ];
@@ -112,9 +113,9 @@ export default function BookingView() {
   const quote = useMemo(
     () =>
       draft.checkIn && draft.checkOut
-        ? quoteStay(draft.checkIn, draft.checkOut, draft.guests, mode)
+        ? quoteStay(draft.checkIn, draft.checkOut, draft.guests, mode, draft.roomTypeId)
         : null,
-    [draft.checkIn, draft.checkOut, draft.guests, mode]
+    [draft.checkIn, draft.checkOut, draft.guests, mode, draft.roomTypeId]
   );
 
   const canNext1 = !!quote;
@@ -140,6 +141,7 @@ export default function BookingView() {
           guestPhone: guest.phone.trim(),
           specialRequests: guest.requests.trim(),
           paymentPlan: payPlan,
+          roomTypeId: mode === "room" ? draft.roomTypeId : undefined,
         }),
       });
       const data = await res.json();
@@ -272,6 +274,52 @@ export default function BookingView() {
                 })}
               </div>
 
+              {/* ── Room type rate cards (room mode only) ── */}
+              {mode === "room" && (
+                <div className="mt-5">
+                  <h3 className="font-display text-lg font-semibold text-bark">
+                    Pick your room type
+                  </h3>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Rates range ₹3,000 – ₹4,500 per night · the exact room is assigned at
+                    check-in from your chosen type.
+                  </p>
+                  <div className="mt-3 space-y-2.5">
+                    {ROOM_TYPES.map((rt) => {
+                      const active = draft.roomTypeId === rt.id;
+                      return (
+                        <button
+                          key={rt.id}
+                          type="button"
+                          onClick={() => setDraft({ roomTypeId: rt.id })}
+                          aria-pressed={active}
+                          className={cn(
+                            "block w-full rounded-xl border-2 p-4 text-left transition",
+                            active
+                              ? "border-ember bg-ember-soft/60 shadow-sm"
+                              : "border-border bg-card hover:border-gold/60"
+                          )}
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                            <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-bark">
+                              {rt.label}
+                              <span className="rounded-full bg-sand px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-cocoa">
+                                {rt.count} room{rt.count > 1 ? "s" : ""}
+                              </span>
+                            </span>
+                            <span className="font-display text-base font-semibold text-ember">
+                              {formatINR(rt.rate)}
+                              <span className="ml-0.5 font-sans text-[11px] font-normal text-muted-foreground">/night</span>
+                            </span>
+                          </div>
+                          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{rt.detail}</p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               <h3 className="mt-7 font-display text-xl font-semibold text-bark">
                 When are you coming?
               </h3>
@@ -303,7 +351,7 @@ export default function BookingView() {
                     <p className="text-xs text-muted-foreground">
                       {mode === "room"
                         ? `2 adults included · max 2 adults + 1 child (extra bed ${formatINR(PRICING.extraMattressFee)}/night)`
-                        : `${PRICING.villaIncludedGuests} included · up to ${PRICING.villaMaxGuests} guests · extra guests ${formatINR(PRICING.extraGuestFee)}/night`}
+                        : `Up to ${PRICING.villaMaxGuests} members — extra beds included free · separate driver room free`}
                     </p>
                   </div>
                   <div className="flex items-center justify-end gap-3 sm:justify-start">
@@ -329,14 +377,15 @@ export default function BookingView() {
                 {mode === "room" && (
                   <p className="mt-3 flex items-start gap-1.5 border-t border-border pt-3 text-xs text-cocoa">
                     <Coffee className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gold-deep" />
-                    Home-style Nilgiris breakfast available at {formatINR(PRICING.breakfastPerPerson)} per
-                    person per day — booked on arrival, paid at the property.
+                    Complimentary home-style Nilgiris breakfast is included with your bedroom
+                    too — on the house, every morning.
                   </p>
                 )}
                 {mode === "villa" && (
                   <p className="mt-3 flex items-start gap-1.5 border-t border-border pt-3 text-xs text-cocoa">
                     <Coffee className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gold-deep" />
-                    Complimentary home-style breakfast is included for all your guests.
+                    Complimentary home-style breakfast for everyone · bonfire evenings and a
+                    free separate room for your drivers included.
                   </p>
                 )}
               </div>
@@ -548,7 +597,9 @@ export default function BookingView() {
                     <li><strong className="text-bark">Guest:</strong> {confirmation.guestName}</li>
                     <li>
                       <strong className="text-bark">Stay:</strong>{" "}
-                      {confirmation.mode === "ROOM" ? "Private bedroom" : "Entire villa (all 5 bedrooms)"}
+                      {confirmation.mode === "ROOM"
+                        ? confirmation.roomType ?? "Private bedroom"
+                        : "Entire villa (all 5 bedrooms)"}
                     </li>
                     <li><strong className="text-bark">Check-in:</strong> {formatDateShort(confirmation.checkIn)}, {COTTAGE.checkInWindow}</li>
                     <li><strong className="text-bark">Check-out:</strong> {formatDateShort(confirmation.checkOut)}, by {COTTAGE.checkOutTime}</li>
@@ -576,8 +627,8 @@ export default function BookingView() {
                     )}
                     <li>
                       {confirmation.mode === "ROOM"
-                        ? "Breakfast add-on & menu arranged on arrival"
-                        : "Breakfast menu & pickup arranged before arrival"}
+                        ? "Breakfast menu arranged on arrival — it's on the house"
+                        : "Breakfast, bonfire & driver room arranged before arrival"}
                     </li>
                     <li>Free cancellation until 24 hours before check-in</li>
                   </ol>
@@ -642,7 +693,9 @@ export default function BookingView() {
                   <span>
                     {formatINR(quote.nightRate)} × {quote.nights} night{quote.nights > 1 ? "s" : ""}
                     <span className="block text-xs text-muted-foreground">
-                      {mode === "room" ? "one bedroom · 2 adults + 1 child" : "all 5 bedrooms · breakfast included"}
+                      {mode === "room"
+                        ? roomTypeById(draft.roomTypeId).label
+                        : "all 5 bedrooms · breakfast, bonfire & driver room included"}
                     </span>
                   </span>
                   <span>{formatINR(quote.baseAmount)}</span>
@@ -680,9 +733,7 @@ export default function BookingView() {
                   </p>
                 )}
                 <p className="text-xs text-muted-foreground">
-                  {mode === "room"
-                    ? `Breakfast optional at ${formatINR(PRICING.breakfastPerPerson)}/person/day, paid at the property. All prices final — no extra taxes.`
-                    : "Complimentary breakfast included. All prices final — no extra taxes."}
+                  Complimentary breakfast included. All prices final — no extra taxes.
                 </p>
                 <p className="flex items-center gap-1.5 pt-1 text-xs text-pine">
                   <ShieldCheck className="h-3.5 w-3.5" /> Best rate guaranteed — direct booking

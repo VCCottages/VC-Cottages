@@ -6,13 +6,13 @@ export const COTTAGE = {
   location: "Bengal 7 Acra, Near Begal Tea Factory, Coonoor",
   region: "Coonoor, The Nilgiris",
   description:
-    "Set on a quiet lane at 1,850 m above sea level on Bengal 7 Acre, just past the Begal Tea Factory in Coonoor, Ooty Royal Mist Retreat is a homely hill retreat wrapped in greenery. All five comfortable bedrooms come with their own attached bathroom and toilet, and open onto mountain and tea-garden views — mist rolls over the balcony almost every evening, and the bonfire corner keeps chilly Nilgiris nights warm. Book a single bedroom from ₹3,500 a night, or take the whole villa for ₹25,000 a night with breakfast included — a homely stay with peaceful vibes and relaxed moments, where nature feels like home.",
+    "Set on a quiet lane at 1,850 m above sea level on Bengal 7 Acre, just past the Begal Tea Factory in Coonoor, Ooty Royal Mist Retreat is a homely hill retreat wrapped in greenery. All five comfortable bedrooms come with their own attached bathroom and toilet, and open onto mountain, valley and tea-plantation views — mist rolls over the balcony almost every evening, and the bonfire corner keeps chilly Nilgiris nights warm. Book a bedroom from ₹3,000 a night or the whole 5-bedroom villa for ₹25,000 a night — complimentary home-style breakfast with every booking, and a free separate driver room when you take the villa. A homely stay with peaceful vibes and relaxed moments, where nature feels like home.",
   propertyType: "5-bedroom retreat · all attached baths",
   bedrooms: 5,
   beds: 7,
   baths: 5,
-  maxGuests: 15,
-  includedGuests: 10,
+  maxGuests: 20,
+  includedGuests: 20,
   minNights: 1,
   minNightsRoom: 1,
   maxNights: 14,
@@ -38,16 +38,53 @@ export const COTTAGE = {
 } as const;
 
 export const PRICING = {
-  roomNight: 3500, // one bedroom, per night
+  roomNightFrom: 3000, // cheapest bedroom rate card (ground floor) — see ROOM_TYPES
   roomMaxGuests: 3, // 2 adults + 1 child
   extraMattressFee: 500, // per night, extra bed for the child / 3rd guest in a room
-  villaNight: 25000, // entire 5-bedroom villa, per night, breakfast included
-  villaIncludedGuests: 10, // 2 per bedroom
-  villaMaxGuests: 15,
-  extraGuestFee: 700, // villa mode, per night per guest beyond villaIncludedGuests
-  breakfastPerPerson: 250, // room mode only — paid at the property
+  villaNight: 25000, // entire 5-bedroom villa, per night — breakfast, bonfire, extra beds & driver room included
+  villaIncludedGuests: 20, // up to 20 members, extra beds on the house
+  villaMaxGuests: 20,
+  extraGuestFee: 700, // kept for oversized groups arranged on request — never charged up to 20 members
   advancePercent: 25, // pay-now option: 25% of the total (rounded), balance at check-in
 } as const;
+
+// ── Bedroom rate cards — the guest picks a type on the booking page ──
+// Individual rooms range from ₹3,000 to ₹4,500 per night.
+export type RoomType = {
+  id: string;
+  label: string;
+  detail: string;
+  rate: number; // per night
+  count: number; // bedrooms of this type in the villa
+};
+
+export const ROOM_TYPES: RoomType[] = [
+  {
+    id: "gf-bedroom",
+    label: "Ground Floor Bedroom",
+    detail: "Either of the 2 ground-floor bedrooms — step-free, attached bathroom & toilet",
+    rate: 3000,
+    count: 2,
+  },
+  {
+    id: "ff-balcony",
+    label: "First Floor Bedroom · Balcony",
+    detail: "Either of the 2 first-floor bedrooms with a private balcony & valley views",
+    rate: 4000,
+    count: 2,
+  },
+  {
+    id: "ff-master-suite",
+    label: "First Floor Master Suite · Balcony",
+    detail: "The 1 master suite (suit room) — the largest bedroom, with its own balcony",
+    rate: 4500,
+    count: 1,
+  },
+];
+
+export function roomTypeById(id?: string | null): RoomType {
+  return ROOM_TYPES.find((t) => t.id === id) ?? ROOM_TYPES[0];
+}
 
 // ── Hero images ──
 // Exterior.jpeg is the default; hovering the hero swaps to Night Lite Facade.jpeg.
@@ -92,7 +129,7 @@ export const PHOTOS: Photo[] = [
   },
   {
     url: "/images/terrace-view-deck.jpeg",
-    caption: "Rooftop deck · 360° view of hills & tea gardens",
+    caption: "Rooftop deck · 360° hills & tea-plantation views",
     category: "Views & Outdoor",
   },
   {
@@ -208,7 +245,7 @@ export const REVIEWS: Review[] = [
     city: "Bengaluru",
     date: "September 2026",
     rating: 5,
-    text: "Perfect anniversary stay. A setup of fresh Nilgiris flowers and a cake was waiting in our room on arrival — thoughtful touches everywhere. The garden, the bonfire, the mist — pure nature as promised. Direct booking got us the best rate too.",
+    text: "Perfect anniversary stay. A setup of fresh Nilgiris flowers and a cake was waiting in our room on arrival — thoughtful touches everywhere. The tea slopes, the bonfire, the mist — pure nature as promised. Direct booking got us the best rate too.",
     avatarHue: 350,
   },
   {
@@ -216,7 +253,7 @@ export const REVIEWS: Review[] = [
     city: "Chandigarh",
     date: "August 2026",
     rating: 4,
-    text: "Gorgeous property with killer mountain views. The estate lane is narrow — take a sedan, or call ahead and Reception arranges a pickup from Coonoor station. Attached bathrooms were spotless, hot water round the clock. Kids loved the garden.",
+    text: "Gorgeous property with killer mountain views. The estate lane is narrow — take a sedan, or call ahead and Reception arranges a pickup from Coonoor station. Attached bathrooms were spotless, hot water round the clock. Kids loved the bonfire evenings.",
     avatarHue: 55,
   },
   {
@@ -232,7 +269,7 @@ export const REVIEWS: Review[] = [
     city: "Hyderabad",
     date: "June 2026",
     rating: 5,
-    text: "Booked direct for a week-long writing retreat. Quiet, warm, and the balcony table above the tea garden became my office. Couldn't recommend more for anyone needing to disconnect — nature genuinely feels like home here.",
+    text: "Booked direct for a week-long writing retreat. Quiet, warm, and the balcony table above the tea plantation became my office. Couldn't recommend more for anyone needing to disconnect — nature genuinely feels like home here.",
     avatarHue: 260,
   },
 ];
@@ -240,7 +277,8 @@ export const REVIEWS: Review[] = [
 export type Amenity = { icon: string; label: string; note?: string };
 
 export const AMENITIES: Amenity[] = [
-  { icon: "Mountain", label: "Mountain & tea-garden views", note: "Every bedroom faces the valley" },
+  { icon: "Mountain", label: "Mountain & tea-plantation views", note: "Open landscapes & tea estates all around — every bedroom faces the valley" },
+  { icon: "KeyRound", label: "Free separate driver room", note: "With every entire-villa booking — drivers stay free" },
   { icon: "Wifi", label: "Free high-speed Wi-Fi · 40 Mbps", note: "Workation friendly" },
   { icon: "Tv", label: "Wall-mounted TV in every bedroom", note: "With room heaters & premium linen" },
   { icon: "ChefHat", label: "Home-style cook on request", note: "Nilgiris & South Indian menus" },
@@ -248,9 +286,9 @@ export const AMENITIES: Amenity[] = [
   { icon: "UtensilsCrossed", label: "Fully equipped kitchen", note: "Filter coffee & tea box on us" },
   { icon: "BedDouble", label: "5 comfortable bedrooms · 7 beds", note: "Premium linen & room heaters" },
   { icon: "ShowerHead", label: "5 attached bathrooms · 24×7 hot water", note: "Every bedroom has its own bathroom & toilet" },
-  { icon: "FlameKindling", label: "Bonfire corner in the garden", note: "Complimentary once per stay" },
+  { icon: "FlameKindling", label: "Bonfire corner", note: "Included with the entire villa · on request for bedroom stays" },
   { icon: "Telescope", label: "Rooftop terrace · 360° view deck", note: "Sunrise, sunset & valley views" },
-  { icon: "Trees", label: "Private tea-garden walking trail", note: "Guided estate walk at 7 AM" },
+  { icon: "Trees", label: "Tea-plantation walking trail", note: "Guided estate walk at 7 AM" },
   { icon: "Dog", label: "Pet friendly", note: "Fur babies welcome free" },
   { icon: "WashingMachine", label: "Housekeeping & laundry", note: "Daily light housekeeping" },
   { icon: "Music", label: "Board games & books", note: "Bluetooth speaker on request" },
@@ -261,7 +299,7 @@ export const HIGHLIGHTS = [
   {
     icon: "CliffsideDeck",
     title: "Balcony above the mist",
-    text: "First-floor balconies hover over the tea garden — sunrise chai, evening mist that fills the valley like a bowl of milk, and blankets on tap.",
+    text: "First-floor balconies hover over the tea plantation — sunrise chai, evening mist that fills the valley like a bowl of milk, and blankets on tap.",
   },
   {
     icon: "Hearth",
@@ -287,7 +325,11 @@ export const FAQS = [
   },
   {
     q: "Is food included in the tariff?",
-    a: "Entire-villa bookings include a complimentary home-style Nilgiris breakfast for everyone. Bedroom guests can add breakfast for ₹250 per person per day, payable at the property. Lunch and dinner can be ordered from our in-house kitchen menu — pay per meal directly to the cook. A garden BBQ or bonfire dinner can be pre-booked for ₹800 per person, and our homemade chocolate is always on the house.",
+    a: "Yes — breakfast is on the house for every booking, bedroom or entire villa. A complimentary home-style Nilgiris breakfast is served each morning. Lunch and dinner can be ordered from our in-house kitchen menu — pay per meal directly to the cook. A bonfire BBQ dinner can be pre-booked for ₹800 per person, and our homemade chocolate is always on the house.",
+  },
+  {
+    q: "We're driving down — can our drivers stay over?",
+    a: "Yes. With an entire-villa booking your drivers get their own separate room on the property, free of charge — they don't count towards the 20 guests. For single-bedroom bookings the driver room isn't included.",
   },
   {
     q: "What is the cancellation policy?",
@@ -295,7 +337,7 @@ export const FAQS = [
   },
   {
     q: "Is the villa suitable for children and pets?",
-    a: "Very much so. We keep a cot, high chair and board games, and the lawn is fully fenced. Pets stay free — we just ask they stay off the beds. The terraced garden has a few steps, so toddlers need supervision outdoors.",
+    a: "Very much so. We keep a cot, high chair and board games. The terraced grounds have a few steps, so toddlers need supervision outdoors. Pets stay free — we just ask they stay off the beds.",
   },
   {
     q: "Do you have good Wi-Fi for remote work?",
@@ -384,7 +426,8 @@ export function quoteStay(
   checkIn: string,
   checkOut: string,
   guests: number,
-  mode: BookingMode = "villa"
+  mode: BookingMode = "villa",
+  roomTypeId?: string | null
 ): Quote | null {
   const nights = nightsBetween(checkIn, checkOut);
   if (
@@ -395,7 +438,7 @@ export function quoteStay(
   )
     return null;
 
-  const nightRate = mode === "room" ? PRICING.roomNight : PRICING.villaNight;
+  const nightRate = mode === "room" ? roomTypeById(roomTypeId).rate : PRICING.villaNight;
   const baseAmount = nightRate * nights;
   const included = mode === "room" ? 2 : PRICING.villaIncludedGuests;
   const extraFeePerGuest = mode === "room" ? PRICING.extraMattressFee : PRICING.extraGuestFee;

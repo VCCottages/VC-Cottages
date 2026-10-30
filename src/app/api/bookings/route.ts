@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import {
   quoteStay, eachNight, nightsBetween, COTTAGE,
-  ROOMS_TOTAL, minNightsFor, maxGuestsFor, type BookingMode,
+  ROOMS_TOTAL, minNightsFor, maxGuestsFor, roomTypeById, type BookingMode,
 } from "@/lib/cottage";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +31,8 @@ export async function POST(req: NextRequest) {
     const guestPhone: string = String(body.guestPhone ?? "").trim();
     const specialRequests: string = String(body.specialRequests ?? "").trim().slice(0, 1000);
     const paymentPlan: "FULL" | "ADVANCE" = body.paymentPlan === "ADVANCE" ? "ADVANCE" : "FULL";
+    const roomTypeId: string | undefined = typeof body.roomTypeId === "string" ? body.roomTypeId : undefined;
+    const roomType = mode === "room" ? roomTypeById(roomTypeId) : null;
 
     // validations
     if (!/^\d{4}-\d{2}-\d{2}$/.test(checkIn ?? "") || !/^\d{4}-\d{2}-\d{2}$/.test(checkOut ?? "")) {
@@ -106,7 +108,7 @@ export async function POST(req: NextRequest) {
     }
 
     // authoritative pricing — never trust client amounts
-    const quote = quoteStay(checkIn, checkOut, guests, mode);
+    const quote = quoteStay(checkIn, checkOut, guests, mode, roomTypeId);
     if (!quote) {
       return NextResponse.json({ error: "Could not price this stay." }, { status: 400 });
     }
@@ -121,6 +123,7 @@ export async function POST(req: NextRequest) {
       data: {
         confirmationCode,
         mode: mode === "room" ? "ROOM" : "VILLA",
+        roomType: roomType ? roomType.label : null,
         guestName,
         guestEmail,
         guestPhone,
@@ -143,6 +146,7 @@ export async function POST(req: NextRequest) {
       booking: {
         confirmationCode: booking.confirmationCode,
         mode: booking.mode,
+        roomType: booking.roomType,
         guestName: booking.guestName,
         checkIn: booking.checkIn,
         checkOut: booking.checkOut,

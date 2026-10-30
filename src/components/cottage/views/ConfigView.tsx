@@ -36,6 +36,8 @@ export default function ConfigView() {
   const [savedInfo, setSavedInfo] = useState<{ saved: number; when: string } | null>(null);
   const [previous, setPrevious] = useState<SavedRequest[]>([]);
   const [loading, setLoading] = useState(true);
+  // mobile save bar: null = auto (collapsed when the owner's details are already known)
+  const [barExpanded, setBarExpanded] = useState<boolean | null>(null);
 
   // load previously saved responses → prefill the form so the owner can continue
   useEffect(() => {
@@ -88,6 +90,15 @@ export default function ConfigView() {
   }
 
   async function save() {
+    // name & contact are required — on mobile the compact bar expands so they're visible
+    if (clientName.trim().length < 2 || clientContact.trim().length < 5) {
+      setBarExpanded(true);
+      toast({
+        title: "Almost there",
+        description: "Add your name and phone / WhatsApp / email, then save again.",
+      });
+      return;
+    }
     const items = changedKeys.map((key) => {
       for (const section of CONFIG_SECTIONS) {
         const item = section.items.find((i) => i.key === key);
@@ -238,35 +249,116 @@ export default function ConfigView() {
         </div>
       )}
 
-      {/* ── Sticky save bar ── */}
+      {/* ── Sticky save bar — compact & expandable on mobile, full form on desktop ── */}
       <div className="sticky bottom-3 z-30 mt-10 sm:bottom-4">
-        <div className="rounded-2xl border border-border bg-card/95 p-3.5 shadow-lg shadow-bark/10 backdrop-blur sm:p-5">
-          <div className="flex flex-wrap items-end gap-x-3 gap-y-2.5 sm:gap-4">
-            <div className="w-[calc(50%-0.375rem)] min-w-0 space-y-1 sm:w-auto sm:min-w-[180px] sm:flex-1 sm:space-y-1.5">
-              <Label htmlFor="cfg-name" className="text-xs sm:text-sm">Your name *</Label>
-              <Input id="cfg-name" className="h-9 text-sm sm:h-10" value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="e.g. Vikram" />
-            </div>
-            <div className="w-[calc(50%-0.375rem)] min-w-0 space-y-1 sm:w-auto sm:min-w-[180px] sm:flex-1 sm:space-y-1.5">
-              <Label htmlFor="cfg-contact" className="text-xs sm:text-sm">
-                <span className="sm:hidden">Phone / WhatsApp / email *</span>
-                <span className="hidden sm:inline">Phone / WhatsApp or email *</span>
-              </Label>
-              <Input id="cfg-contact" className="h-9 text-sm sm:h-10" value={clientContact} onChange={(e) => setClientContact(e.target.value)} placeholder="+91 98XXX XXXXX" />
-            </div>
-            <button
-              onClick={save}
-              disabled={saving || changedKeys.length === 0 || clientName.trim().length < 2 || clientContact.trim().length < 5}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-ember px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow transition hover:bg-ember-dark disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto sm:px-7 sm:py-3 sm:text-base"
-            >
-              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-              Save my responses{changedKeys.length > 0 ? ` (${changedKeys.length})` : ""}
-            </button>
-          </div>
-          <p className="mt-2 text-[11px] leading-snug text-muted-foreground sm:mt-2.5 sm:text-xs">
-            {changedKeys.length === 0
-              ? "Nothing marked yet — the site keeps working exactly as it does now."
-              : `${changedKeys.length} setting${changedKeys.length > 1 ? "s" : ""} marked for change · nothing goes live until Reception confirms with you.`}
-          </p>
+        <div className="rounded-2xl border border-border bg-card/95 p-3 shadow-lg shadow-bark/10 backdrop-blur sm:p-5">
+          {(() => {
+            const prefilled = clientName.trim().length > 1 && clientContact.trim().length > 4;
+            const barOpen = barExpanded ?? !prefilled;
+            const valid = clientName.trim().length >= 2 && clientContact.trim().length >= 5;
+            return (
+              <>
+                {/* Mobile */}
+                <div className="sm:hidden">
+                  {barOpen ? (
+                    <div className="space-y-2.5">
+                      <Input
+                        className="h-9 text-sm"
+                        value={clientName}
+                        onChange={(e) => setClientName(e.target.value)}
+                        placeholder="Your name *"
+                        aria-label="Your name"
+                      />
+                      <Input
+                        className="h-9 text-sm"
+                        value={clientContact}
+                        onChange={(e) => setClientContact(e.target.value)}
+                        placeholder="Phone / WhatsApp / email *"
+                        aria-label="Phone, WhatsApp or email"
+                        inputMode="tel"
+                      />
+                      <div className="flex items-center gap-2">
+                        {prefilled && (
+                          <button
+                            onClick={() => setBarExpanded(false)}
+                            className="rounded-xl border border-border px-3 py-2.5 text-xs font-semibold text-cocoa transition hover:bg-sand"
+                          >
+                            Hide
+                          </button>
+                        )}
+                        <button
+                          onClick={save}
+                          disabled={saving}
+                          className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-ember px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow transition hover:bg-ember-dark disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                          Save my responses{changedKeys.length > 0 ? ` (${changedKeys.length})` : ""}
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => setBarExpanded(true)}
+                        className="min-w-0 flex-1 rounded-xl bg-sand/70 px-3 py-2 text-left transition hover:bg-sand"
+                      >
+                        <span className="block truncate text-xs font-semibold text-bark">
+                          {clientName.trim() || "Add your name & contact"}
+                        </span>
+                        <span className="block truncate text-[10px] text-muted-foreground">
+                          {changedKeys.length > 0
+                            ? `${changedKeys.length} marked for change · tap to review`
+                            : "Tap to add your details"}
+                        </span>
+                      </button>
+                      <button
+                        onClick={save}
+                        disabled={saving}
+                        className={cn(
+                          "inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-ember px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow transition hover:bg-ember-dark",
+                          !valid && "opacity-70"
+                        )}
+                      >
+                        {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save
+                      </button>
+                    </div>
+                  )}
+                  <p className="mt-1.5 text-[10px] leading-snug text-muted-foreground">
+                    {changedKeys.length === 0
+                      ? "Nothing marked yet — the site keeps working exactly as it does now."
+                      : `${changedKeys.length} setting${changedKeys.length > 1 ? "s" : ""} marked · nothing goes live until Reception confirms with you.`}
+                  </p>
+                </div>
+
+                {/* Desktop */}
+                <div className="hidden sm:block">
+                  <div className="flex flex-wrap items-end gap-x-3 gap-y-2.5 sm:gap-4">
+                    <div className="min-w-[180px] flex-1 space-y-1.5">
+                      <Label htmlFor="cfg-name" className="text-sm">Your name *</Label>
+                      <Input id="cfg-name" className="h-10" value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="e.g. Vikram" />
+                    </div>
+                    <div className="min-w-[180px] flex-1 space-y-1.5">
+                      <Label htmlFor="cfg-contact" className="text-sm">Phone / WhatsApp or email *</Label>
+                      <Input id="cfg-contact" className="h-10" value={clientContact} onChange={(e) => setClientContact(e.target.value)} placeholder="+91 98XXX XXXXX" />
+                    </div>
+                    <button
+                      onClick={save}
+                      disabled={saving || changedKeys.length === 0 || !valid}
+                      className="inline-flex items-center justify-center gap-2 rounded-xl bg-ember px-7 py-3 text-base font-semibold text-primary-foreground shadow transition hover:bg-ember-dark disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                      Save my responses{changedKeys.length > 0 ? ` (${changedKeys.length})` : ""}
+                    </button>
+                  </div>
+                  <p className="mt-2.5 text-xs leading-snug text-muted-foreground">
+                    {changedKeys.length === 0
+                      ? "Nothing marked yet — the site keeps working exactly as it does now."
+                      : `${changedKeys.length} setting${changedKeys.length > 1 ? "s" : ""} marked for change · nothing goes live until Reception confirms with you.`}
+                  </p>
+                </div>
+              </>
+            );
+          })()}
         </div>
       </div>
 

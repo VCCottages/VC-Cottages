@@ -7,6 +7,7 @@ export type DraftMode = "room" | "villa";
 
 type BookingDraft = {
   mode: DraftMode;
+  roomTypeId: string; // bedroom rate card — see ROOM_TYPES in lib/cottage
   checkIn: string | null;
   checkOut: string | null;
   guests: number;
@@ -42,9 +43,9 @@ export const useStore = create<StoreState>((set) => ({
     }
     set({ view: v });
   },
-  draft: { mode: "villa" as DraftMode, checkIn: null, checkOut: null, guests: 2 },
+  draft: { mode: "villa" as DraftMode, roomTypeId: "gf-bedroom", checkIn: null, checkOut: null, guests: 2 },
   setDraft: (d) => set((s) => ({ draft: { ...s.draft, ...d } })),
-  resetDraft: () => set({ draft: { mode: "villa" as DraftMode, checkIn: null, checkOut: null, guests: 2 } }),
+  resetDraft: () => set({ draft: { mode: "villa" as DraftMode, roomTypeId: "gf-bedroom", checkIn: null, checkOut: null, guests: 2 } }),
   lightboxIndex: null,
   openLightbox: (i) => set({ lightboxIndex: i }),
   closeLightbox: () => set({ lightboxIndex: null }),

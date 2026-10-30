@@ -121,38 +121,58 @@ export const CONFIG_SECTIONS: ConfigSection[] = [
     items: [
       {
         key: "prices.roomNight",
-        label: "One private bedroom, per night",
-        current: "₹3,500",
+        label: "Individual bedroom prices (3 rate cards)",
+        current:
+          "Ground Floor Bedroom ₹3,000/night (2 rooms) · First Floor Bedroom with balcony ₹4,000/night (2 rooms) · First Floor Master Suite with balcony ₹4,500/night (1 room). Guests pick a room type on the booking page and the rate follows.",
         tag: "QUICK",
         type: "text",
       },
       {
         key: "prices.villaNight",
         label: "Entire villa (all 5 bedrooms), per night",
-        current: "₹25,000 — breakfast included",
+        current:
+          "₹25,000 — includes complimentary breakfast, bonfire evenings, extra beds (up to 20 members) and a free separate driver room",
         tag: "QUICK",
         type: "text",
       },
       {
         key: "prices.extraMattress",
-        label: "Extra mattress/bed in a bedroom, per night",
-        current: "₹500 (for the child / 3rd guest)",
+        label: "Extra mattress/bed in a booked bedroom, per night",
+        current: "₹500 (for the child / 3rd guest). In villa mode extra beds are free.",
         tag: "QUICK",
         type: "text",
       },
       {
         key: "prices.extraGuest",
-        label: "Extra guest in villa mode, per night per person",
-        current: "₹700 (applies from the 11th guest onwards)",
+        label: "Extra guest charges in villa mode",
+        current:
+          "None — the villa now takes up to 20 members on the base price, extra beds included free",
         tag: "QUICK",
         type: "text",
       },
       {
         key: "prices.breakfast",
-        label: "Breakfast add-on for bedroom guests",
-        current: "₹250 per person per day — paid at the property, NOT collected online",
+        label: "Breakfast",
+        current:
+          "COMPLIMENTARY for both individual bedroom bookings AND the entire villa — home-style Nilgiris breakfast, not charged anywhere on the site",
         tag: "QUICK",
         type: "text",
+      },
+      {
+        key: "prices.driverRoom",
+        label: "Separate room for drivers",
+        current:
+          "FREE with every entire-villa booking — drivers get their own stay room on the property. Not included for single-bedroom bookings.",
+        tag: "QUICK",
+        type: "text",
+      },
+      {
+        key: "prices.villaInclusions",
+        label: "What the ₹25,000 villa night includes",
+        current:
+          "Complimentary breakfast for everyone · bonfire evenings · extra beds (members up to 20) · separate stay room for drivers",
+        tag: "QUICK",
+        type: "textarea",
       },
       {
         key: "prices.extraFees",
@@ -187,21 +207,21 @@ export const CONFIG_SECTIONS: ConfigSection[] = [
       {
         key: "guests.villaIncluded",
         label: "Entire villa — guests included in the base price",
-        current: "10 guests (2 per bedroom)",
+        current: "20 members — extra beds provided free",
         tag: "QUICK",
         type: "text",
       },
       {
         key: "guests.villaMax",
         label: "Entire villa — absolute maximum",
-        current: "15 guests",
+        current: "20 members (plus a free separate room for drivers)",
         tag: "QUICK",
         type: "text",
       },
       {
         key: "guests.childrenPets",
         label: "Children & pets policy text",
-        current: "Pets stay free (off the beds, please). Cot and high chair available. Lawn is fully fenced.",
+        current: "Pets stay free (off the beds, please). Cot and high chair available. The terraced grounds have a few steps — toddlers need supervision outdoors.",
         tag: "QUICK",
         type: "textarea",
       },
@@ -321,7 +341,7 @@ export const CONFIG_SECTIONS: ConfigSection[] = [
         key: "flow.modeNames",
         label: "Mode names & descriptions",
         current:
-          "“A private bedroom — any one of the 5 bedrooms, assigned at check-in” · “The entire villa — all 5 bedrooms, garden & bonfire corner to yourselves”",
+          "“A private bedroom — pick a rate card: Ground Floor ₹3,000 · First Floor balcony ₹4,000 · Master Suite ₹4,500” · “The entire villa — all 5 bedrooms, bonfire corner & 360° view deck to yourselves; up to 20 members, breakfast, bonfire, extra beds & free driver room included”",
         tag: "QUICK",
         type: "textarea",
       },
@@ -399,12 +419,12 @@ export const CONFIG_SECTIONS: ConfigSection[] = [
     items: [
       {
         key: "amenities.list",
-        label: "Current 15 amenities",
+        label: "Current 16 amenities",
         current:
-          "1. Mountain & tea-garden views  2. Free Wi-Fi 40 Mbps  3. TV in every bedroom  4. Home-style cook on request  5. Free parking (2 cars)  6. Fully equipped kitchen  7. 5 bedrooms · 7 beds  8. 5 attached bathrooms · 24×7 hot water  9. Bonfire corner  10. Rooftop terrace 360°  11. Tea-garden walking trail  12. Pet friendly  13. Housekeeping & laundry  14. Board games & books  15. Caretaker on site (Murugan)",
+          "1. Mountain & tea-plantation views  2. Free separate driver room (villa)  3. Free Wi-Fi 40 Mbps  4. TV in every bedroom  5. Home-style cook on request  6. Free parking (2 cars)  7. Fully equipped kitchen  8. 5 bedrooms · 7 beds  9. 5 attached bathrooms · 24×7 hot water  10. Bonfire corner (included with villa)  11. Rooftop terrace 360°  12. Tea-plantation walking trail  13. Pet friendly  14. Housekeeping & laundry  15. Board games & books  16. Caretaker on site (Murugan)",
         tag: "QUICK",
         type: "textarea",
-        placeholder: "List the changes, e.g. “remove #14, rename #2 to …”",
+        placeholder: "List the changes, e.g. “remove #15, rename #3 to …”",
       },
     ],
   },
@@ -500,7 +520,7 @@ export const CONFIG_SECTIONS: ConfigSection[] = [
         key: "rules.text",
         label: "House rules text (Cottage page)",
         current:
-          "Standard check-in 12:00 PM · check-out 11:00 AM. Early check-in on request. Pets welcome free. Smoking indoors not allowed. Quiet hours 10 PM – 7 AM. Parties on the lawn till 10 PM only.",
+          "Standard check-in 12:00 PM · check-out 11:00 AM. Early check-in on request. Pets welcome free. Smoking indoors not allowed. Quiet hours 10 PM – 7 AM. Parties in the outdoor sit-out area till 10 PM only.",
         tag: "QUICK",
         type: "textarea",
       },

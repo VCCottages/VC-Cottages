@@ -98,7 +98,7 @@ export default function HomeView() {
               <span className="inline-flex items-center gap-1.5">
                 <Stars rating={5} /> {COTTAGE.rating} · {COTTAGE.reviewCount} reviews
               </span>
-              <span>Rooms from {formatINR(PRICING.roomNight)}/night</span>
+              <span>Rooms from {formatINR(PRICING.roomNightFrom)}/night</span>
               <span className="hidden sm:inline">·</span>
               <span>Entire villa {formatINR(PRICING.villaNight)} · sleeps {COTTAGE.maxGuests}</span>
             </div>
@@ -315,7 +315,7 @@ export default function HomeView() {
               onClick={() => setView("booking")}
               className="rounded-full bg-cream px-8 py-3.5 text-base font-semibold text-ember shadow-lg transition hover:bg-white active:scale-[0.98]"
             >
-              Book your stay — from {formatINR(PRICING.roomNight)}/night
+              Book your stay — from {formatINR(PRICING.roomNightFrom)}/night
             </button>
             <a
               href={whatsappLink("Hi Ooty Royal Mist Retreat! I'd like to plan a weekend stay. Can you help?")}

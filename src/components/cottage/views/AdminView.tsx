@@ -13,7 +13,8 @@ import {
 import { cn } from "@/lib/utils";
 
 type Booking = {
-  id: string; confirmationCode: string; mode: string; guestName: string; guestEmail: string;
+  id: string; confirmationCode: string; mode: string; roomType: string | null;
+  guestName: string; guestEmail: string;
   guestPhone: string; checkIn: string; checkOut: string; nights: number;
   guests: number; totalAmount: number; paymentPlan: string; amountPaid: number; amountDue: number;
   status: string; specialRequests: string | null;
@@ -287,8 +288,76 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
           ) : bookings.length === 0 ? (
             <EmptyState icon={<BookOpen className="h-8 w-8" />} title="No bookings yet" text="New bookings will appear here instantly." />
           ) : (
-            <div className="nice-scroll max-h-[36rem] overflow-x-auto overflow-y-auto rounded-2xl border border-border">
-              <table className="w-full min-w-[880px] text-left text-sm">
+            <>
+              {/* Mobile: stacked cards */}
+              <div className="nice-scroll max-h-[44rem] space-y-3 overflow-y-auto pr-1 md:hidden">
+                {bookings.map((b) => (
+                  <div
+                    key={b.id}
+                    className={cn("rounded-2xl border border-border bg-card p-4", b.status === "CANCELLED" && "opacity-50")}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-xs font-semibold text-ember">{b.confirmationCode}</span>
+                      <span
+                        className={cn(
+                          "rounded-full px-2.5 py-1 text-[11px] font-semibold",
+                          b.mode === "ROOM" ? "bg-gold/15 text-gold-deep" : "bg-pine-soft text-pine"
+                        )}
+                      >
+                        {b.mode === "ROOM" ? "Room" : "Villa"}
+                      </span>
+                    </div>
+                    <p className="mt-1.5 font-medium text-bark">{b.guestName}</p>
+                    <p className="text-xs text-muted-foreground">{b.guestPhone}</p>
+                    <p className="mt-2 text-sm text-cocoa">
+                      {formatDateShort(b.checkIn)}
+                      <span className="text-muted-foreground"> → </span>
+                      {formatDateShort(b.checkOut)}
+                      <span className="text-muted-foreground"> · {b.nights}N · {b.guests} pax</span>
+                    </p>
+                    {b.mode === "ROOM" && b.roomType && (
+                      <p className="mt-0.5 text-xs text-muted-foreground">{b.roomType}</p>
+                    )}
+                    <p className="mt-2 text-sm font-semibold text-bark">
+                      {formatINR(b.totalAmount)}
+                      <span className="ml-2 text-xs font-normal text-muted-foreground">
+                        {b.paymentPlan === "ADVANCE"
+                          ? `Paid ${formatINR(b.amountPaid)} · due ${formatINR(b.amountDue)}`
+                          : "Paid in full"}
+                      </span>
+                    </p>
+                    <div className="mt-3 flex items-center justify-between border-t border-border pt-3">
+                      <span
+                        className={cn(
+                          "rounded-full px-2.5 py-1 text-xs font-semibold",
+                          b.status === "CONFIRMED" ? "bg-pine-soft text-pine" : "bg-destructive/10 text-destructive"
+                        )}
+                      >
+                        {b.status}
+                      </span>
+                      {b.status === "CONFIRMED" ? (
+                        <button
+                          onClick={() => cancelBooking(b.id)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-destructive/40 px-2.5 py-1.5 text-xs font-medium text-destructive transition hover:bg-destructive/10"
+                        >
+                          <X className="h-3 w-3" /> Cancel
+                        </button>
+                      ) : (
+                        <button
+                          onClick={() => reinstateBooking(b.id)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-pine/40 px-2.5 py-1.5 text-xs font-medium text-pine transition hover:bg-pine-soft"
+                        >
+                          <RotateCcw className="h-3 w-3" /> Reinstate
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop: table */}
+              <div className="nice-scroll hidden max-h-[36rem] overflow-x-auto overflow-y-auto rounded-2xl border border-border md:block">
+                <table className="w-full min-w-[880px] text-left text-sm">
                 <thead className="sticky top-0 bg-sand text-xs uppercase tracking-wider text-cocoa">
                   <tr>
                     <th className="px-4 py-3">Code</th>
@@ -325,6 +394,9 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
                         >
                           {b.mode === "ROOM" ? "Room" : "Villa"}
                         </span>
+                        {b.mode === "ROOM" && b.roomType && (
+                          <span className="mt-1 block text-[11px] text-muted-foreground">{b.roomType}</span>
+                        )}
                       </td>
                       <td className="px-4 py-3">{b.guests}</td>
                       <td className="px-4 py-3">
@@ -365,8 +437,9 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
                     </tr>
                   ))}
                 </tbody>
-              </table>
-            </div>
+                </table>
+              </div>
+            </>
           )}
         </TabsContent>
 
