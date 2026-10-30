@@ -239,27 +239,30 @@ export default function ConfigView() {
       )}
 
       {/* ── Sticky save bar ── */}
-      <div className="sticky bottom-4 z-30 mt-10">
-        <div className="rounded-2xl border border-border bg-card/95 p-5 shadow-lg shadow-bark/10 backdrop-blur">
-          <div className="flex flex-wrap items-end gap-4">
-            <div className="min-w-[180px] flex-1 space-y-1.5">
-              <Label htmlFor="cfg-name">Your name *</Label>
-              <Input id="cfg-name" value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="e.g. Vikram" />
+      <div className="sticky bottom-3 z-30 mt-10 sm:bottom-4">
+        <div className="rounded-2xl border border-border bg-card/95 p-3.5 shadow-lg shadow-bark/10 backdrop-blur sm:p-5">
+          <div className="flex flex-wrap items-end gap-x-3 gap-y-2.5 sm:gap-4">
+            <div className="w-[calc(50%-0.375rem)] min-w-0 space-y-1 sm:w-auto sm:min-w-[180px] sm:flex-1 sm:space-y-1.5">
+              <Label htmlFor="cfg-name" className="text-xs sm:text-sm">Your name *</Label>
+              <Input id="cfg-name" className="h-9 text-sm sm:h-10" value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="e.g. Vikram" />
             </div>
-            <div className="min-w-[180px] flex-1 space-y-1.5">
-              <Label htmlFor="cfg-contact">Phone / WhatsApp or email *</Label>
-              <Input id="cfg-contact" value={clientContact} onChange={(e) => setClientContact(e.target.value)} placeholder="+91 98XXX XXXXX" />
+            <div className="w-[calc(50%-0.375rem)] min-w-0 space-y-1 sm:w-auto sm:min-w-[180px] sm:flex-1 sm:space-y-1.5">
+              <Label htmlFor="cfg-contact" className="text-xs sm:text-sm">
+                <span className="sm:hidden">Phone / WhatsApp / email *</span>
+                <span className="hidden sm:inline">Phone / WhatsApp or email *</span>
+              </Label>
+              <Input id="cfg-contact" className="h-9 text-sm sm:h-10" value={clientContact} onChange={(e) => setClientContact(e.target.value)} placeholder="+91 98XXX XXXXX" />
             </div>
             <button
               onClick={save}
               disabled={saving || changedKeys.length === 0 || clientName.trim().length < 2 || clientContact.trim().length < 5}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-ember px-7 py-3 text-base font-semibold text-primary-foreground shadow transition hover:bg-ember-dark disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-ember px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow transition hover:bg-ember-dark disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto sm:px-7 sm:py-3 sm:text-base"
             >
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
               Save my responses{changedKeys.length > 0 ? ` (${changedKeys.length})` : ""}
             </button>
           </div>
-          <p className="mt-2.5 text-xs text-muted-foreground">
+          <p className="mt-2 text-[11px] leading-snug text-muted-foreground sm:mt-2.5 sm:text-xs">
             {changedKeys.length === 0
               ? "Nothing marked yet — the site keeps working exactly as it does now."
               : `${changedKeys.length} setting${changedKeys.length > 1 ? "s" : ""} marked for change · nothing goes live until Reception confirms with you.`}

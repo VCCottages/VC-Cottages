@@ -253,7 +253,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
       </div>
 
       <Tabs defaultValue="bookings" className="mt-8">
-        <TabsList className="bg-sand">
+        <TabsList className="h-auto w-full flex-wrap justify-start gap-x-1 gap-y-1 bg-sand p-1 sm:h-9 sm:w-fit sm:flex-nowrap sm:justify-center sm:gap-0 sm:p-[3px]">
           <TabsTrigger value="bookings" className="gap-1.5">
             <BookOpen className="h-4 w-4" /> Bookings
           </TabsTrigger>
@@ -287,8 +287,8 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
           ) : bookings.length === 0 ? (
             <EmptyState icon={<BookOpen className="h-8 w-8" />} title="No bookings yet" text="New bookings will appear here instantly." />
           ) : (
-            <div className="nice-scroll max-h-[36rem] overflow-y-auto rounded-2xl border border-border">
-              <table className="w-full min-w-[960px] text-left text-sm">
+            <div className="nice-scroll max-h-[36rem] overflow-x-auto overflow-y-auto rounded-2xl border border-border">
+              <table className="w-full min-w-[880px] text-left text-sm">
                 <thead className="sticky top-0 bg-sand text-xs uppercase tracking-wider text-cocoa">
                   <tr>
                     <th className="px-4 py-3">Code</th>

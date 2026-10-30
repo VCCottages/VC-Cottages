@@ -76,7 +76,7 @@ export default function Lightbox() {
           <ChevronRight className="h-6 w-6" />
         </button>
       </div>
-      <p className="pb-5 text-center font-display text-lg italic text-cream/85">
+      <p className="px-6 pb-5 text-center font-display text-base italic text-cream/85 sm:text-lg">
         {photo.caption}
       </p>
     </div>

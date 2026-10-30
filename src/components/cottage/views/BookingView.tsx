@@ -192,7 +192,7 @@ export default function BookingView() {
             <button
               onClick={() => s.n < step && setStep(s.n as Step)}
               className={cn(
-                "flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium transition",
+                "flex shrink-0 items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium transition",
                 step === s.n
                   ? "bg-bark text-cream"
                   : step > s.n
@@ -297,7 +297,7 @@ export default function BookingView() {
               </div>
 
               <div className="mt-6 rounded-xl bg-sand/60 p-4">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <p className="text-sm font-semibold text-bark">Guests</p>
                     <p className="text-xs text-muted-foreground">
@@ -306,7 +306,7 @@ export default function BookingView() {
                         : `${PRICING.villaIncludedGuests} included · up to ${PRICING.villaMaxGuests} guests · extra guests ${formatINR(PRICING.extraGuestFee)}/night`}
                     </p>
                   </div>
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center justify-end gap-3 sm:justify-start">
                     <button
                       onClick={() => setDraft({ guests: Math.max(1, draft.guests - 1) })}
                       disabled={draft.guests <= 1}

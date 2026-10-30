@@ -64,7 +64,7 @@ export default function Footer() {
                 </a>
               </li>
               <li>
-                <a href={`mailto:${COTTAGE.email}`} className="hover:text-gold-soft">
+                <a href={`mailto:${COTTAGE.email}`} className="break-all hover:text-gold-soft">
                   {COTTAGE.email}
                 </a>
               </li>

@@ -134,7 +134,7 @@ export default function AboutView() {
                 <Mail className="h-5 w-5 text-gold-soft" />
                 <span>
                   <span className="block font-semibold">Email</span>
-                  <span className="text-cream/70">{COTTAGE.email}</span>
+                  <span className="block break-all text-cream/70">{COTTAGE.email}</span>
                 </span>
               </a>
             </li>
