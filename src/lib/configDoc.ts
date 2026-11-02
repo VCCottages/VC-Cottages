@@ -467,6 +467,15 @@ export const CONFIG_SECTIONS: ConfigSection[] = [
         type: "textarea",
       },
       {
+        key: "photos.panorama",
+        label: "360° virtual tour",
+        current:
+          "Panoraven 360° tour on The Cottage page, right under the photos — poster shows the rooftop view deck; the tour loads when guests tap “Step inside in 360°”.",
+        note: "Send a new Panoraven link any time to swap the tour.",
+        tag: "QUICK",
+        type: "text",
+      },
+      {
         key: "photos.captions",
         label: "Photo captions",
         current: "Every photo has a caption in the gallery viewer.",

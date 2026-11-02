@@ -91,6 +91,11 @@ export function roomTypeById(id?: string | null): RoomType {
 export const HERO_IMAGE = "/images/exterior.jpeg";
 export const HERO_IMAGE_HOVER = "/images/night-lite-facade.jpeg";
 
+// ── 360° virtual tour (Panoraven embed) ──
+// Shown on The Cottage page right under the photo mosaic; loads only when the guest taps it.
+export const PANORAMA_EMBED = "https://panoraven.com/en/embed/tByLjWWNj3";
+export const PANORAMA_POSTER = "/images/terrace-view-deck.jpeg";
+
 export type BookingMode = "room" | "villa";
 
 export type Photo = {

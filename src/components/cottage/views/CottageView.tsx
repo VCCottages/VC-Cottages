@@ -18,6 +18,7 @@ import {
 } from "@/lib/cottage";
 import { Stars, RatingBadge } from "../Stars";
 import AvailabilityCalendar from "../AvailabilityCalendar";
+import PanoramaCard from "../PanoramaCard";
 import {
   Mountain, Flame, Wifi, ChefHat, Car, UtensilsCrossed, BedDouble, ShowerHead,
   FlameKindling, Trees, Dog, WashingMachine, Music, Sparkles, ChevronDown, ShieldCheck,
@@ -126,6 +127,9 @@ export default function CottageView() {
           ))}
         </div>
       </section>
+
+      {/* ── 360° virtual tour ── */}
+      <PanoramaCard />
 
       <div className="mt-10 grid gap-12 lg:grid-cols-[1fr_380px]">
         {/* ── Main column ── */}
