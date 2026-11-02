@@ -1,29 +1,46 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { BedDouble, Home, ImageIcon } from "lucide-react";
 import { useStore } from "@/lib/store";
-import { PHOTOS } from "@/lib/cottage";
+import { PHOTOS, ROOM_PHOTOS, ROOM_PHOTO_GROUPS, ROOM_TYPES, formatINR } from "@/lib/cottage";
 import { cn } from "@/lib/utils";
 
-const CATEGORIES = ["All", "Exterior", "Living", "Bedrooms", "Bathrooms", "Dining", "Views & Outdoor"] as const;
+// ── Two albums: Rooms (floor-wise) & Villa (the whole house) ──
+const ALBUMS = ["Rooms", "Villa"] as const;
+type Album = (typeof ALBUMS)[number];
+
+const VILLA_CATS = ["All", "Exterior", "Living", "Bedrooms", "Bathrooms", "Dining", "Views & Outdoor"] as const;
+const ROOM_CATS = ["All Rooms", ...ROOM_PHOTO_GROUPS] as const;
 
 export default function GalleryView() {
   const { openLightbox, setLightboxPhotos } = useStore();
-  const [cat, setCat] = useState<(typeof CATEGORIES)[number]>("All");
+  const [album, setAlbum] = useState<Album>("Villa");
+  const [cat, setCat] = useState<string>("All");
 
-  const list = useMemo(
-    () => (cat === "All" ? PHOTOS : PHOTOS.filter((p) => p.category === cat)),
-    [cat]
-  );
+  const list = useMemo<{ url: string; caption: string }[]>(() => {
+    if (album === "Rooms") {
+      return cat === "All Rooms" ? ROOM_PHOTOS : ROOM_PHOTOS.filter((p) => p.group === cat);
+    }
+    return cat === "All" ? PHOTOS : PHOTOS.filter((p) => p.category === cat);
+  }, [album, cat]);
 
   useEffect(() => {
     setLightboxPhotos(list.map((p) => ({ url: p.url, caption: p.caption })));
   }, [list, setLightboxPhotos]);
 
+  const switchAlbum = (a: Album) => {
+    setAlbum(a);
+    setCat(a === "Villa" ? "All" : "All Rooms");
+  };
+
   // only show chips that actually have photos
-  const activeCats = CATEGORIES.filter(
-    (c) => c === "All" || PHOTOS.some((p) => p.category === c)
-  );
+  const subCats: string[] =
+    album === "Villa"
+      ? VILLA_CATS.filter((c) => c === "All" || PHOTOS.some((p) => p.category === c))
+      : ROOM_CATS.filter((c) => c === "All Rooms" || ROOM_PHOTOS.some((p) => p.group === c));
+
+  const totalCount = album === "Villa" ? PHOTOS.length : ROOM_PHOTOS.length;
 
   return (
     <div className="anim-fade-up mx-auto max-w-6xl px-4 py-12 sm:px-6">
@@ -32,51 +49,110 @@ export default function GalleryView() {
         Every corner of the Retreat
       </h1>
       <p className="mt-3 max-w-2xl text-sm leading-relaxed text-cocoa sm:text-base">
-        Real rooms, real light — straight from the property. Tap any photo to open the
-        full-screen viewer — use arrow keys or swipe to move through the album.
+        Browse room by room — ground floor, first floor and the master suite — or see the
+        whole villa. Tap any photo to open the full-screen viewer — use arrow keys or swipe
+        to move through the album.
       </p>
 
-      <div className="nice-scroll mt-7 flex gap-2 overflow-x-auto pb-2">
-        {activeCats.map((c) => (
-          <button
-            key={c}
-            onClick={() => setCat(c)}
-            className={cn(
-              "shrink-0 rounded-full px-4 py-2 text-sm font-medium transition",
-              cat === c
-                ? "bg-bark text-cream"
-                : "border border-border bg-card text-cocoa hover:bg-sand"
-            )}
-          >
-            {c}
-            <span className="ml-1.5 text-xs opacity-60">
-              {c === "All" ? PHOTOS.length : PHOTOS.filter((p) => p.category === c).length}
-            </span>
-          </button>
-        ))}
+      {/* Album switch — Rooms | Villa */}
+      <div className="mt-7 inline-flex rounded-full border border-border bg-card p-1 shadow-sm">
+        {ALBUMS.map((a) => {
+          const Icon = a === "Rooms" ? BedDouble : Home;
+          const active = album === a;
+          return (
+            <button
+              key={a}
+              onClick={() => switchAlbum(a)}
+              aria-pressed={active}
+              className={cn(
+                "flex min-h-[44px] items-center gap-2 rounded-full px-5 py-2 text-sm font-semibold transition sm:px-6",
+                active ? "bg-bark text-cream shadow-sm" : "text-cocoa hover:bg-sand"
+              )}
+            >
+              <Icon className="h-4 w-4" />
+              {a === "Rooms" ? "Rooms" : "Villa"}
+              <span className={cn("text-xs", active ? "opacity-70" : "opacity-50")}>
+                {a === "Rooms" ? ROOM_PHOTOS.length : PHOTOS.length}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
-      <div className="mt-8 columns-2 gap-4 sm:columns-3 [&>*]:mb-4">
-        {list.map((p, i) => (
-          <button
-            key={p.url}
-            onClick={() => openLightbox(i)}
-            className="group relative block w-full overflow-hidden rounded-xl shadow-sm"
-            aria-label={`Open photo: ${p.caption}`}
-          >
-            { }
-            <img
-              src={p.url}
-              alt={p.caption}
-              className="w-full object-cover transition duration-500 group-hover:scale-105"
-              loading="lazy"
-            />
-            <span className="absolute inset-x-0 bottom-0 translate-y-2 bg-gradient-to-t from-bark/80 to-transparent px-3 pb-2.5 pt-8 text-left text-xs font-medium text-cream opacity-0 transition group-hover:translate-y-0 group-hover:opacity-100">
-              {p.caption}
-            </span>
-          </button>
-        ))}
+      {/* Sub-category chips — same style for both albums */}
+      <div className="nice-scroll mt-4 flex gap-2 overflow-x-auto pb-2">
+        {subCats.map((c) => {
+          const count =
+            c === "All" || c === "All Rooms"
+              ? totalCount
+              : album === "Villa"
+                ? PHOTOS.filter((p) => p.category === c).length
+                : ROOM_PHOTOS.filter((p) => p.group === c).length;
+          return (
+            <button
+              key={c}
+              onClick={() => setCat(c)}
+              className={cn(
+                "shrink-0 rounded-full px-4 py-2 text-sm font-medium transition",
+                cat === c
+                  ? "bg-bark text-cream"
+                  : "border border-border bg-card text-cocoa hover:bg-sand"
+              )}
+            >
+              {c}
+              <span className="ml-1.5 text-xs opacity-60">{count}</span>
+            </button>
+          );
+        })}
       </div>
+
+      {/* Room rate cards hint — rooms album only */}
+      {album === "Rooms" && (
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          {ROOM_TYPES.map((t) => (
+            <span
+              key={t.id}
+              className="rounded-full bg-sand px-3 py-1 text-xs font-medium text-cocoa"
+            >
+              {t.label} · {formatINR(t.rate)}/night
+            </span>
+          ))}
+          <span className="text-xs text-cocoa/70">
+            Complimentary breakfast included with every room.
+          </span>
+        </div>
+      )}
+
+      {list.length === 0 ? (
+        <div className="mt-10 flex flex-col items-center rounded-2xl border border-dashed border-border bg-card px-6 py-14 text-center">
+          <ImageIcon className="h-8 w-8 text-cocoa/40" />
+          <p className="mt-3 text-sm font-medium text-cocoa">Photos coming soon</p>
+          <p className="mt-1 text-xs text-cocoa/70">
+            Room-wise photos for this category are on their way — check back shortly.
+          </p>
+        </div>
+      ) : (
+        <div className="mt-8 columns-2 gap-4 sm:columns-3 [&>*]:mb-4">
+          {list.map((p, i) => (
+            <button
+              key={p.url}
+              onClick={() => openLightbox(i)}
+              className="group relative block w-full overflow-hidden rounded-xl shadow-sm"
+              aria-label={`Open photo: ${p.caption}`}
+            >
+              <img
+                src={p.url}
+                alt={p.caption}
+                className="w-full object-cover transition duration-500 group-hover:scale-105"
+                loading="lazy"
+              />
+              <span className="absolute inset-x-0 bottom-0 translate-y-2 bg-gradient-to-t from-bark/80 to-transparent px-3 pb-2.5 pt-8 text-left text-xs font-medium text-cream opacity-0 transition group-hover:translate-y-0 group-hover:opacity-100">
+                {p.caption}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

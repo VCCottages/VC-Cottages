@@ -214,6 +214,89 @@ export const PHOTOS: Photo[] = [
   },
 ];
 
+// ── Room-wise gallery — the "Rooms" album groups photos floor by floor ──
+// Mirrors the booking rate cards: ground floor ₹3,000 · first floor ₹4,000 · master suite ₹4,500.
+// When new room-wise photos arrive, append them here with the right group.
+export type RoomPhotoGroup = "Ground Floor Rooms" | "First Floor Rooms" | "Master Suite";
+
+export type RoomPhoto = {
+  url: string;
+  caption: string;
+  group: RoomPhotoGroup;
+};
+
+export const ROOM_PHOTO_GROUPS: RoomPhotoGroup[] = [
+  "Ground Floor Rooms",
+  "First Floor Rooms",
+  "Master Suite",
+];
+
+export const ROOM_PHOTOS: RoomPhoto[] = [
+  // Ground-floor bedrooms — ₹3,000/night rate card (2 bedrooms)
+  {
+    url: "/images/gf-bedroom-1.jpeg",
+    caption: "Ground Floor Bedroom 1 · double bed & TV wall",
+    group: "Ground Floor Rooms",
+  },
+  {
+    url: "/images/gf-bedroom-1-2.jpeg",
+    caption: "Ground Floor Bedroom 1 · bright & homey",
+    group: "Ground Floor Rooms",
+  },
+  {
+    url: "/images/gf-bedroom-2.jpeg",
+    caption: "Ground Floor Bedroom 2 · double bed & wardrobe nook",
+    group: "Ground Floor Rooms",
+  },
+  {
+    url: "/images/gf-bedroom-2-bathroom.jpeg",
+    caption: "Ground Floor Bedroom 2 · attached bathroom & toilet",
+    group: "Ground Floor Rooms",
+  },
+  // First-floor bedrooms with balcony — ₹4,000/night rate card (2 bedrooms)
+  {
+    url: "/images/bedroom-1.jpeg",
+    caption: "First Floor Bedroom 1 · mountain-view double at dusk",
+    group: "First Floor Rooms",
+  },
+  {
+    url: "/images/bedroom-1-balcony.jpeg",
+    caption: "First Floor Bedroom 1 · private balcony chairs, last light on the hills",
+    group: "First Floor Rooms",
+  },
+  {
+    url: "/images/bedroom-2.jpeg",
+    caption: "First Floor Bedroom 2 · bright, cosy & warm-lit",
+    group: "First Floor Rooms",
+  },
+  // Master suite (suit room) with balcony — ₹4,500/night rate card (1 bedroom)
+  {
+    url: "/images/bedroom-3.jpeg",
+    caption: "Master Suite · marble wardrobes & warm lamps",
+    group: "Master Suite",
+  },
+  {
+    url: "/images/bedroom-3-alt.jpeg",
+    caption: "Master Suite · second angle with overhead cabinets",
+    group: "Master Suite",
+  },
+  {
+    url: "/images/bedroom-3-sitting.jpeg",
+    caption: "Master Suite · in-room sitting corner for slow evenings",
+    group: "Master Suite",
+  },
+  {
+    url: "/images/bedroom-3-balcony.jpeg",
+    caption: "Master Suite · balcony over the tea slopes at night",
+    group: "Master Suite",
+  },
+  {
+    url: "/images/bathroom-1.jpeg",
+    caption: "Master Suite · attached bathroom, 24×7 hot water",
+    group: "Master Suite",
+  },
+];
+
 export type Review = {
   name: string;
   city: string;

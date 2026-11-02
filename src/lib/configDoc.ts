@@ -459,6 +459,14 @@ export const CONFIG_SECTIONS: ConfigSection[] = [
         type: "text",
       },
       {
+        key: "photos.albums",
+        label: "Gallery albums",
+        current:
+          "Two albums — ROOMS (Ground Floor Rooms · First Floor Rooms · Master Suite) and VILLA (Exterior · Living · Bedrooms · Bathrooms · Views & Outdoor). Send room-wise photos any time and they slot into the right floor.",
+        tag: "QUICK",
+        type: "textarea",
+      },
+      {
         key: "photos.captions",
         label: "Photo captions",
         current: "Every photo has a caption in the gallery viewer.",
