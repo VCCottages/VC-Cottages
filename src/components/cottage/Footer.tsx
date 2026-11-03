@@ -11,7 +11,12 @@ export default function Footer() {
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
         <div className="grid gap-10 md:grid-cols-4">
           <div className="md:col-span-2">
-            <h3 className="font-display text-2xl font-semibold">
+            <img
+              src="/images/vg-logo.svg"
+              alt="VG Cottage crest"
+              className="h-16 w-auto"
+            />
+            <h3 className="mt-3 font-display text-2xl font-semibold">
               Ooty Royal Mist <span className="text-gold-soft">Retreat</span>
             </h3>
             <p className="mt-3 max-w-sm text-sm leading-relaxed text-cream/70">
@@ -83,10 +88,13 @@ export default function Footer() {
         </div>
 
         <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-cream/15 pt-6 text-xs text-cream/55 sm:flex-row sm:items-center">
-          <p>© 2026 Ooty Royal Mist Retreat · Bengal 7 Acre, Coonoor, The Nilgiris · All rights reserved</p>
+          <p>
+            © 2026 Ooty Royal Mist Retreat · Bengal 7 Acre, Coonoor, The Nilgiris · All rights
+            reserved · GSTIN {COTTAGE.gstin}
+          </p>
           <p className="flex items-center gap-4">
             <span className="inline-flex items-center gap-1.5">
-              <ShieldCheck className="h-3.5 w-3.5" /> Secure demo checkout
+              <ShieldCheck className="h-3.5 w-3.5" /> UPI payments · verified by Reception
             </span>
             <span className="inline-flex items-center gap-1.5">
               <Heart className="h-3.5 w-3.5" /> Stay · Relax · Rejuvenate

@@ -35,7 +35,26 @@ export const COTTAGE = {
   address: "Bengal 7 Acra, Near Begal Tea Factory, Coonoor, The Nilgiris, Tamil Nadu",
   mapEmbed:
     "https://www.openstreetmap.org/export/embed.html?bbox=76.7415%2C11.3223%2C76.7815%2C11.3623&layer=mapnik&marker=11.342329%2C76.761467",
+  gstin: "33AIBPC7538GlZL",
 } as const;
+
+// ── UPI payments — guest pays the cottage UPI ID, Reception verifies manually ──
+export const UPI = {
+  id: "vccottage@kbl",
+  payeeName: "Ooty Royal Mist Retreat",
+} as const;
+
+/** UPI deep link — opens GPay / PhonePe / Paytm / any UPI app with amount pre-filled. */
+export function upiLink(amountInr: number, note: string): string {
+  const params = new URLSearchParams({
+    pa: UPI.id,
+    pn: UPI.payeeName,
+    am: amountInr.toFixed(2),
+    cu: "INR",
+    tn: note.slice(0, 48),
+  });
+  return `upi://pay?${params.toString()}`;
+}
 
 export const PRICING = {
   roomNightFrom: 3000, // cheapest bedroom rate card (ground floor) — see ROOM_TYPES

@@ -1,8 +1,8 @@
 "use client";
 
 import { useStore, type ViewName } from "@/lib/store";
-import { Menu, Moon, Sun, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Crown, Menu, Moon, Sun, Trees, X } from "lucide-react";
+import { useState } from "react";
 import { useTheme } from "next-themes";
 import { cn } from "@/lib/utils";
 
@@ -30,6 +30,32 @@ function ThemeToggle() {
   );
 }
 
+function BrandToggle() {
+  function toggle() {
+    const el = document.documentElement;
+    const next = el.dataset.brand === "classic" ? "royal" : "classic";
+    el.dataset.brand = next;
+    try {
+      localStorage.setItem("orm-brand", next);
+    } catch {}
+  }
+
+  return (
+    <button
+      onClick={toggle}
+      aria-label="Toggle Royal Gold / Classic theme"
+      title="Royal Gold ⇄ Classic green"
+      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border text-cocoa transition hover:bg-sand hover:text-bark"
+    >
+      {/* CSS-swapped icons — hydration-safe, tracks data-brand on <html>:
+          crown shows when the classic look is on (= tap to go Royal Gold),
+          trees show when the Royal Gold look is on (= tap to go classic) */}
+      <Crown className="hidden h-5 w-5 text-gold-deep [html[data-brand='classic']_&]:block" />
+      <Trees className="h-5 w-5 text-ember [html[data-brand='classic']_&]:hidden" />
+    </button>
+  );
+}
+
 export default function Header() {
   const { view, setView } = useStore();
   const [open, setOpen] = useState(false);
@@ -42,27 +68,16 @@ export default function Header() {
           className="flex items-center gap-2.5 text-left"
           aria-label="Go to home"
         >
-          <svg width="36" height="36" viewBox="0 0 40 40" fill="none" aria-hidden>
-            <rect x="1.5" y="1.5" width="37" height="37" rx="11" fill="#142A1D" />
-            <rect x="1.5" y="1.5" width="37" height="37" rx="11" stroke="#C39A3F" strokeWidth="1.4" />
-            <path d="M12.5 15.8 14.9 10.9l2.8 2.9L20 9.6l2.3 4.2 2.8-2.9 2.4 4.9z" fill="#C39A3F" />
-            <text
-              x="20"
-              y="28.5"
-              textAnchor="middle"
-              fontSize="13"
-              fontWeight="700"
-              fill="#C39A3F"
-              fontFamily="Georgia, serif"
-              letterSpacing="1"
-            >
-              R
-            </text>
-          </svg>
+          {/* VG Cottage logo — metallic gold crest from the brand mark */}
+          <img
+            src="/images/vg-logo.svg"
+            alt="VG Cottage crest"
+            className="h-9 w-auto shrink-0 sm:h-12"
+          />
           <span className="font-display text-base font-semibold leading-tight text-bark sm:text-lg">
             Ooty Royal <span className="text-gold-deep">Mist</span> Retreat
             <span className="block text-[10px] font-sans font-medium uppercase tracking-[0.18em] text-cocoa/80">
-              Coonoor · The Nilgiris
+              Coonoor<span className="hidden sm:inline"> · The Nilgiris</span>
             </span>
           </span>
         </button>
@@ -83,6 +98,7 @@ export default function Header() {
               {n.label}
             </button>
           ))}
+          <BrandToggle />
           <ThemeToggle />
           <button
             onClick={() => setView("booking")}
@@ -94,6 +110,7 @@ export default function Header() {
 
         {/* Mobile hamburger */}
         <div className="flex items-center gap-1.5 md:hidden">
+          <BrandToggle />
           <ThemeToggle />
           <button
             className="rounded-full p-2 text-bark"

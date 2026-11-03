@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Lock, Loader2, LogOut, CalendarOff, CalendarCheck2, Inbox, BookOpen,
-  IndianRupee, Users, X, RotateCcw, Ban, ListChecks, Wrench, CheckCheck,
+  IndianRupee, Users, X, RotateCcw, Ban, ListChecks, Wrench, CheckCheck, BadgeCheck, Hourglass,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -17,6 +17,7 @@ type Booking = {
   guestName: string; guestEmail: string;
   guestPhone: string; checkIn: string; checkOut: string; nights: number;
   guests: number; totalAmount: number; paymentPlan: string; amountPaid: number; amountDue: number;
+  upiRef: string | null; paymentStatus: string;
   status: string; specialRequests: string | null;
   createdAt: string;
 };
@@ -157,6 +158,18 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
     }
   }
 
+  async function verifyPayment(id: string) {
+    const res = await fetch(`/api/bookings/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ paymentStatus: "VERIFIED" }),
+    });
+    if (res.ok) {
+      toast({ title: "Payment verified", description: "The UPI payment is marked as received." });
+      load();
+    }
+  }
+
   async function addBlock(e: React.FormEvent) {
     e.preventDefault();
     if (!blockDate) return;
@@ -219,6 +232,9 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
     .reduce((s, b) => s + b.nights, 0);
   const newInquiries = inquiries.filter((i) => i.status === "NEW").length;
   const newConfigReqs = configReqs.filter((c) => c.status === "NEW").length;
+  const pendingPayments = bookings.filter(
+    (b) => b.status === "CONFIRMED" && b.paymentStatus !== "VERIFIED"
+  ).length;
 
   return (
     <div className="anim-fade-up mx-auto max-w-6xl px-4 py-10 sm:px-6">
@@ -257,6 +273,14 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
         <TabsList className="h-auto w-full flex-wrap justify-start gap-x-1 gap-y-1 bg-sand p-1 sm:h-9 sm:w-fit sm:flex-nowrap sm:justify-center sm:gap-0 sm:p-[3px]">
           <TabsTrigger value="bookings" className="gap-1.5">
             <BookOpen className="h-4 w-4" /> Bookings
+            {pendingPayments > 0 && (
+              <span
+                className="ml-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-gold px-1 text-[11px] font-bold text-bark"
+                title="UPI payments waiting for verification"
+              >
+                {pendingPayments}
+              </span>
+            )}
           </TabsTrigger>
           <TabsTrigger value="calendar" className="gap-1.5">
             <CalendarOff className="h-4 w-4" /> Block dates
@@ -332,7 +356,33 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
                           : "Paid in full"}
                       </span>
                     </p>
-                    <div className="mt-3 flex items-center justify-between border-t border-border pt-3">
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                      {b.upiRef && (
+                        <span
+                          className="rounded-md bg-sand/70 px-2 py-1 font-mono text-[11px] text-cocoa"
+                          title="UPI reference (UTR)"
+                        >
+                          UTR {b.upiRef}
+                        </span>
+                      )}
+                      <span
+                        className={cn(
+                          "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold",
+                          b.paymentStatus === "VERIFIED" ? "bg-pine-soft text-pine" : "bg-gold-soft text-gold-deep"
+                        )}
+                      >
+                        {b.paymentStatus === "VERIFIED" ? (
+                          <>
+                            <BadgeCheck className="h-3 w-3" /> Payment verified
+                          </>
+                        ) : (
+                          <>
+                            <Hourglass className="h-3 w-3" /> Payment pending check
+                          </>
+                        )}
+                      </span>
+                    </div>
+                    <div className="mt-3 flex items-center justify-between gap-2 border-t border-border pt-3">
                       <span
                         className={cn(
                           "rounded-full px-2.5 py-1 text-xs font-semibold",
@@ -341,21 +391,31 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
                       >
                         {b.status}
                       </span>
-                      {b.status === "CONFIRMED" ? (
-                        <button
-                          onClick={() => cancelBooking(b.id)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-destructive/40 px-2.5 py-1.5 text-xs font-medium text-destructive transition hover:bg-destructive/10"
-                        >
-                          <X className="h-3 w-3" /> Cancel
-                        </button>
-                      ) : (
-                        <button
-                          onClick={() => reinstateBooking(b.id)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-pine/40 px-2.5 py-1.5 text-xs font-medium text-pine transition hover:bg-pine-soft"
-                        >
-                          <RotateCcw className="h-3 w-3" /> Reinstate
-                        </button>
-                      )}
+                      <span className="flex items-center gap-1.5">
+                        {b.status === "CONFIRMED" && b.paymentStatus !== "VERIFIED" && (
+                          <button
+                            onClick={() => verifyPayment(b.id)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-pine/40 px-2.5 py-1.5 text-xs font-medium text-pine transition hover:bg-pine-soft"
+                          >
+                            <BadgeCheck className="h-3 w-3" /> Mark verified
+                          </button>
+                        )}
+                        {b.status === "CONFIRMED" ? (
+                          <button
+                            onClick={() => cancelBooking(b.id)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-destructive/40 px-2.5 py-1.5 text-xs font-medium text-destructive transition hover:bg-destructive/10"
+                          >
+                            <X className="h-3 w-3" /> Cancel
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => reinstateBooking(b.id)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-pine/40 px-2.5 py-1.5 text-xs font-medium text-pine transition hover:bg-pine-soft"
+                          >
+                            <RotateCcw className="h-3 w-3" /> Reinstate
+                          </button>
+                        )}
+                      </span>
                     </div>
                   </div>
                 ))}
@@ -417,6 +477,27 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
                             ? `Paid ${formatINR(b.amountPaid)} · due ${formatINR(b.amountDue)}`
                             : "Paid in full"}
                         </p>
+                        {b.upiRef && (
+                          <p className="mt-0.5 font-mono text-[11px] text-cocoa" title="UPI reference (UTR)">
+                            UTR {b.upiRef}
+                          </p>
+                        )}
+                        <span
+                          className={cn(
+                            "mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold",
+                            b.paymentStatus === "VERIFIED" ? "bg-pine-soft text-pine" : "bg-gold-soft text-gold-deep"
+                          )}
+                        >
+                          {b.paymentStatus === "VERIFIED" ? (
+                            <>
+                              <BadgeCheck className="h-3 w-3" /> Payment verified
+                            </>
+                          ) : (
+                            <>
+                              <Hourglass className="h-3 w-3" /> Pending check
+                            </>
+                          )}
+                        </span>
                       </td>
                       <td className="px-4 py-3">
                         <span
@@ -429,21 +510,31 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
                         </span>
                       </td>
                       <td className="px-4 py-3 text-right">
-                        {b.status === "CONFIRMED" ? (
-                          <button
-                            onClick={() => cancelBooking(b.id)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-destructive/40 px-2.5 py-1.5 text-xs font-medium text-destructive transition hover:bg-destructive/10"
-                          >
-                            <X className="h-3 w-3" /> Cancel
-                          </button>
-                        ) : (
-                          <button
-                            onClick={() => reinstateBooking(b.id)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-pine/40 px-2.5 py-1.5 text-xs font-medium text-pine transition hover:bg-pine-soft"
-                          >
-                            <RotateCcw className="h-3 w-3" /> Reinstate
-                          </button>
-                        )}
+                        <div className="flex items-center justify-end gap-1.5">
+                          {b.status === "CONFIRMED" && b.paymentStatus !== "VERIFIED" && (
+                            <button
+                              onClick={() => verifyPayment(b.id)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-pine/40 px-2.5 py-1.5 text-xs font-medium text-pine transition hover:bg-pine-soft"
+                            >
+                              <BadgeCheck className="h-3 w-3" /> Mark verified
+                            </button>
+                          )}
+                          {b.status === "CONFIRMED" ? (
+                            <button
+                              onClick={() => cancelBooking(b.id)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-destructive/40 px-2.5 py-1.5 text-xs font-medium text-destructive transition hover:bg-destructive/10"
+                            >
+                              <X className="h-3 w-3" /> Cancel
+                            </button>
+                          ) : (
+                            <button
+                              onClick={() => reinstateBooking(b.id)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-pine/40 px-2.5 py-1.5 text-xs font-medium text-pine transition hover:bg-pine-soft"
+                            >
+                              <RotateCcw className="h-3 w-3" /> Reinstate
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))}

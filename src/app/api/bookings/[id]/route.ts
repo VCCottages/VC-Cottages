@@ -3,14 +3,29 @@ import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
-// PATCH /api/bookings/[id] → change status (cancel / reinstate)
+// PATCH /api/bookings/[id] → change status (cancel / reinstate) or verify the UPI payment
 export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const { id } = await params;
-    const { status } = await req.json();
+    const body = await req.json();
+
+    if (body.paymentStatus !== undefined) {
+      if (!["PENDING", "VERIFIED"].includes(body.paymentStatus)) {
+        return NextResponse.json({ error: "Invalid payment status." }, { status: 400 });
+      }
+      const booking = await db.booking.update({
+        where: { id },
+        data: { paymentStatus: body.paymentStatus },
+      });
+      return NextResponse.json({
+        booking: { id: booking.id, status: booking.status, paymentStatus: booking.paymentStatus },
+      });
+    }
+
+    const { status } = body;
     if (!["CONFIRMED", "CANCELLED"].includes(status)) {
       return NextResponse.json({ error: "Invalid status." }, { status: 400 });
     }

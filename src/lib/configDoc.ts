@@ -298,9 +298,16 @@ export const CONFIG_SECTIONS: ConfigSection[] = [
         key: "payments.mode",
         label: "Payment mode",
         current:
-          "DEMO / TEST MODE — the payment screen is real-looking but no money moves. Test card 4242 4242 4242 4242, any future date, any CVV.",
-        note: "To accept real money we connect Razorpay or Stripe (needs bank account + gateway sign-up).",
+          "UPI with manual verification — the guest pays vccottage@kbl by scanning the on-screen QR or tapping “Tap to pay” (opens GPay / PhonePe / Paytm), then types the UPI reference number (UTR). Reception checks each payment against the bank statement and marks it verified in the Host Dashboard.",
+        note: "No gateway fees. If you later want automatic verification, we connect Razorpay or Stripe (needs bank account + gateway sign-up).",
         tag: "FEATURE",
+        type: "text",
+      },
+      {
+        key: "payments.upi",
+        label: "Cottage UPI ID",
+        current: "vccottage@kbl — shown on the payment step with QR code, copy button and Tap-to-pay link.",
+        tag: "QUICK",
         type: "text",
       },
       {
@@ -319,9 +326,16 @@ export const CONFIG_SECTIONS: ConfigSection[] = [
         key: "payments.after",
         label: "What happens after payment",
         current:
-          "Booking saved instantly, confirmation code starting “ORM-” shown on screen, guest invited to message Reception on WhatsApp.",
+          "Booking saved instantly with the guest's UTR reference, confirmation code starting “ORM-” shown on screen with a “Verification pending” pill. Reception matches the UTR against the bank statement, marks the payment verified in the Host Dashboard and messages the guest on WhatsApp.",
         tag: "QUICK",
         type: "textarea",
+      },
+      {
+        key: "payments.gst",
+        label: "GST number",
+        current: "GSTIN 33AIBPC7538GlZL — shown in the footer, on the payment step and on the booking confirmation.",
+        tag: "QUICK",
+        type: "text",
       },
     ],
   },
@@ -468,10 +482,23 @@ export const CONFIG_SECTIONS: ConfigSection[] = [
     title: "Appearance",
     items: [
       {
-        key: "appearance.theme",
-        label: "Colour theme",
+        key: "appearance.brand",
+        label: "Brand look",
         current:
-          "Light by default — a moon/sun toggle in the header switches dark mode; the visitor's choice is remembered on their device.",
+          "Two looks, guest's choice remembered: “Royal Gold” (default — champagne, metallic gold & bronze, matches the VG Cottage logo) and “Classic” (the original deep-green hill look). A crown/trees toggle in the header switches between them.",
+        tag: "QUICK",
+        type: "choice",
+        options: [
+          "Royal Gold default with toggle",
+          "Classic green default with toggle",
+          "Royal Gold only — remove the toggle",
+        ],
+      },
+      {
+        key: "appearance.theme",
+        label: "Light / dark mode",
+        current:
+          "Light by default — a moon/sun toggle in the header switches dark mode; the visitor's choice is remembered on their device. Works together with the brand toggle (4 combinations).",
         tag: "QUICK",
         type: "choice",
         options: ["Keep light default with toggle", "Open dark by default", "Remove the toggle (always light)"],

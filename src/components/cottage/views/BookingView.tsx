@@ -5,6 +5,7 @@ import { useStore } from "@/lib/store";
 import {
   COTTAGE, PRICING, quoteStay, formatINR, formatDateShort, whatsappLink,
   minNightsFor, maxGuestsFor, ROOM_TYPES, roomTypeById, type BookingMode, TAXI_SERVICES,
+  UPI, upiLink,
 } from "@/lib/cottage";
 import AvailabilityCalendar from "../AvailabilityCalendar";
 import { Stars } from "../Stars";
@@ -14,9 +15,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import {
-  ArrowLeft, ArrowRight, CalendarDays, Users, CreditCard, CheckCircle2,
-  PartyPopper, Lock, MessageCircle, ShieldCheck, Loader2, BedDouble, Home, Coffee,
+  ArrowLeft, ArrowRight, CalendarDays, Users, Smartphone, CheckCircle2,
+  PartyPopper, MessageCircle, ShieldCheck, Loader2, BedDouble, Home, Coffee,
+  QrCode, Copy, BadgeCheck, Hourglass,
 } from "lucide-react";
+import QRCode from "qrcode";
 import { cn } from "@/lib/utils";
 
 type Step = 1 | 2 | 3 | 4;
@@ -33,6 +36,8 @@ type Confirmation = {
   paymentPlan: string;
   amountPaid: number;
   amountDue: number;
+  upiRef?: string | null;
+  paymentStatus?: string;
   guestName: string;
   specialRequests?: string | null;
 };
@@ -74,7 +79,9 @@ export default function BookingView() {
   const [villaUnavail, setVillaUnavail] = useState<Set<string>>(new Set());
   const [loadingAvail, setLoadingAvail] = useState(true);
   const [guest, setGuest] = useState({ name: "", email: "", phone: "", requests: "" });
-  const [card, setCard] = useState({ number: "", name: "", expiry: "", cvv: "" });
+  const [upiRef, setUpiRef] = useState("");
+  const [qrDataUrl, setQrDataUrl] = useState("");
+  const [copiedUpi, setCopiedUpi] = useState(false);
   const [payPlan, setPayPlan] = useState<"FULL" | "ADVANCE">("FULL");
   const [placing, setPlacing] = useState(false);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
@@ -122,6 +129,35 @@ export default function BookingView() {
   );
 
   const canNext1 = !!quote;
+
+  // Amount the guest pays via UPI right now — full total or 25% advance
+  const payAmount = quote ? (payPlan === "ADVANCE" ? quote.advanceAmount : quote.totalAmount) : 0;
+  const utrValid = /^[a-zA-Z0-9-]{6,40}$/.test(upiRef.trim());
+
+  // QR code — encodes the UPI deep link with the amount pre-filled
+  useEffect(() => {
+    if (!quote) {
+      setQrDataUrl("");
+      return;
+    }
+    QRCode.toDataURL(
+      upiLink(payAmount, payPlan === "ADVANCE" ? "Stay booking advance" : "Stay booking payment"),
+      { margin: 1, width: 480, color: { dark: "#3a2000", light: "#ffffff" } }
+    )
+      .then(setQrDataUrl)
+      .catch(() => setQrDataUrl(""));
+  }, [quote, payPlan, payAmount]);
+
+  function copyUpiId() {
+    navigator.clipboard
+      ?.writeText(UPI.id)
+      .then(() => {
+        setCopiedUpi(true);
+        setTimeout(() => setCopiedUpi(false), 2000);
+      })
+      .catch(() => {});
+  }
+
   const canNext2 =
     guest.name.trim().length >= 2 &&
     /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(guest.email) &&
@@ -154,6 +190,7 @@ export default function BookingView() {
             .filter(Boolean)
             .join(" | "),
           paymentPlan: payPlan,
+          upiRef: upiRef.trim(),
           roomTypeId: mode === "room" ? draft.roomTypeId : undefined,
         }),
       });
@@ -183,7 +220,7 @@ export default function BookingView() {
   const STEPS = [
     { n: 1, label: "Stay & dates", icon: CalendarDays },
     { n: 2, label: "Your details", icon: Users },
-    { n: 3, label: "Payment", icon: CreditCard },
+    { n: 3, label: "Payment", icon: Smartphone },
     { n: 4, label: "Confirmed", icon: CheckCircle2 },
   ];
 
@@ -499,17 +536,18 @@ export default function BookingView() {
             </section>
           )}
 
-          {/* ── Step 3: payment ── */}
+          {/* ── Step 3: UPI payment with manual verification ── */}
           {step === 3 && (
             <section className="rounded-2xl border border-border bg-card p-5 sm:p-7">
               <div className="flex items-center justify-between">
                 <h2 className="font-display text-xl font-semibold text-bark">Payment</h2>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-pine-soft px-3 py-1 text-xs font-semibold text-pine">
-                  <Lock className="h-3 w-3" /> Test mode — no real charge
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-gold-soft px-3 py-1 text-xs font-semibold text-gold-deep">
+                  <BadgeCheck className="h-3 w-3" /> UPI · verified by Reception
                 </span>
               </div>
               <p className="mt-1 text-sm text-muted-foreground">
-                Demo checkout pre-filled with Stripe test card. Click pay to confirm instantly.
+                Pay <span className="font-mono font-semibold text-bark">{UPI.id}</span> from any
+                UPI app — scan the QR or tap to pay, then enter your transaction reference below.
               </p>
 
               {/* ── Payment plan: full or 25% advance ── */}
@@ -536,7 +574,7 @@ export default function BookingView() {
                     </span>
                     <span className="mt-1 block font-display text-lg font-semibold text-ember">
                       {quote ? formatINR(quote.totalAmount) : "—"}
-                      <span className="ml-1 font-sans text-xs font-normal text-muted-foreground">charged now</span>
+                      <span className="ml-1 font-sans text-xs font-normal text-muted-foreground">pay now via UPI</span>
                     </span>
                     <span className="mt-1 block text-xs text-muted-foreground">Nothing to settle at check-in</span>
                   </button>
@@ -563,7 +601,7 @@ export default function BookingView() {
                     </span>
                     <span className="mt-1 block font-display text-lg font-semibold text-ember">
                       {quote ? formatINR(quote.advanceAmount) : "—"}
-                      <span className="ml-1 font-sans text-xs font-normal text-muted-foreground">charged now</span>
+                      <span className="ml-1 font-sans text-xs font-normal text-muted-foreground">pay now via UPI</span>
                     </span>
                     <span className="mt-1 block text-xs text-muted-foreground">
                       Balance {quote ? formatINR(quote.dueAtStay) : "—"} payable at check-in
@@ -572,39 +610,84 @@ export default function BookingView() {
                 </div>
               </div>
 
+              {/* ── UPI pay panel: QR + tap to pay ── */}
+              <div className="mt-6 rounded-2xl border border-gold/40 bg-gradient-to-br from-gold-soft/40 via-transparent to-transparent p-5">
+                <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-start">
+                  <div className="flex flex-col items-center">
+                    {qrDataUrl ? (
+                      <img
+                        src={qrDataUrl}
+                        alt="UPI QR code — scan to pay"
+                        className="h-44 w-44 rounded-xl border-4 border-card bg-white shadow-sm"
+                      />
+                    ) : (
+                      <div className="flex h-44 w-44 items-center justify-center rounded-xl border border-border bg-sand">
+                        <QrCode className="h-8 w-8 text-muted-foreground" />
+                      </div>
+                    )}
+                    <p className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+                      <QrCode className="h-3 w-3" /> Scan with GPay · PhonePe · Paytm · BHIM
+                    </p>
+                  </div>
+                  <div className="flex-1 text-center sm:text-left">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Amount to pay</p>
+                    <p className="font-display text-3xl font-bold text-bark">
+                      {quote ? formatINR(payAmount) : "—"}
+                    </p>
+                    <div className="mt-2.5 inline-flex items-center gap-2 rounded-lg bg-card px-3 py-1.5 shadow-sm">
+                      <span className="font-mono text-sm font-semibold text-bark">{UPI.id}</span>
+                      <button
+                        type="button"
+                        onClick={copyUpiId}
+                        aria-label="Copy UPI ID"
+                        title="Copy UPI ID"
+                        className="text-muted-foreground transition hover:text-ember"
+                      >
+                        {copiedUpi ? <CheckCircle2 className="h-4 w-4 text-pine" /> : <Copy className="h-4 w-4" />}
+                      </button>
+                    </div>
+                    <div>
+                      <a
+                        href={quote ? upiLink(payAmount, payPlan === "ADVANCE" ? "Stay booking advance" : "Stay booking payment") : undefined}
+                        onClick={(e) => { if (!quote) e.preventDefault(); }}
+                        className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-ember px-6 py-3.5 text-base font-semibold text-primary-foreground shadow transition hover:bg-ember-dark active:scale-[0.99] sm:w-auto"
+                      >
+                        <Smartphone className="h-5 w-5" />
+                        Tap to pay {quote ? formatINR(payAmount) : ""}
+                      </a>
+                    </div>
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      Opens your UPI app with the amount ready — on your phone.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* ── UTR — manual verification by Reception ── */}
               <form
                 className="mt-5 space-y-4"
-                onSubmit={(e) => { e.preventDefault(); placeBooking(); }}
+                onSubmit={(e) => { e.preventDefault(); if (utrValid) placeBooking(); }}
               >
                 <div className="space-y-1.5">
-                  <Label htmlFor="cc-num">Card number</Label>
-                  <Input id="cc-num" inputMode="numeric" required value={card.number}
-                    onChange={(e) => setCard({ ...card, number: e.target.value })}
-                    placeholder="4242 4242 4242 4242" className="font-mono" />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="cc-name">Name on card</Label>
-                  <Input id="cc-name" required value={card.name}
-                    onChange={(e) => setCard({ ...card, name: e.target.value })}
-                    placeholder={guest.name || "Full name"} />
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="cc-exp">Expiry</Label>
-                    <Input id="cc-exp" required value={card.expiry}
-                      onChange={(e) => setCard({ ...card, expiry: e.target.value })}
-                      placeholder="12 / 28" className="font-mono" />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="cc-cvv">CVV</Label>
-                    <Input id="cc-cvv" required inputMode="numeric" maxLength={4} value={card.cvv}
-                      onChange={(e) => setCard({ ...card, cvv: e.target.value })}
-                      placeholder="•••" className="font-mono" />
-                  </div>
+                  <Label htmlFor="upi-ref">UPI transaction ID (UTR) *</Label>
+                  <Input
+                    id="upi-ref"
+                    required
+                    value={upiRef}
+                    onChange={(e) => setUpiRef(e.target.value)}
+                    placeholder="e.g. 408952734501"
+                    className="font-mono"
+                    autoComplete="off"
+                  />
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    After paying, open the payment in your UPI app and copy the reference / UTR
+                    number (usually 12 digits). Reception checks it against our bank statement —
+                    your booking is confirmed straight away.
+                  </p>
                 </div>
                 <button
                   type="submit"
-                  disabled={placing || !quote}
+                  disabled={placing || !quote || !utrValid}
                   className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-pine py-4 text-base font-semibold text-cream shadow transition hover:bg-pine/90 active:scale-[0.99] disabled:opacity-60"
                 >
                   {placing ? (
@@ -613,8 +696,8 @@ export default function BookingView() {
                     </>
                   ) : (
                     <>
-                      <Lock className="h-4 w-4" /> Pay{" "}
-                      {quote ? formatINR(payPlan === "ADVANCE" ? quote.advanceAmount : quote.totalAmount) : ""} & confirm
+                      <BadgeCheck className="h-5 w-5" /> I&apos;ve paid{" "}
+                      {quote ? formatINR(payAmount) : ""} — confirm my booking
                     </>
                   )}
                 </button>
@@ -623,6 +706,9 @@ export default function BookingView() {
                   {payPlan === "ADVANCE" && quote
                     ? `balance ${formatINR(quote.dueAtStay)} due at check-in`
                     : "nothing more to pay at check-in"}
+                </p>
+                <p className="text-center text-[11px] text-muted-foreground">
+                  GSTIN {COTTAGE.gstin} · payment verified manually by Reception
                 </p>
               </form>
             </section>
@@ -637,8 +723,8 @@ export default function BookingView() {
                   You&apos;re going to the mountains!
                 </h2>
                 <p className="mt-2 text-sm text-cream/85">
-                  Booking confirmed instantly — Murugan has the kettle on and the first fire
-                  going.
+                  Your dates are blocked — Murugan has the kettle on while Reception verifies
+                  your UPI payment.
                 </p>
                 <p className="mt-5 inline-block rounded-xl bg-cream/15 px-6 py-3 font-mono text-lg font-bold tracking-wider backdrop-blur">
                   {confirmation.confirmationCode}
@@ -663,6 +749,43 @@ export default function BookingView() {
                       <strong className="text-bark">Paid now:</strong> {formatINR(confirmation.amountPaid)}{" "}
                       <span className="text-xs text-muted-foreground">({confirmation.paymentPlan === "ADVANCE" ? "25% advance" : "full payment"})</span>
                     </li>
+                    {confirmation.upiRef && (
+                      <li>
+                        <strong className="text-bark">UPI reference:</strong>{" "}
+                        <span className="font-mono text-xs font-semibold">{confirmation.upiRef}</span>
+                      </li>
+                    )}
+                    <li>
+                      <strong className="text-bark">Payment check:</strong>{" "}
+                      <span
+                        className={cn(
+                          "ml-1 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                          confirmation.paymentStatus === "VERIFIED"
+                            ? "bg-pine-soft text-pine"
+                            : "bg-gold-soft text-gold-deep"
+                        )}
+                      >
+                        {confirmation.paymentStatus === "VERIFIED" ? (
+                          <>
+                            <BadgeCheck className="h-3 w-3" /> Verified
+                          </>
+                        ) : (
+                          <>
+                            <Hourglass className="h-3 w-3" /> Verification pending
+                          </>
+                        )}
+                      </span>
+                      {confirmation.paymentStatus !== "VERIFIED" && (
+                        <span className="block text-xs text-muted-foreground">
+                          We&apos;ll match your UTR against our bank statement and receipt you on
+                          WhatsApp shortly.
+                        </span>
+                      )}
+                    </li>
+                    <li>
+                      <strong className="text-bark">GSTIN:</strong>{" "}
+                      <span className="font-mono text-xs">{COTTAGE.gstin}</span>
+                    </li>
                     {confirmation.amountDue > 0 && (
                       <li>
                         <strong className="text-bark">Due at check-in:</strong>{" "}
@@ -683,7 +806,7 @@ export default function BookingView() {
                 <div className="rounded-xl bg-sand/60 p-5">
                   <h3 className="text-sm font-semibold text-bark">What happens next</h3>
                   <ol className="mt-2.5 list-decimal space-y-1.5 pl-4 text-sm text-cocoa">
-                    <li>Confirmation &amp; receipt emailed to you</li>
+                    <li>We verify your UPI payment &amp; email the receipt</li>
                     <li>Reception WhatsApps you within an hour</li>
                     {confirmation.amountDue > 0 && (
                       <li>Pay the balance of {formatINR(confirmation.amountDue)} at check-in (cash / card / UPI)</li>
@@ -783,7 +906,7 @@ export default function BookingView() {
                 {step >= 3 ? (
                   <>
                     <div className="flex justify-between font-semibold text-cocoa">
-                      <span>Pay now</span>
+                      <span>Pay via UPI now</span>
                       <span>{formatINR(payPlan === "ADVANCE" ? quote.advanceAmount : quote.totalAmount)}</span>
                     </div>
                     {payPlan === "ADVANCE" && (
@@ -795,7 +918,7 @@ export default function BookingView() {
                   </>
                 ) : (
                   <p className="text-xs text-muted-foreground">
-                    At the payment step you can pay in full, or choose the 25% advance — balance at check-in.
+                    At the payment step you scan our UPI QR (or tap to pay) for the full amount or the 25% advance — balance at check-in.
                   </p>
                 )}
                 <p className="text-xs text-muted-foreground">

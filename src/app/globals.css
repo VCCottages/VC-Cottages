@@ -138,6 +138,97 @@
   --ring: #35825f;
 }
 
+/* ─── Royal Gold brand theme — from the VG Cottage metallic-gold logo ─── */
+html[data-brand="royal"] {
+  /* champagne ivory surfaces, metallic gold accents, deep bronze text */
+  --cream: #fdf6e2;
+  --sand: #f4e9cc;
+  --bark: #3a2000;
+  --cocoa: #7d5f2f;
+  --ember: #a5730a;
+  --ember-dark: #8a5e06;
+  --ember-soft: #f6e8c2;
+  --pine: #6e4000;
+  --pine-soft: #f3e5bf;
+  --gold: #c88a1b;
+  --gold-deep: #8c5404;
+  --gold-soft: #f0dfae;
+  --background: #fdf6e2;
+  --foreground: #3a2000;
+  --card: #fffaeb;
+  --card-foreground: #3a2000;
+  --popover: #fffaeb;
+  --popover-foreground: #3a2000;
+  --primary: #a5730a;
+  --primary-foreground: #fff8e4;
+  --secondary: #f4e9cc;
+  --secondary-foreground: #5a3c10;
+  --muted: #efe2bd;
+  --muted-foreground: #8a6f45;
+  --accent: #f6e8c2;
+  --accent-foreground: #6e4000;
+  --destructive: #b3402d;
+  --border: #e4d4a8;
+  --input: #e4d4a8;
+  --ring: #a5730a;
+  --chart-1: #c88a1b;
+  --chart-2: #8c5404;
+  --chart-3: #a5730a;
+  --chart-4: #7d5f2f;
+  --chart-5: #6e4000;
+  --sidebar: #fdf6e2;
+  --sidebar-foreground: #3a2000;
+  --sidebar-primary: #a5730a;
+  --sidebar-primary-foreground: #fff8e4;
+  --sidebar-accent: #f4e9cc;
+  --sidebar-accent-foreground: #5a3c10;
+  --sidebar-border: #e4d4a8;
+  --sidebar-ring: #a5730a;
+}
+
+/* Royal night — deep espresso brown with lamplight gold */
+html[data-brand="royal"].dark {
+  --cream: #171106;
+  --sand: #251b0c;
+  --bark: #f0e2bb;
+  --cocoa: #c8ae7e;
+  --ember: #d4a017;
+  --ember-dark: #e2b33c;
+  --ember-soft: #33260d;
+  --pine: #ecd9a4;
+  --pine-soft: #2d210c;
+  --gold: #e2b33c;
+  --gold-deep: #caa23c;
+  --gold-soft: #33260d;
+  --background: #171106;
+  --foreground: #f0e2bb;
+  --card: #20170a;
+  --card-foreground: #f0e2bb;
+  --popover: #20170a;
+  --popover-foreground: #f0e2bb;
+  --primary: #d4a017;
+  --primary-foreground: #1d1404;
+  --secondary: #2c200d;
+  --secondary-foreground: #f0e2bb;
+  --muted: #2c200d;
+  --muted-foreground: #b19a68;
+  --accent: #3b2c10;
+  --accent-foreground: #ecd9a4;
+  --destructive: #d0604a;
+  --border: #3b2c10;
+  --input: #3b2c10;
+  --ring: #d4a017;
+  --chart-1: #e2b33c;
+  --chart-2: #caa23c;
+  --chart-3: #d4a017;
+  --chart-4: #c8ae7e;
+  --chart-5: #8c5404;
+}
+
+html[data-brand="royal"].dark .nice-scroll::-webkit-scrollbar-thumb {
+  background: #4a3814;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

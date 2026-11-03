@@ -41,6 +41,10 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
+// Sets the brand look before first paint — "royal" (logo gold) is the default,
+// visitors who switch to the classic green look keep their choice on device.
+const brandInit = `try{var b=localStorage.getItem("orm-brand");document.documentElement.dataset.brand=b==="classic"?"classic":"royal";}catch(e){document.documentElement.dataset.brand="royal";}`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -49,6 +53,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body className={`${fraunces.variable} ${inter.variable} antialiased bg-background text-foreground`}>
+        <script dangerouslySetInnerHTML={{ __html: brandInit }} />
         <ThemeProvider>
           {children}
           <Toaster />

@@ -32,6 +32,11 @@ export async function POST(req: NextRequest) {
     const specialRequests: string = String(body.specialRequests ?? "").trim().slice(0, 1000);
     const paymentPlan: "FULL" | "ADVANCE" = body.paymentPlan === "ADVANCE" ? "ADVANCE" : "FULL";
     const roomTypeId: string | undefined = typeof body.roomTypeId === "string" ? body.roomTypeId : undefined;
+    // UPI manual verification — guest pays the cottage UPI ID and types the UTR reference
+    const upiRef: string = String(body.upiRef ?? "").trim().toUpperCase().slice(0, 40);
+    if (upiRef && !/^[A-Z0-9-]{6,40}$/.test(upiRef)) {
+      return NextResponse.json({ error: "That UPI reference number doesn't look right — please copy it from your UPI app." }, { status: 400 });
+    }
     const roomType = mode === "room" ? roomTypeById(roomTypeId) : null;
 
     // validations
@@ -137,6 +142,8 @@ export async function POST(req: NextRequest) {
         paymentPlan,
         amountPaid,
         amountDue,
+        upiRef: upiRef || null,
+        paymentStatus: "PENDING", // Reception verifies the UPI payment manually
         status: "CONFIRMED",
         specialRequests: specialRequests || null,
       },
@@ -156,6 +163,8 @@ export async function POST(req: NextRequest) {
         paymentPlan: booking.paymentPlan,
         amountPaid: booking.amountPaid,
         amountDue: booking.amountDue,
+        upiRef: booking.upiRef,
+        paymentStatus: booking.paymentStatus,
         specialRequests: booking.specialRequests,
       },
     });
