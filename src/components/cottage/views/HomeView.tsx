@@ -52,7 +52,7 @@ export default function HomeView() {
         <img
           src={HERO_IMAGE}
           onError={hideSelf}
-          alt="Ooty Royal Mist Retreat — the retreat exterior by day"
+          alt="VC Cottages — the villa exterior by day"
           className="absolute inset-0 h-full w-full object-cover text-transparent [font-size:0]"
         />
         <img
@@ -69,7 +69,7 @@ export default function HomeView() {
               <Sparkles className="h-3.5 w-3.5 text-gold" /> Guest favourite · 2026
             </p>
             <h1 className="anim-fade-up-1 font-display text-4xl font-semibold leading-[1.05] sm:text-6xl">
-              Ooty Royal Mist Retreat
+              VC Cottages
             </h1>
             <p className="anim-fade-up-2 mt-3 font-display text-lg italic text-[#faf7ec]/90 sm:text-2xl">
               {COTTAGE.tagline}
@@ -318,7 +318,7 @@ export default function HomeView() {
               Book your stay — from {formatINR(PRICING.roomNightFrom)}/night
             </button>
             <a
-              href={whatsappLink("Hi Ooty Royal Mist Retreat! I'd like to plan a weekend stay. Can you help?")}
+              href={whatsappLink("Hi VC Cottages! I'd like to plan a weekend stay. Can you help?")}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-2 rounded-full border border-cream/50 px-8 py-3.5 text-base font-semibold text-cream transition hover:bg-cream/10"

@@ -17,7 +17,7 @@ export default function PanoramaCard() {
             <>
               <iframe
                 src={PANORAMA_EMBED}
-                title="360° view of Ooty Royal Mist Retreat"
+                title="360° view of VC Cottages"
                 className="absolute inset-0 h-full w-full"
                 allowFullScreen
                 loading="lazy"

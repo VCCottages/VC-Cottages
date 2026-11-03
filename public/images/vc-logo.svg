@@ -85,14 +85,14 @@
       <path d="M 158,238 L 280,572 L 292,495" fill="none" stroke="#FFF6C2" stroke-width="2" opacity="0.65" />
     </g>
 
-    <!-- ================= LETTER "G" ================= -->
-    <g id="letter-g">
-      <path d="M 672,225 L 685,328 L 670,330 C 648,268 595,238 532,238 C 438,238 382,310 382,410 C 382,512 445,572 538,572 C 595,572 638,545 654,488 L 658,442 L 615,436 L 615,420 L 732,420 L 732,436 L 698,442 L 676,555 C 635,584 585,598 530,598 C 408,598 330,520 330,410 C 330,295 415,210 535,210 C 585,210 628,225 656,240 L 664,225 Z" fill="url(#gold-main)" stroke="url(#gold-dark)" stroke-width="2.5" stroke-linejoin="round" />
-      <!-- Inner Highlight Arc on G -->
+    <!-- ================= LETTER "C" ================= -->
+    <g id="letter-c">
+      <path d="M 672,595 L 685,492 L 670,490 C 648,552 595,582 532,582 C 438,582 382,510 382,410 C 382,308 445,248 538,248 C 595,240 648,268 670,330 L 685,328 L 672,225 L 664,225 L 656,240 C 628,225 585,210 535,210 C 415,210 330,295 330,410 C 330,520 408,598 530,598 C 585,598 635,584 676,555 L 664,595 Z" fill="url(#gold-main)" stroke="url(#gold-dark)" stroke-width="2.5" stroke-linejoin="round" />
+      <!-- Inner Highlight Arc on C -->
       <path d="M 530,224 C 418,224 352,302 352,410 C 352,512 418,584 530,584" fill="none" stroke="#FFF6C2" stroke-width="2.5" opacity="0.6" />
     </g>
 
-    <!-- ================= MOUNTAINS & TREES (INSIDE G) ================= -->
+    <!-- ================= MOUNTAINS & TREES (INSIDE C) ================= -->
     <g id="emblem-interior">
       <!-- Left Mountain -->
       <path d="M 412,412 L 468,345 L 515,402 L 502,408 L 468,368 L 422,415 Z" fill="url(#gold-main)" />
@@ -124,11 +124,11 @@
     <!-- ================= "Cottage" SCRIPT & UNDERLINES ================= -->
     <g id="cottage-text">
       <!-- Stylized Script Typography for "Cottage" -->
-      <text x="722" y="515" font-family="&#39;Brush Script MT&#39;, &#39;Lucida Handwriting&#39;, &#39;Playfair Display&#39;, &#39;Georgia&#39;, cursive, serif" font-size="145" font-style="italic" font-weight="bold" letter-spacing="2" fill="url(#gold-main)" stroke="url(#gold-dark)" stroke-width="2">Cottage</text>
+      <text x="700" y="522" font-family="&#39;Brush Script MT&#39;, &#39;Lucida Handwriting&#39;, &#39;Playfair Display&#39;, &#39;Georgia&#39;, cursive, serif" font-size="108" textLength="440" lengthAdjust="spacingAndGlyphs" font-style="italic" font-weight="bold" letter-spacing="2" fill="url(#gold-main)" stroke="url(#gold-dark)" stroke-width="2">Cottages</text>
 
       <!-- Split Gold Underline (Left of 'g' loop and Right of 'g' loop) -->
-      <rect x="832" y="538" width="155" height="8" rx="4" fill="url(#gold-main)" stroke="url(#gold-dark)" stroke-width="1" />
-      <rect x="1062" y="538" width="68" height="8" rx="4" fill="url(#gold-main)" stroke="url(#gold-dark)" stroke-width="1" />
+      <rect x="780" y="538" width="170" height="8" rx="4" fill="url(#gold-main)" stroke="url(#gold-dark)" stroke-width="1" />
+      <rect x="1000" y="538" width="100" height="8" rx="4" fill="url(#gold-main)" stroke="url(#gold-dark)" stroke-width="1" />
     </g>
   </g>
 </svg>

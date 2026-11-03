@@ -29,7 +29,7 @@ export const CONFIG_SECTIONS: ConfigSection[] = [
       {
         key: "brand.name",
         label: "Website name (top-left & browser tab)",
-        current: "Ooty Royal Mist Retreat",
+        current: "VC Cottages",
         tag: "QUICK",
         type: "text",
       },

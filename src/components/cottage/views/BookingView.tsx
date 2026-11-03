@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { createPortal } from "react-dom";
 import { useStore } from "@/lib/store";
 import {
   COTTAGE, PRICING, quoteStay, formatINR, formatDateShort, whatsappLink,
@@ -17,7 +18,7 @@ import { useToast } from "@/hooks/use-toast";
 import {
   ArrowLeft, ArrowRight, CalendarDays, Users, Smartphone, CheckCircle2,
   PartyPopper, MessageCircle, ShieldCheck, Loader2, BedDouble, Home, Coffee,
-  QrCode, Copy, BadgeCheck, Hourglass,
+  QrCode, Copy, BadgeCheck, Hourglass, Car, X,
 } from "lucide-react";
 import QRCode from "qrcode";
 import { cn } from "@/lib/utils";
@@ -86,6 +87,8 @@ export default function BookingView() {
   const [placing, setPlacing] = useState(false);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [taxis, setTaxis] = useState<string[]>([]);
+  const [taxiPopup, setTaxiPopup] = useState<"closed" | "ask" | "choose">("closed");
+  const [upiFallback, setUpiFallback] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -102,6 +105,21 @@ export default function BookingView() {
       live = false;
     };
   }, []);
+
+  // lock page scroll while the taxi popup is open
+  useEffect(() => {
+    if (taxiPopup === "closed") return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setTaxiPopup("closed");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [taxiPopup]);
 
   const mode = draft.mode;
   const avail = mode === "room" ? roomUnavail : villaUnavail;
@@ -156,6 +174,38 @@ export default function BookingView() {
         setTimeout(() => setCopiedUpi(false), 2000);
       })
       .catch(() => {});
+  }
+
+  // ── Launch the guest's UPI app with the amount pre-filled ──
+  // Android: intent:// hand-off — Chrome parses it and offers every installed UPI
+  // app (works even where plain upi:// anchors are swallowed by in-app browsers).
+  // iOS: raw upi:// deep link. Desktop: no UPI apps exist — steer to the QR.
+  const upiNote = payPlan === "ADVANCE" ? "Stay booking advance" : "Stay booking payment";
+  function openUpiApp(e: ReactMouseEvent<HTMLAnchorElement>) {
+    if (!quote) {
+      e.preventDefault();
+      return;
+    }
+    const link = upiLink(payAmount, upiNote);
+    const ua = navigator.userAgent;
+    const isAndroid = /android/i.test(ua);
+    const isIOS = /iphone|ipad|ipod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    if (isAndroid) {
+      e.preventDefault();
+      window.location.href = link.replace(/^upi:\/\//i, "intent://") + "#Intent;scheme=upi;end";
+      setUpiFallback(true);
+    } else if (isIOS) {
+      e.preventDefault();
+      window.location.href = link;
+      setUpiFallback(true);
+    } else {
+      e.preventDefault();
+      toast({
+        title: "Scan the QR with your phone",
+        description:
+          "Tap to pay opens UPI apps (GPay / PhonePe / Paytm) on a phone. On a laptop, scan the QR with your phone's UPI app — or open this page on your mobile.",
+      });
+    }
   }
 
   const canNext2 =
@@ -234,7 +284,7 @@ export default function BookingView() {
       </button>
 
       <h1 className="mt-4 font-display text-3xl font-semibold text-bark sm:text-4xl">
-        Book Ooty Royal Mist Retreat
+        Book VC Cottages
       </h1>
 
       {/* Stepper */}
@@ -458,7 +508,15 @@ export default function BookingView() {
               <p className="mt-1 text-sm text-muted-foreground">
                 We&apos;ll send your confirmation here — no account needed.
               </p>
-              <form className="mt-6 space-y-4" onSubmit={(e) => { e.preventDefault(); if (canNext2) setStep(3); }}>
+              <form
+                className="mt-6 space-y-4"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  // “Continue to payment” first asks about taxis in a popup —
+                  // Yes → taxi options · No → straight to the payment step
+                  if (canNext2) setTaxiPopup("ask");
+                }}
+              >
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <Label htmlFor="bk-name">Full name *</Label>
@@ -485,47 +543,11 @@ export default function BookingView() {
                     onChange={(e) => setGuest({ ...guest, requests: e.target.value })}
                     placeholder="Anniversary setup, dietary preferences, airport pickup, early check-in…" />
                 </div>
-                <fieldset className="rounded-xl border border-border bg-sand/40 p-4">
-                  <legend className="px-1 text-sm font-semibold text-bark">Taxi &amp; transfers (optional)</legend>
-                  <div className="mt-1 space-y-2">
-                    {TAXI_SERVICES.map((t) => {
-                      const checked = taxis.includes(t.id);
-                      return (
-                        <label
-                          key={t.id}
-                          className={cn(
-                            "flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition",
-                            checked ? "border-ember bg-card" : "border-transparent bg-card hover:border-border"
-                          )}
-                        >
-                          <Checkbox
-                            checked={checked}
-                            onCheckedChange={(v) =>
-                              setTaxis((prev) =>
-                                v ? [...prev, t.id] : prev.filter((x) => x !== t.id)
-                              )
-                            }
-                            className="mt-0.5"
-                            aria-label={t.label}
-                          />
-                          <span>
-                            <span className="flex flex-wrap items-center gap-2 text-sm font-medium text-bark">
-                              {t.label}
-                              <span className="rounded-full bg-gold-soft px-2 py-0.5 text-[11px] font-semibold text-gold-deep">
-                                {t.rate}
-                              </span>
-                            </span>
-                            <span className="mt-0.5 block text-xs text-muted-foreground">{t.detail}</span>
-                          </span>
-                        </label>
-                      );
-                    })}
-                  </div>
-                  <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-                    Fares are paid directly to the driver (cash / UPI) at the property — never
-                    added to your online payment. Reception confirms the exact fare on WhatsApp.
-                  </p>
-                </fieldset>
+                <p className="rounded-xl bg-sand/50 px-4 py-3 text-xs leading-relaxed text-cocoa">
+                  <Car className="mr-1.5 -mt-0.5 inline h-3.5 w-3.5 text-gold-deep" />
+                  Need a pickup or a sightseeing taxi? You&apos;ll be asked on the next screen —
+                  fares are always paid directly to the driver, never online.
+                </p>
                 <button
                   type="submit" disabled={!canNext2}
                   className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-ember py-3.5 text-base font-semibold text-primary-foreground shadow transition hover:bg-ember-dark disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto sm:px-10"
@@ -648,13 +670,23 @@ export default function BookingView() {
                     </div>
                     <div>
                       <a
-                        href={quote ? upiLink(payAmount, payPlan === "ADVANCE" ? "Stay booking advance" : "Stay booking payment") : undefined}
-                        onClick={(e) => { if (!quote) e.preventDefault(); }}
+                        href={quote ? upiLink(payAmount, upiNote) : undefined}
+                        onClick={openUpiApp}
                         className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-ember px-6 py-3.5 text-base font-semibold text-primary-foreground shadow transition hover:bg-ember-dark active:scale-[0.99] sm:w-auto"
                       >
                         <Smartphone className="h-5 w-5" />
                         Tap to pay {quote ? formatINR(payAmount) : ""}
                       </a>
+                      {upiFallback && (
+                        <div className="mt-3 rounded-xl border border-gold/40 bg-gold-soft/40 p-3 text-left">
+                          <p className="text-xs font-semibold text-bark">No UPI app opened?</p>
+                          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                            Some in-app browsers (WhatsApp, Instagram, Facebook) block app
+                            switching — open this page in Chrome or Safari, or copy the UPI ID
+                            above and pay manually from your UPI app, then enter the UTR below.
+                          </p>
+                        </div>
+                      )}
                     </div>
                     <p className="mt-2 text-xs text-muted-foreground">
                       Opens your UPI app with the amount ready — on your phone.
@@ -825,7 +857,7 @@ export default function BookingView() {
                 <div className="sm:col-span-2 flex flex-wrap gap-3">
                   <a
                     href={whatsappLink(
-                      `Hi Ooty Royal Mist Retreat! I just booked the ${confirmation.mode === "ROOM" ? "private bedroom" : "entire villa"} — confirmation ${confirmation.confirmationCode} (${formatDateShort(confirmation.checkIn)} → ${formatDateShort(confirmation.checkOut)}, ${confirmation.guests} guests). See you soon!`
+                      `Hi VC Cottages! I just booked the ${confirmation.mode === "ROOM" ? "private bedroom" : "entire villa"} — confirmation ${confirmation.confirmationCode} (${formatDateShort(confirmation.checkIn)} → ${formatDateShort(confirmation.checkOut)}, ${confirmation.guests} guests). See you soon!`
                     )}
                     target="_blank" rel="noreferrer"
                     className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#25D366] px-6 py-3.5 text-base font-semibold text-white shadow transition hover:brightness-105"
@@ -936,6 +968,136 @@ export default function BookingView() {
           </div>
         </aside>
       </div>
+
+      {/* ── Taxi & transfers popup — opened by "Continue to payment" on Step 2 ──
+          Portalled to <body> so position:fixed isn't trapped by the anim-fade-up
+          transform on this view's root (a transformed ancestor would otherwise
+          become the containing block and push the dialog off-viewport). */}
+      {taxiPopup !== "closed" &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-50 flex items-end justify-center bg-[#142a1d]/60 p-3 backdrop-blur-sm sm:items-center sm:p-6"
+            onClick={() => setTaxiPopup("closed")}
+            role="presentation"
+          >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Taxi and transfers"
+            className="relative max-h-[88vh] w-full max-w-md overflow-y-auto rounded-2xl border border-border bg-card p-5 shadow-2xl sm:p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setTaxiPopup("closed")}
+              aria-label="Close"
+              className="absolute right-3.5 top-3.5 rounded-full p-1.5 text-muted-foreground transition hover:bg-sand hover:text-bark"
+            >
+              <X className="h-5 w-5" />
+            </button>
+
+            {taxiPopup === "ask" ? (
+              <div className="text-center">
+                <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-gold-soft text-gold-deep">
+                  <Car className="h-6 w-6" />
+                </span>
+                <h3 className="mt-3 font-display text-xl font-semibold text-bark">
+                  Need a taxi or transfer?
+                </h3>
+                <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-muted-foreground">
+                  Reception arranges station &amp; bus-stand pickups, Coimbatore airport
+                  transfers, sightseeing trips and full-day taxis — fares are paid directly to
+                  the driver, never online.
+                </p>
+                <div className="mt-5 space-y-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setTaxiPopup("choose")}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-ember py-3 text-base font-semibold text-primary-foreground shadow transition hover:bg-ember-dark"
+                  >
+                    <Car className="h-4 w-4" /> Yes — show taxi options
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTaxis([]);
+                      setTaxiPopup("closed");
+                      setStep(3);
+                    }}
+                    className="inline-flex w-full items-center justify-center rounded-xl border border-border py-3 text-base font-semibold text-bark transition hover:bg-sand"
+                  >
+                    No thanks — take me to payment
+                  </button>
+                </div>
+                <p className="mt-3 text-xs text-muted-foreground">
+                  You can also arrange taxis later on WhatsApp — nothing is charged online.
+                </p>
+              </div>
+            ) : (
+              <div>
+                <h3 className="font-display text-xl font-semibold text-bark">
+                  Pick your taxi &amp; transfers
+                </h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Tick what you need — Reception confirms each fare on WhatsApp before the trip.
+                </p>
+                <div className="mt-4 space-y-2">
+                  {TAXI_SERVICES.map((t) => {
+                    const checked = taxis.includes(t.id);
+                    return (
+                      <label
+                        key={t.id}
+                        className={cn(
+                          "flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition",
+                          checked ? "border-ember bg-ember-soft/40" : "border-border bg-card hover:border-gold/50"
+                        )}
+                      >
+                        <Checkbox
+                          checked={checked}
+                          onCheckedChange={(v) =>
+                            setTaxis((prev) =>
+                              v ? [...prev, t.id] : prev.filter((x) => x !== t.id)
+                            )
+                          }
+                          className="mt-0.5"
+                          aria-label={t.label}
+                        />
+                        <span>
+                          <span className="flex flex-wrap items-center gap-2 text-sm font-medium text-bark">
+                            {t.label}
+                            <span className="rounded-full bg-gold-soft px-2 py-0.5 text-[11px] font-semibold text-gold-deep">
+                              {t.rate}
+                            </span>
+                          </span>
+                          <span className="mt-0.5 block text-xs text-muted-foreground">{t.detail}</span>
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+                <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+                  Fares are paid directly to the driver (cash / UPI) at the property — never
+                  added to your online payment.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTaxiPopup("closed");
+                    setStep(3);
+                  }}
+                  className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-ember py-3 text-base font-semibold text-primary-foreground shadow transition hover:bg-ember-dark"
+                >
+                  Continue to payment <ArrowRight className="h-4 w-4" />
+                  {taxis.length > 0 && (
+                    <span className="text-sm font-normal opacity-90">· {taxis.length} selected</span>
+                  )}
+                </button>
+              </div>
+            )}
+          </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

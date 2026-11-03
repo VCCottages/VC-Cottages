@@ -367,7 +367,7 @@ export default function CottageView() {
             </p>
             <div className="mt-5 overflow-hidden rounded-2xl border border-border">
               <iframe
-                title="Map — Ooty Royal Mist Retreat, Coonoor"
+                title="Map — VC Cottages, Coonoor"
                 src={COTTAGE.mapEmbed}
                 className="h-72 w-full"
                 loading="lazy"

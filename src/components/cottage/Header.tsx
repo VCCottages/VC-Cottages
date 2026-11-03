@@ -68,14 +68,14 @@ export default function Header() {
           className="flex items-center gap-2.5 text-left"
           aria-label="Go to home"
         >
-          {/* VG Cottage logo — metallic gold crest from the brand mark */}
+          {/* VC Cottages logo — metallic gold crest from the brand mark */}
           <img
-            src="/images/vg-logo.svg"
-            alt="VG Cottage crest"
+            src="/images/vc-logo.svg"
+            alt="VC Cottages crest"
             className="h-9 w-auto shrink-0 sm:h-12"
           />
           <span className="font-display text-base font-semibold leading-tight text-bark sm:text-lg">
-            Ooty Royal <span className="text-gold-deep">Mist</span> Retreat
+            VC <span className="text-gold-deep">Cottages</span>
             <span className="block text-[10px] font-sans font-medium uppercase tracking-[0.18em] text-cocoa/80">
               Coonoor<span className="hidden sm:inline"> · The Nilgiris</span>
             </span>

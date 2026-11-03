@@ -16,19 +16,19 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Ooty Royal Mist Retreat — Stone Villa Homestay, Coonoor, Nilgiris",
+  title: "VC Cottages — Stone Villa Homestay, Coonoor, Nilgiris",
   description:
-    "Book Ooty Royal Mist Retreat — a 5-bedroom retreat on Bengal 7 Acre, Coonoor, every bedroom with its own attached bathroom. Private bedrooms from ₹3,000/night or the entire villa at ₹25,000/night with complimentary breakfast. Mountain views, bonfire evenings, free Wi-Fi. Direct booking, best rate guaranteed.",
+    "Book VC Cottages — a 5-bedroom retreat on Bengal 7 Acre, Coonoor, every bedroom with its own attached bathroom. Private bedrooms from ₹3,000/night or the entire villa at ₹25,000/night with complimentary breakfast. Mountain views, bonfire evenings, free Wi-Fi. Direct booking, best rate guaranteed.",
   keywords: [
     "Ooty homestay",
     "Coonoor villa booking",
     "Nilgiris mountain retreat",
     "tea estate stay Coonoor",
-    "royal mist retreat",
+    "vc cottages coonoor",
     "Coonoor rooms 3000",
   ],
   openGraph: {
-    title: "Ooty Royal Mist Retreat — 5-Bedroom Stone Villa, Coonoor, Nilgiris",
+    title: "VC Cottages — 5-Bedroom Stone Villa, Coonoor, Nilgiris",
     description:
       "A homely stay, peaceful vibes, relaxed moments. Private bedrooms from ₹3,000/night, entire villa ₹25,000/night with breakfast included. Bengal 7 Acre, Coonoor. Direct booking — best rate guaranteed.",
     type: "website",

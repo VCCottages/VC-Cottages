@@ -1,12 +1,12 @@
-// ─── Ooty Royal Mist Retreat — property profile, pricing engine & shared helpers ───
+// ─── VC Cottages — property profile, pricing engine & shared helpers ───
 
 export const COTTAGE = {
-  name: "Ooty Royal Mist Retreat",
+  name: "VC Cottages",
   tagline: "A Homely Stay · Peaceful Vibes · Relaxed Moments",
   location: "Bengal 7 Acra, Near Begal Tea Factory, Coonoor",
   region: "Coonoor, The Nilgiris",
   description:
-    "Set on a quiet lane at 1,850 m above sea level on Bengal 7 Acre, just past the Begal Tea Factory in Coonoor, Ooty Royal Mist Retreat is a homely hill retreat wrapped in greenery. All five comfortable bedrooms come with their own attached bathroom and toilet, and open onto mountain, valley and tea-plantation views — mist rolls over the balcony almost every evening, and the bonfire corner keeps chilly Nilgiris nights warm. Book a bedroom from ₹3,000 a night or the whole 5-bedroom villa for ₹25,000 a night — complimentary home-style breakfast with every booking, and a free separate driver room when you take the villa. A homely stay with peaceful vibes and relaxed moments, where nature feels like home.",
+    "Set on a quiet lane at 1,850 m above sea level on Bengal 7 Acre, just past the Begal Tea Factory in Coonoor, VC Cottages is a homely hill retreat wrapped in greenery. All five comfortable bedrooms come with their own attached bathroom and toilet, and open onto mountain, valley and tea-plantation views — mist rolls over the balcony almost every evening, and the bonfire corner keeps chilly Nilgiris nights warm. Book a bedroom from ₹3,000 a night or the whole 5-bedroom villa for ₹25,000 a night — complimentary home-style breakfast with every booking, and a free separate driver room when you take the villa. A homely stay with peaceful vibes and relaxed moments, where nature feels like home.",
   propertyType: "5-bedroom retreat · all attached baths",
   bedrooms: 5,
   beds: 7,
@@ -24,7 +24,7 @@ export const COTTAGE = {
     name: "Reception",
     initials: "R",
     joined: "Hosting since 2021",
-    bio: "Our front-desk Reception team looks after everything at Ooty Royal Mist Retreat — check-in and check-out, breakfast menus, bonfire evenings, pickups from Coonoor station and honest local tips on tea stalls, toy-train timings and mist-view points only locals know. Message us on WhatsApp any time; a real person answers, usually within the hour.",
+    bio: "Our front-desk Reception team looks after everything at VC Cottages — check-in and check-out, breakfast menus, bonfire evenings, pickups from Coonoor station and honest local tips on tea stalls, toy-train timings and mist-view points only locals know. Message us on WhatsApp any time; a real person answers, usually within the hour.",
   },
   checkInWindow: "12:00 PM",
   checkOutTime: "11:00 AM",
@@ -41,7 +41,7 @@ export const COTTAGE = {
 // ── UPI payments — guest pays the cottage UPI ID, Reception verifies manually ──
 export const UPI = {
   id: "vccottage@kbl",
-  payeeName: "Ooty Royal Mist Retreat",
+  payeeName: "VC Cottages",
 } as const;
 
 /** UPI deep link — opens GPay / PhonePe / Paytm / any UPI app with amount pre-filled. */
@@ -467,7 +467,7 @@ export const HIGHLIGHTS = [
 
 export const FAQS = [
   {
-    q: "How do I reach Ooty Royal Mist Retreat?",
+    q: "How do I reach VC Cottages?",
     a: "We're about 2.5–3 hrs (70 km) from Coimbatore International Airport, 10 minutes from Coonoor railway station, and 20 minutes from Ooty town via NH181. The Nilgiri Mountain Railway toy train from Mettupalayam to Coonoor takes ~3.5 hrs — book NMR seats a few weeks ahead, it's an experience in itself. Send us your ETA on WhatsApp and we'll meet you at the gate; station pickup is free, airport pickup can be arranged on request — ask us for the current fare.",
   },
   {
@@ -492,7 +492,7 @@ export const FAQS = [
   },
   {
     q: "What's the weather like, and do mobile networks work?",
-    a: "Coonoor sits at ~1,850 m, so nights are cool year-round (10–18°C) — carry a light jacket even in summer. Jio and Airtel work reliably at the property; BSNL is patchy. And yes, the mist is a real feature: most evenings the valley fills up around 5 PM. That's the 'Royal Mist' in our name.",
+    a: "Coonoor sits at ~1,850 m, so nights are cool year-round (10–18°C) — carry a light jacket even in summer. Jio and Airtel work reliably at the property; BSNL is patchy. And yes, the mist is a real feature: most evenings the valley fills up around 5 PM — the famous Nilgiris mist rolling right over the balconies.",
   },
 ] as const;
 

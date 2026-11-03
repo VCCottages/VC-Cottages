@@ -162,7 +162,7 @@ export default function ConfigView() {
           <h1 className="font-display text-3xl font-semibold text-bark sm:text-4xl">
             Website Configuration
           </h1>
-          <p className="text-sm text-muted-foreground">Ooty Royal Mist Retreat · owner&apos;s control sheet</p>
+          <p className="text-sm text-muted-foreground">VC Cottages · owner&apos;s control sheet</p>
         </div>
       </div>
 

@@ -12,12 +12,12 @@ export default function Footer() {
         <div className="grid gap-10 md:grid-cols-4">
           <div className="md:col-span-2">
             <img
-              src="/images/vg-logo.svg"
-              alt="VG Cottage crest"
+              src="/images/vc-logo.svg"
+              alt="VC Cottages crest"
               className="h-16 w-auto"
             />
             <h3 className="mt-3 font-display text-2xl font-semibold">
-              Ooty Royal Mist <span className="text-gold-soft">Retreat</span>
+              VC <span className="text-gold-soft">Cottages</span>
             </h3>
             <p className="mt-3 max-w-sm text-sm leading-relaxed text-cream/70">
               {COTTAGE.tagline}. A family-run stone villa in {COTTAGE.region} — for
@@ -75,7 +75,7 @@ export default function Footer() {
               </li>
               <li>
                 <a
-                  href={whatsappLink("Hi Ooty Royal Mist Retreat! I have a question about booking a stay.")}
+                  href={whatsappLink("Hi VC Cottages! I have a question about booking a stay.")}
                   target="_blank"
                   rel="noreferrer"
                   className="hover:text-gold-soft"
@@ -89,7 +89,7 @@ export default function Footer() {
 
         <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-cream/15 pt-6 text-xs text-cream/55 sm:flex-row sm:items-center">
           <p>
-            © 2026 Ooty Royal Mist Retreat · Bengal 7 Acre, Coonoor, The Nilgiris · All rights
+            © 2026 VC Cottages · Bengal 7 Acre, Coonoor, The Nilgiris · All rights
             reserved · GSTIN {COTTAGE.gstin}
           </p>
           <p className="flex items-center gap-4">

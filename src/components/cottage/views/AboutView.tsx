@@ -57,7 +57,7 @@ export default function AboutView() {
           </h1>
           <p className="mt-5 leading-relaxed text-cocoa">{COTTAGE.host.bio}</p>
           <p className="mt-4 leading-relaxed text-cocoa">
-            We opened Royal Mist because weekends in the hills had started to feel like
+            We opened VC Cottages because weekends in the hills had started to feel like
             production runs — crowded viewpoints, buffet queues, hourly check-ins. Ours is
             the opposite: one villa, one guest family at a time, and everything arranged
             before you arrive. When you book direct with us, there&apos;s no platform between
@@ -78,7 +78,7 @@ export default function AboutView() {
           <figure className="mt-8 max-w-md overflow-hidden rounded-2xl border border-border bg-cream shadow-lg">
             <img
               src="/card.jpeg"
-              alt="Official card of Ooty Royal Mist Retreat — A Homely Stay, Peaceful Vibes, Relaxed Moments"
+              alt="Official card of VC Cottages — A Homely Stay, Peaceful Vibes, Relaxed Moments"
               className="w-full"
             />
             <figcaption className="border-t border-border bg-sand/60 px-4 py-2.5 text-xs leading-relaxed text-cocoa">
@@ -102,7 +102,7 @@ export default function AboutView() {
           <ul className="mt-8 space-y-4 text-sm">
             <li>
               <a
-                href={whatsappLink("Hi! I found you on the Ooty Royal Mist Retreat website and have a question.")}
+                href={whatsappLink("Hi! I found you on the VC Cottages website and have a question.")}
                 target="_blank"
                 rel="noreferrer"
                 className="flex items-center gap-3 rounded-xl bg-cream/[0.08] p-4 transition hover:bg-cream/[0.15]"
@@ -210,7 +210,7 @@ export default function AboutView() {
           </p>
           <div className="mt-5 flex-1 overflow-hidden rounded-2xl border border-border">
             <iframe
-              title="Map — Ooty Royal Mist Retreat, Coonoor"
+              title="Map — VC Cottages, Coonoor"
               src={COTTAGE.mapEmbed}
               className="h-full min-h-72 w-full"
               loading="lazy"

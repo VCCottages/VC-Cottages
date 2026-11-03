@@ -32,7 +32,7 @@ export default function TaxiSection() {
           </div>
           <a
             href={whatsappLink(
-              "Hi! I'd like to arrange a taxi during my stay at Ooty Royal Mist Retreat — please share the fares."
+              "Hi! I'd like to arrange a taxi during my stay at VC Cottages — please share the fares."
             )}
             target="_blank"
             rel="noreferrer"

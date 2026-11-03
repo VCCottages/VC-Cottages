@@ -21,7 +21,7 @@ export default function WhatsAppFloat() {
   return (
     <a
       href={whatsappLink(
-        "Hi Ooty Royal Mist Retreat! 👋 I'd like to know more about booking the villa."
+        "Hi VC Cottages! 👋 I'd like to know more about booking the villa."
       )}
       target="_blank"
       rel="noreferrer"

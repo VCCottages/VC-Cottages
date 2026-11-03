@@ -242,7 +242,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
         <div>
           <h1 className="font-display text-3xl font-semibold text-bark">Host Dashboard</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Ooty Royal Mist Retreat · {upcoming.length} upcoming stay{upcoming.length !== 1 ? "s" : ""}
+            VC Cottages · {upcoming.length} upcoming stay{upcoming.length !== 1 ? "s" : ""}
           </p>
         </div>
         <button
