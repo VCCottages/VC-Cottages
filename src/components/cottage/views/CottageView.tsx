@@ -19,6 +19,7 @@ import {
 import { Stars, RatingBadge } from "../Stars";
 import AvailabilityCalendar from "../AvailabilityCalendar";
 import PanoramaCard from "../PanoramaCard";
+import TaxiSection from "../TaxiSection";
 import {
   Mountain, Flame, Wifi, ChefHat, Car, UtensilsCrossed, BedDouble, ShowerHead,
   FlameKindling, Trees, Dog, WashingMachine, Music, Sparkles, ChevronDown, ShieldCheck,
@@ -96,7 +97,7 @@ export default function CottageView() {
             alt={main.caption}
             className="h-64 w-full object-cover transition duration-500 group-hover:scale-[1.02] sm:h-96"
           />
-          <span className="absolute inset-0 bg-gradient-to-t from-bark/40 to-transparent" />
+          <span className="absolute inset-0 bg-gradient-to-t from-[#142a1d]/40 to-transparent" />
           <span className="absolute bottom-4 left-4 rounded-full bg-cream/90 px-4 py-1.5 text-xs font-semibold text-bark backdrop-blur">
             {main.caption}
           </span>
@@ -255,6 +256,9 @@ export default function CottageView() {
               <ChevronDown className={cn("h-4 w-4 transition-transform", showAllAmenities && "rotate-180")} />
             </button>
           </section>
+
+          {/* Taxi & transfers */}
+          <TaxiSection />
 
           {/* Availability */}
           <section className="mt-12" id="availability">

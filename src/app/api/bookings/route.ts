@@ -156,6 +156,7 @@ export async function POST(req: NextRequest) {
         paymentPlan: booking.paymentPlan,
         amountPaid: booking.amountPaid,
         amountDue: booking.amountDue,
+        specialRequests: booking.specialRequests,
       },
     });
   } catch (e) {

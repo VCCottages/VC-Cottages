@@ -146,7 +146,7 @@ export default function GalleryView() {
                 className="w-full object-cover transition duration-500 group-hover:scale-105"
                 loading="lazy"
               />
-              <span className="absolute inset-x-0 bottom-0 translate-y-2 bg-gradient-to-t from-bark/80 to-transparent px-3 pb-2.5 pt-8 text-left text-xs font-medium text-cream opacity-0 transition group-hover:translate-y-0 group-hover:opacity-100">
+              <span className="absolute inset-x-0 bottom-0 translate-y-2 bg-gradient-to-t from-[#142a1d]/80 to-transparent px-3 pb-2.5 pt-8 text-left text-xs font-medium text-[#faf7ec] opacity-0 transition group-hover:translate-y-0 group-hover:opacity-100">
                 {p.caption}
               </span>
             </button>

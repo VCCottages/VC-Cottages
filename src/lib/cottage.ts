@@ -86,6 +86,46 @@ export function roomTypeById(id?: string | null): RoomType {
   return ROOM_TYPES.find((t) => t.id === id) ?? ROOM_TYPES[0];
 }
 
+// ── Taxi & transfers — arranged by Reception, fares paid to the driver (cash/UPI) ──
+// Rates marked "On request" until the owner shares fixed fares — never invent prices.
+export type TaxiService = {
+  id: string;
+  label: string;
+  detail: string;
+  rate: string; // display text, e.g. "₹3,000 one way" or "On request"
+};
+
+export const TAXI_SERVICES: TaxiService[] = [
+  {
+    id: "station-transfer",
+    label: "Station & bus-stand transfers",
+    detail:
+      "Pickup and drop across the Nilgiris — Coimbatore, Mettupalayam, Coonoor and Ooty railway stations & bus stands",
+    rate: "On request",
+  },
+  {
+    id: "airport-transfer",
+    label: "Coimbatore Airport transfer",
+    detail: "Coimbatore International Airport pickup or drop — one way, sedan or SUV",
+    rate: "₹3,000 one way",
+  },
+  {
+    id: "sightseeing",
+    label: "Local sightseeing trips",
+    detail: "Ooty town & lake, Doddabetta peak, tea factory & museum, toy-train photo points",
+    rate: "On request",
+  },
+  {
+    id: "full-day-taxi",
+    label: "Full-day taxi at disposal",
+    detail: "Car and driver for the day (approx. 8 hrs / 80 km) — plan your own route",
+    rate: "On request",
+  },
+];
+
+export const TAXI_NOTE =
+  "Taxis are arranged by Reception and paid directly to the driver (cash or UPI) — nothing is charged online. Coonoor railway-station pickup stays free for staying guests. Reception confirms the exact fare on WhatsApp before each trip.";
+
 // ── Hero images ──
 // Exterior.jpeg is the default; hovering the hero swaps to Night Lite Facade.jpeg.
 export const HERO_IMAGE = "/images/exterior.jpeg";

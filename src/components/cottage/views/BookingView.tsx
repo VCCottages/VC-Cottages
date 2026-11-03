@@ -4,13 +4,14 @@ import { useEffect, useMemo, useState } from "react";
 import { useStore } from "@/lib/store";
 import {
   COTTAGE, PRICING, quoteStay, formatINR, formatDateShort, whatsappLink,
-  minNightsFor, maxGuestsFor, ROOM_TYPES, roomTypeById, type BookingMode,
+  minNightsFor, maxGuestsFor, ROOM_TYPES, roomTypeById, type BookingMode, TAXI_SERVICES,
 } from "@/lib/cottage";
 import AvailabilityCalendar from "../AvailabilityCalendar";
 import { Stars } from "../Stars";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import {
   ArrowLeft, ArrowRight, CalendarDays, Users, CreditCard, CheckCircle2,
@@ -33,6 +34,7 @@ type Confirmation = {
   amountPaid: number;
   amountDue: number;
   guestName: string;
+  specialRequests?: string | null;
 };
 
 const MODES: {
@@ -76,6 +78,7 @@ export default function BookingView() {
   const [payPlan, setPayPlan] = useState<"FULL" | "ADVANCE">("FULL");
   const [placing, setPlacing] = useState(false);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  const [taxis, setTaxis] = useState<string[]>([]);
 
   useEffect(() => {
     let live = true;
@@ -139,7 +142,17 @@ export default function BookingView() {
           guestName: guest.name.trim(),
           guestEmail: guest.email.trim(),
           guestPhone: guest.phone.trim(),
-          specialRequests: guest.requests.trim(),
+          specialRequests: [
+            guest.requests.trim(),
+            taxis.length
+              ? `Taxi requested: ${taxis
+                  .map((id) => TAXI_SERVICES.find((t) => t.id === id)?.label)
+                  .filter(Boolean)
+                  .join(" · ")}`
+              : "",
+          ]
+            .filter(Boolean)
+            .join(" | "),
           paymentPlan: payPlan,
           roomTypeId: mode === "room" ? draft.roomTypeId : undefined,
         }),
@@ -435,6 +448,47 @@ export default function BookingView() {
                     onChange={(e) => setGuest({ ...guest, requests: e.target.value })}
                     placeholder="Anniversary setup, dietary preferences, airport pickup, early check-in…" />
                 </div>
+                <fieldset className="rounded-xl border border-border bg-sand/40 p-4">
+                  <legend className="px-1 text-sm font-semibold text-bark">Taxi &amp; transfers (optional)</legend>
+                  <div className="mt-1 space-y-2">
+                    {TAXI_SERVICES.map((t) => {
+                      const checked = taxis.includes(t.id);
+                      return (
+                        <label
+                          key={t.id}
+                          className={cn(
+                            "flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition",
+                            checked ? "border-ember bg-card" : "border-transparent bg-card hover:border-border"
+                          )}
+                        >
+                          <Checkbox
+                            checked={checked}
+                            onCheckedChange={(v) =>
+                              setTaxis((prev) =>
+                                v ? [...prev, t.id] : prev.filter((x) => x !== t.id)
+                              )
+                            }
+                            className="mt-0.5"
+                            aria-label={t.label}
+                          />
+                          <span>
+                            <span className="flex flex-wrap items-center gap-2 text-sm font-medium text-bark">
+                              {t.label}
+                              <span className="rounded-full bg-gold-soft px-2 py-0.5 text-[11px] font-semibold text-gold-deep">
+                                {t.rate}
+                              </span>
+                            </span>
+                            <span className="mt-0.5 block text-xs text-muted-foreground">{t.detail}</span>
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                  <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+                    Fares are paid directly to the driver (cash / UPI) at the property — never
+                    added to your online payment. Reception confirms the exact fare on WhatsApp.
+                  </p>
+                </fieldset>
                 <button
                   type="submit" disabled={!canNext2}
                   className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-ember py-3.5 text-base font-semibold text-primary-foreground shadow transition hover:bg-ember-dark disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto sm:px-10"
@@ -615,6 +669,15 @@ export default function BookingView() {
                         <span className="font-semibold text-gold-deep">{formatINR(confirmation.amountDue)}</span>
                       </li>
                     )}
+                    {confirmation.specialRequests?.includes("Taxi requested:") && (
+                      <li>
+                        <strong className="text-bark">Taxi:</strong>{" "}
+                        {confirmation.specialRequests?.split("Taxi requested: ")[1]}
+                        <span className="block text-xs text-muted-foreground">
+                          Paid to the driver · fare confirmed on WhatsApp
+                        </span>
+                      </li>
+                    )}
                   </ul>
                 </div>
                 <div className="rounded-xl bg-sand/60 p-5">
@@ -630,6 +693,9 @@ export default function BookingView() {
                         ? "Breakfast menu arranged on arrival — it's on the house"
                         : "Breakfast, bonfire & driver room arranged before arrival"}
                     </li>
+                    {confirmation.specialRequests?.includes("Taxi requested:") && (
+                      <li>Taxi fare confirmed on WhatsApp — pay the driver directly (cash / UPI)</li>
+                    )}
                     <li>Free cancellation until 24 hours before check-in</li>
                   </ol>
                 </div>

@@ -41,23 +41,36 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  /* Royal mist palette — deep Nilgiris green & gold */
-  --color-cream: #faf7ec;
-  --color-sand: #efe8d6;
-  --color-bark: #142a1d;
-  --color-cocoa: #4a5a42;
-  --color-ember: #1d5c41;
-  --color-ember-dark: #134832;
-  --color-ember-soft: #e2efe2;
-  --color-pine: #103c29;
-  --color-pine-soft: #e3eee1;
-  --color-gold: #c39a3f;
-  --color-gold-deep: #96762a;
-  --color-gold-soft: #e5d5a4;
+  /* Royal mist palette — deep Nilgiris green & gold (swappable for dark mode) */
+  --color-cream: var(--cream);
+  --color-sand: var(--sand);
+  --color-bark: var(--bark);
+  --color-cocoa: var(--cocoa);
+  --color-ember: var(--ember);
+  --color-ember-dark: var(--ember-dark);
+  --color-ember-soft: var(--ember-soft);
+  --color-pine: var(--pine);
+  --color-pine-soft: var(--pine-soft);
+  --color-gold: var(--gold);
+  --color-gold-deep: var(--gold-deep);
+  --color-gold-soft: var(--gold-soft);
 }
 
 :root {
   --radius: 0.75rem;
+  /* Royal mist palette — light */
+  --cream: #faf7ec;
+  --sand: #efe8d6;
+  --bark: #142a1d;
+  --cocoa: #4a5a42;
+  --ember: #1d5c41;
+  --ember-dark: #134832;
+  --ember-soft: #e2efe2;
+  --pine: #103c29;
+  --pine-soft: #e3eee1;
+  --gold: #c39a3f;
+  --gold-deep: #96762a;
+  --gold-soft: #e5d5a4;
   --background: #faf7ec;
   --foreground: #142a1d;
   --card: #fffdf6;
@@ -92,6 +105,19 @@
 }
 
 .dark {
+  /* Royal mist palette — mountain night */
+  --cream: #0e1a12;
+  --sand: #1b2c20;
+  --bark: #ece4d0;
+  --cocoa: #b4c0a7;
+  --ember: #4c9a71;
+  --ember-dark: #5cad83;
+  --ember-soft: #1d3a2a;
+  --pine: #d9e5d0;
+  --pine-soft: #1d3a2a;
+  --gold: #d2ac55;
+  --gold-deep: #b6923f;
+  --gold-soft: #33290f;
   --background: #0e1a12;
   --foreground: #ece4d0;
   --card: #16251a;
@@ -148,15 +174,18 @@
   height: 8px;
 }
 .nice-scroll::-webkit-scrollbar-track {
-  background: #efe8d6;
+  background: var(--sand);
   border-radius: 8px;
 }
 .nice-scroll::-webkit-scrollbar-thumb {
   background: #c9c2a4;
   border-radius: 8px;
 }
+.dark .nice-scroll::-webkit-scrollbar-thumb {
+  background: #33493a;
+}
 .nice-scroll::-webkit-scrollbar-thumb:hover {
-  background: #1d5c41;
+  background: var(--ember);
 }
 
 @keyframes fadeUp {

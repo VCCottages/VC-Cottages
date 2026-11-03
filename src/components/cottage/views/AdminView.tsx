@@ -318,6 +318,12 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
                     {b.mode === "ROOM" && b.roomType && (
                       <p className="mt-0.5 text-xs text-muted-foreground">{b.roomType}</p>
                     )}
+                    {b.specialRequests && (
+                      <p className="mt-1.5 rounded-lg bg-sand/60 px-2.5 py-1.5 text-xs text-cocoa">
+                        <span className="font-semibold text-bark">Requests: </span>
+                        {b.specialRequests}
+                      </p>
+                    )}
                     <p className="mt-2 text-sm font-semibold text-bark">
                       {formatINR(b.totalAmount)}
                       <span className="ml-2 text-xs font-normal text-muted-foreground">
@@ -378,6 +384,11 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
                       <td className="px-4 py-3">
                         <p className="font-medium text-bark">{b.guestName}</p>
                         <p className="text-xs text-muted-foreground">{b.guestPhone}</p>
+                        {b.specialRequests && (
+                          <p className="mt-1 max-w-[16rem] text-xs text-cocoa" title={b.specialRequests}>
+                            <span className="font-semibold">Req:</span> {b.specialRequests}
+                          </p>
+                        )}
                       </td>
                       <td className="px-4 py-3">
                         {formatDateShort(b.checkIn)}

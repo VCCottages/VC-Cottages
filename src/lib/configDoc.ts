@@ -440,6 +440,45 @@ export const CONFIG_SECTIONS: ConfigSection[] = [
     ],
   },
   {
+    id: "taxis",
+    title: "Taxi & transfers (additional cost)",
+    intro: "Booked through Reception — fares are paid directly to the driver, never charged online.",
+    items: [
+      {
+        key: "taxis.services",
+        label: "Taxi services offered",
+        current:
+          "1. Station & bus-stand transfers — Coimbatore, Mettupalayam, Coonoor and Ooty railway stations & bus stands (fare on request)  2. Coimbatore Airport transfer — ₹3,000 one way  3. Local sightseeing trips — Ooty town & lake, Doddabetta peak, tea factory, toy-train points (fare on request)  4. Full-day taxi at disposal — approx. 8 hrs / 80 km (fare on request)",
+        note: "Send the exact fares any time and we'll publish them instead of “On request”.",
+        tag: "QUICK",
+        type: "textarea",
+      },
+      {
+        key: "taxis.payment",
+        label: "How taxis are booked & paid",
+        current:
+          "Guests can tick taxis during booking (details step) or ask on WhatsApp. Reception confirms the fare on WhatsApp; the driver is paid cash/UPI at the property. Coonoor railway-station pickup stays free for staying guests.",
+        tag: "QUICK",
+        type: "text",
+      },
+    ],
+  },
+  {
+    id: "appearance",
+    title: "Appearance",
+    items: [
+      {
+        key: "appearance.theme",
+        label: "Colour theme",
+        current:
+          "Light by default — a moon/sun toggle in the header switches dark mode; the visitor's choice is remembered on their device.",
+        tag: "QUICK",
+        type: "choice",
+        options: ["Keep light default with toggle", "Open dark by default", "Remove the toggle (always light)"],
+      },
+    ],
+  },
+  {
     id: "photos",
     title: "Photos",
     intro: "All 22 original photos you shared are on the site.",

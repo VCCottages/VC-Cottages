@@ -62,19 +62,19 @@ export default function HomeView() {
           aria-hidden
           className="absolute inset-0 h-full w-full object-cover text-transparent [font-size:0] opacity-0 transition-opacity duration-700 group-hover:opacity-100"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-bark/90 via-bark/35 to-bark/30" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#142a1d]/90 via-[#142a1d]/35 to-[#142a1d]/30" />
         <div className="relative mx-auto flex min-h-[78vh] max-w-6xl flex-col justify-end px-4 pb-14 pt-24 sm:min-h-[86vh] sm:px-6 sm:pb-20">
-          <div className="max-w-2xl text-cream">
-            <p className="anim-fade-up mb-3 inline-flex items-center gap-2 rounded-full bg-cream/15 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] backdrop-blur-sm">
+          <div className="max-w-2xl text-[#faf7ec]">
+            <p className="anim-fade-up mb-3 inline-flex items-center gap-2 rounded-full bg-[#faf7ec]/15 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] backdrop-blur-sm">
               <Sparkles className="h-3.5 w-3.5 text-gold" /> Guest favourite · 2026
             </p>
             <h1 className="anim-fade-up-1 font-display text-4xl font-semibold leading-[1.05] sm:text-6xl">
               Ooty Royal Mist Retreat
             </h1>
-            <p className="anim-fade-up-2 mt-3 font-display text-lg italic text-cream/90 sm:text-2xl">
+            <p className="anim-fade-up-2 mt-3 font-display text-lg italic text-[#faf7ec]/90 sm:text-2xl">
               {COTTAGE.tagline}
             </p>
-            <p className="anim-fade-up-2 mt-4 max-w-xl text-sm leading-relaxed text-cream/80 sm:text-base">
+            <p className="anim-fade-up-2 mt-4 max-w-xl text-sm leading-relaxed text-[#faf7ec]/80 sm:text-base">
               A homely hillside retreat above Coonoor — mountain views out of every
               window, a bonfire corner for chilly Nilgiris evenings, and breakfast
               that tastes like home.
@@ -89,12 +89,12 @@ export default function HomeView() {
               </button>
               <button
                 onClick={() => setView("cottage")}
-                className="rounded-full border border-cream/40 px-7 py-3.5 text-base font-semibold text-cream backdrop-blur-sm transition hover:bg-cream/15"
+                className="rounded-full border border-[#faf7ec]/40 px-7 py-3.5 text-base font-semibold text-[#faf7ec] backdrop-blur-sm transition hover:bg-[#faf7ec]/15"
               >
                 Explore the cottage
               </button>
             </div>
-            <div className="anim-fade-up-3 mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-cream/85">
+            <div className="anim-fade-up-3 mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-[#faf7ec]/85">
               <span className="inline-flex items-center gap-1.5">
                 <Stars rating={5} /> {COTTAGE.rating} · {COTTAGE.reviewCount} reviews
               </span>
@@ -239,7 +239,7 @@ export default function HomeView() {
                 alt={p.caption}
                 className={`w-full object-cover transition duration-500 group-hover:scale-105 ${i === 0 ? "h-64 sm:h-[26rem]" : "h-28 sm:h-[7.8rem]"}`}
               />
-              <span className="absolute inset-0 bg-gradient-to-t from-bark/50 to-transparent opacity-0 transition group-hover:opacity-100" />
+              <span className="absolute inset-0 bg-gradient-to-t from-[#142a1d]/50 to-transparent opacity-0 transition group-hover:opacity-100" />
             </button>
           ))}
         </div>

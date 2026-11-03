@@ -1,8 +1,9 @@
 "use client";
 
 import { useStore, type ViewName } from "@/lib/store";
-import { Menu, X } from "lucide-react";
-import { useState } from "react";
+import { Menu, Moon, Sun, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useTheme } from "next-themes";
 import { cn } from "@/lib/utils";
 
 const NAV: { name: ViewName; label: string }[] = [
@@ -12,6 +13,22 @@ const NAV: { name: ViewName; label: string }[] = [
   { name: "booking", label: "Book Your Stay" },
   { name: "about", label: "About & Contact" },
 ];
+
+function ThemeToggle() {
+  const { resolvedTheme, setTheme } = useTheme();
+  return (
+    <button
+      onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+      aria-label="Toggle dark mode"
+      title="Toggle dark mode"
+      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border text-cocoa transition hover:bg-sand hover:text-bark"
+    >
+      {/* CSS-swapped icons — hydration-safe, tracks the .dark class on <html> */}
+      <Moon className="h-5 w-5 dark:hidden" />
+      <Sun className="hidden h-5 w-5 dark:block" />
+    </button>
+  );
+}
 
 export default function Header() {
   const { view, setView } = useStore();
@@ -66,23 +83,27 @@ export default function Header() {
               {n.label}
             </button>
           ))}
+          <ThemeToggle />
           <button
             onClick={() => setView("booking")}
-            className="ml-3 rounded-full bg-ember px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-ember-dark active:scale-[0.98]"
+            className="ml-1 rounded-full bg-ember px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-ember-dark active:scale-[0.98]"
           >
             Check dates
           </button>
         </nav>
 
         {/* Mobile hamburger */}
-        <button
-          className="rounded-full p-2 text-bark md:hidden"
-          onClick={() => setOpen(!open)}
-          aria-expanded={open}
-          aria-label="Toggle menu"
-        >
-          {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-        </button>
+        <div className="flex items-center gap-1.5 md:hidden">
+          <ThemeToggle />
+          <button
+            className="rounded-full p-2 text-bark"
+            onClick={() => setOpen(!open)}
+            aria-expanded={open}
+            aria-label="Toggle menu"
+          >
+            {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+          </button>
+        </div>
       </div>
 
       {open && (

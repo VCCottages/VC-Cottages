@@ -47,15 +47,15 @@ export default function PanoramaCard() {
                 className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
                 loading="lazy"
               />
-              <span className="absolute inset-0 bg-gradient-to-t from-bark/80 via-bark/20 to-transparent" />
+              <span className="absolute inset-0 bg-gradient-to-t from-[#142a1d]/80 via-[#142a1d]/20 to-transparent" />
               <span className="absolute inset-x-0 top-1/2 -translate-y-1/2 text-center">
                 <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-cream/95 text-ember shadow-lg transition duration-300 group-hover:scale-110">
                   <Orbit className="h-8 w-8" />
                 </span>
-                <span className="mt-4 block px-4 font-display text-xl font-semibold text-cream drop-shadow sm:text-2xl">
+                <span className="mt-4 block px-4 font-display text-xl font-semibold text-[#faf7ec] drop-shadow sm:text-2xl">
                   Step inside in 360°
                 </span>
-                <span className="mt-1 block text-xs font-medium uppercase tracking-[0.18em] text-cream/85">
+                <span className="mt-1 block text-xs font-medium uppercase tracking-[0.18em] text-[#faf7ec]/85">
                   Virtual tour · rooftop view deck
                 </span>
               </span>
