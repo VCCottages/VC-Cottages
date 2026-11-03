@@ -204,7 +204,7 @@ export default function AboutView() {
         <div className="flex flex-col">
           <h2 className="font-display text-2xl font-semibold text-bark">Getting here</h2>
           <p className="mt-1.5 text-sm text-muted-foreground">
-            {COTTAGE.address}. Coimbatore airport pickup ₹3,000 · Coonoor station pickup
+            {COTTAGE.address}. Coimbatore airport pickup on request · Coonoor station pickup
             free. The NMR toy train from Mettupalayam takes ≈ 3.5 hrs — book ahead. Drive
             time: Bengaluru ≈ 7 hrs, Coimbatore ≈ 2.5 hrs, Ooty town ≈ 30 min.
           </p>

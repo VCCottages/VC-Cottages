@@ -412,7 +412,7 @@ function ConfigItemRow({
         </p>
         {answered && (
           <button
-            onClick={() => { onChange(""); setCustomOpen(false); }}
+            onClick={() => { onChange(""); setCustomToggled(false); }}
             className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-[11px] font-medium text-muted-foreground transition hover:bg-sand"
             aria-label="Reset this setting"
           >

@@ -107,7 +107,7 @@ export const TAXI_SERVICES: TaxiService[] = [
     id: "airport-transfer",
     label: "Coimbatore Airport transfer",
     detail: "Coimbatore International Airport pickup or drop — one way, sedan or SUV",
-    rate: "₹3,000 one way",
+    rate: "On request",
   },
   {
     id: "sightseeing",
@@ -449,7 +449,7 @@ export const HIGHLIGHTS = [
 export const FAQS = [
   {
     q: "How do I reach Ooty Royal Mist Retreat?",
-    a: "We're about 2.5–3 hrs (70 km) from Coimbatore International Airport, 10 minutes from Coonoor railway station, and 20 minutes from Ooty town via NH181. The Nilgiri Mountain Railway toy train from Mettupalayam to Coonoor takes ~3.5 hrs — book NMR seats a few weeks ahead, it's an experience in itself. Send us your ETA on WhatsApp and we'll meet you at the gate; station pickup is free, airport pickup can be arranged for ₹3,000.",
+    a: "We're about 2.5–3 hrs (70 km) from Coimbatore International Airport, 10 minutes from Coonoor railway station, and 20 minutes from Ooty town via NH181. The Nilgiri Mountain Railway toy train from Mettupalayam to Coonoor takes ~3.5 hrs — book NMR seats a few weeks ahead, it's an experience in itself. Send us your ETA on WhatsApp and we'll meet you at the gate; station pickup is free, airport pickup can be arranged on request — ask us for the current fare.",
   },
   {
     q: "Is food included in the tariff?",

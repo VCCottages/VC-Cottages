@@ -433,7 +433,7 @@ export const CONFIG_SECTIONS: ConfigSection[] = [
     title: "Extras (info only — paid at the property)",
     items: [
       { key: "extras.bbq", label: "BBQ / bonfire dinner pre-book", current: "₹800 per person", tag: "QUICK", type: "text" },
-      { key: "extras.airport", label: "Airport pickup (Coimbatore)", current: "₹3,000 one way", tag: "QUICK", type: "text" },
+      { key: "extras.airport", label: "Airport pickup (Coimbatore)", current: "On request", tag: "QUICK", type: "text" },
       { key: "extras.station", label: "Coonoor station pickup", current: "Free", tag: "QUICK", type: "text" },
       { key: "extras.chocolate", label: "Homemade chocolate", current: "“Always on the house”", tag: "QUICK", type: "text" },
       { key: "extras.walk", label: "Guided tea-estate walk", current: "7 AM, most mornings", tag: "QUICK", type: "text" },
@@ -448,7 +448,7 @@ export const CONFIG_SECTIONS: ConfigSection[] = [
         key: "taxis.services",
         label: "Taxi services offered",
         current:
-          "1. Station & bus-stand transfers — Coimbatore, Mettupalayam, Coonoor and Ooty railway stations & bus stands (fare on request)  2. Coimbatore Airport transfer — ₹3,000 one way  3. Local sightseeing trips — Ooty town & lake, Doddabetta peak, tea factory, toy-train points (fare on request)  4. Full-day taxi at disposal — approx. 8 hrs / 80 km (fare on request)",
+          "1. Station & bus-stand transfers — Coimbatore, Mettupalayam, Coonoor and Ooty railway stations & bus stands (fare on request)  2. Coimbatore Airport transfer — on request  3. Local sightseeing trips — Ooty town & lake, Doddabetta peak, tea factory, toy-train points (fare on request)  4. Full-day taxi at disposal — approx. 8 hrs / 80 km (fare on request)",
         note: "Send the exact fares any time and we'll publish them instead of “On request”.",
         tag: "QUICK",
         type: "textarea",
