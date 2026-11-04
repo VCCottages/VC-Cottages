@@ -3,10 +3,10 @@
 export const COTTAGE = {
   name: "VC Cottages",
   tagline: "A Homely Stay · Peaceful Vibes · Relaxed Moments",
-  location: "Bengal 7 Acra, Near Begal Tea Factory, Coonoor",
+  location: "Bengal 7 Acre, near Bengal Tea Factory, Coonoor",
   region: "Coonoor, The Nilgiris",
   description:
-    "Set on a quiet lane at 1,850 m above sea level on Bengal 7 Acre, just past the Begal Tea Factory in Coonoor, VC Cottages is a homely hill retreat wrapped in greenery. All five comfortable bedrooms come with their own attached bathroom and toilet, and open onto mountain, valley and tea-plantation views — mist rolls over the balcony almost every evening, and the bonfire corner keeps chilly Nilgiris nights warm. Book a bedroom from ₹3,000 a night or the whole 5-bedroom villa for ₹25,000 a night — complimentary home-style breakfast with every booking, and a free separate driver room when you take the villa. A homely stay with peaceful vibes and relaxed moments, where nature feels like home.",
+    "Set on a quiet lane at 1,850 m above sea level on Bengal 7 Acre, just past the Bengal Tea Factory in Coonoor, VC Cottages is a homely hill retreat wrapped in greenery. All five comfortable bedrooms come with their own attached bathroom and toilet, and open onto mountain, valley and tea-plantation views — mist rolls over the balcony almost every evening, and the bonfire corner keeps chilly Nilgiris nights warm. Book a bedroom from ₹3,000 a night or the whole 5-bedroom villa for ₹25,000 a night — complimentary home-style breakfast with every booking, and a free separate driver room when you take the villa. A homely stay with peaceful vibes and relaxed moments, where nature feels like home.",
   propertyType: "5-bedroom retreat · all attached baths",
   bedrooms: 5,
   beds: 7,
@@ -32,7 +32,7 @@ export const COTTAGE = {
   phone: "+91 94893 92414",
   altPhone: "+91 94423 69384",
   email: "ootyroyalmistretreat@gmail.com",
-  address: "Bengal 7 Acra, Near Begal Tea Factory, Coonoor, The Nilgiris, Tamil Nadu",
+  address: "Bengal 7 Acre, near Bengal Tea Factory, Coonoor, The Nilgiris, Tamil Nadu",
   mapEmbed:
     "https://www.openstreetmap.org/export/embed.html?bbox=76.7415%2C11.3223%2C76.7815%2C11.3623&layer=mapnik&marker=11.342329%2C76.761467",
   gstin: "33AIBPC7538GlZL",

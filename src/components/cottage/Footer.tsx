@@ -26,7 +26,7 @@ export default function Footer() {
             <div className="mt-4 flex items-center gap-2 text-sm text-cream/80">
               <Star className="h-4 w-4 fill-gold text-gold" />
               <span className="font-semibold">{COTTAGE.rating}</span>
-              <span>· {COTTAGE.reviewCount} verified guest reviews</span>
+              <span>· guest rating out of 5 · {COTTAGE.reviewCount} happy stays hosted</span>
             </div>
           </div>
 
@@ -40,8 +40,7 @@ export default function Footer() {
                 { v: "gallery" as const, l: "Photo Gallery" },
                 { v: "booking" as const, l: "Book Your Stay" },
                 { v: "about" as const, l: "About & Contact" },
-                { v: "admin" as const, l: "Host Login" },
-                { v: "config" as const, l: "Website Configuration" },
+                { v: "policies" as const, l: "Privacy & Policies" },
               ].map((i) => (
                 <li key={i.v}>
                   <button onClick={() => setView(i.v)} className="transition-colors hover:text-gold-soft">
@@ -90,7 +89,13 @@ export default function Footer() {
         <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-cream/15 pt-6 text-xs text-cream/55 sm:flex-row sm:items-center">
           <p>
             © 2026 VC Cottages · Bengal 7 Acre, Coonoor, The Nilgiris · All rights
-            reserved · GSTIN {COTTAGE.gstin}
+            reserved · GSTIN {COTTAGE.gstin} ·{" "}
+            <button
+              onClick={() => setView("policies")}
+              className="underline underline-offset-2 transition-colors hover:text-gold-soft"
+            >
+              Privacy &amp; Policies
+            </button>
           </p>
           <p className="flex items-center gap-4">
             <span className="inline-flex items-center gap-1.5">

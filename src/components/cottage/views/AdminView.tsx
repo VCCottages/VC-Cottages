@@ -32,7 +32,17 @@ type ConfigReq = {
   clientName: string; clientContact: string; status: string; createdAt: string;
 };
 
-const PASSCODE_KEY = "orm-admin-ok";
+const PASSCODE_KEY = "orm-admin-passcode";
+
+// Host API calls carry the passcode in a header — checked server-side on every
+// admin endpoint (timing-safe compare). Kept in sessionStorage for the tab only.
+function hostHeaders(): HeadersInit {
+  return {
+    "Content-Type": "application/json",
+    "x-host-passcode":
+      typeof window !== "undefined" ? sessionStorage.getItem(PASSCODE_KEY) ?? "" : "",
+  };
+}
 
 export default function AdminView() {
   const { toast } = useToast();
@@ -41,7 +51,7 @@ export default function AdminView() {
   const [checking, setChecking] = useState(false);
 
   useEffect(() => {
-    setAuthed(sessionStorage.getItem(PASSCODE_KEY) === "1");
+    setAuthed(!!sessionStorage.getItem(PASSCODE_KEY));
   }, []);
 
   async function login(e: React.FormEvent) {
@@ -54,10 +64,17 @@ export default function AdminView() {
         body: JSON.stringify({ passcode }),
       });
       if (res.ok) {
-        sessionStorage.setItem(PASSCODE_KEY, "1");
+        sessionStorage.setItem(PASSCODE_KEY, passcode);
         setAuthed(true);
       } else {
-        toast({ title: "Wrong passcode", description: "Hint for the demo: royal2026", variant: "destructive" });
+        const data = await res.json().catch(() => ({}));
+        toast({
+          title: res.status === 429 ? "Too many attempts" : "Wrong passcode",
+          description:
+            data.error ??
+            "Please check the host passcode and try again (it locks for 10 minutes after 6 failed attempts).",
+          variant: "destructive",
+        });
       }
     } finally {
       setChecking(false);
@@ -90,7 +107,7 @@ export default function AdminView() {
               {checking ? "Checking…" : "Unlock dashboard"}
             </button>
             <p className="text-center text-xs text-muted-foreground">
-              Demo passcode: <code className="rounded bg-sand px-1.5 py-0.5 font-mono">royal2026</code>
+              For the cottage host only · protected by rate limiting
             </p>
           </form>
         </div>
@@ -116,19 +133,29 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
     setLoading(true);
     try {
       const [b, bl, iq, cr] = await Promise.all([
-        fetch("/api/bookings").then((r) => r.json()),
-        fetch("/api/blocked-dates").then((r) => r.json()),
-        fetch("/api/inquiries").then((r) => r.json()),
-        fetch("/api/config-requests").then((r) => r.json()),
+        fetch("/api/bookings", { headers: hostHeaders() }),
+        fetch("/api/blocked-dates", { headers: hostHeaders() }),
+        fetch("/api/inquiries", { headers: hostHeaders() }),
+        fetch("/api/config-requests", { headers: hostHeaders() }),
       ]);
-      setBookings(b.bookings ?? []);
-      setBlocked(bl.blocked ?? []);
-      setInquiries(iq.inquiries ?? []);
-      setConfigReqs(cr.requests ?? []);
+      if ([b, bl, iq, cr].some((r) => r.status === 401)) {
+        onLogout();
+        toast({
+          title: "Session expired",
+          description: "Please sign in again to view the dashboard.",
+          variant: "destructive",
+        });
+        return;
+      }
+      const [bd, bld, iqd, crd] = await Promise.all([b.json(), bl.json(), iq.json(), cr.json()]);
+      setBookings(bd.bookings ?? []);
+      setBlocked(bld.blocked ?? []);
+      setInquiries(iqd.inquiries ?? []);
+      setConfigReqs(crd.requests ?? []);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [onLogout, toast]);
 
   useEffect(() => {
     load();
@@ -136,8 +163,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
 
   async function cancelBooking(id: string) {
     const res = await fetch(`/api/bookings/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
+      method: "PATCH", headers: hostHeaders(),
       body: JSON.stringify({ status: "CANCELLED" }),
     });
     if (res.ok) {
@@ -148,8 +174,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
 
   async function reinstateBooking(id: string) {
     const res = await fetch(`/api/bookings/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
+      method: "PATCH", headers: hostHeaders(),
       body: JSON.stringify({ status: "CONFIRMED" }),
     });
     if (res.ok) {
@@ -160,8 +185,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
 
   async function verifyPayment(id: string) {
     const res = await fetch(`/api/bookings/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
+      method: "PATCH", headers: hostHeaders(),
       body: JSON.stringify({ paymentStatus: "VERIFIED" }),
     });
     if (res.ok) {
@@ -174,8 +198,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
     e.preventDefault();
     if (!blockDate) return;
     const res = await fetch("/api/blocked-dates", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
+      method: "POST", headers: hostHeaders(),
       body: JSON.stringify({ date: blockDate, reason: blockReason || "Owner hold" }),
     });
     const data = await res.json();
@@ -189,7 +212,9 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
   }
 
   async function removeBlock(date: string) {
-    const res = await fetch(`/api/blocked-dates?date=${date}`, { method: "DELETE" });
+    const res = await fetch(`/api/blocked-dates?date=${date}`, {
+      method: "DELETE", headers: hostHeaders(),
+    });
     if (res.ok) {
       toast({ title: "Date unblocked" });
       load();
@@ -198,8 +223,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
 
   async function markInquiry(id: string, status: string) {
     const res = await fetch(`/api/inquiries/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
+      method: "PATCH", headers: hostHeaders(),
       body: JSON.stringify({ status }),
     });
     if (res.ok) load();
@@ -207,15 +231,16 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
 
   async function markConfigReq(id: string, status: string) {
     const res = await fetch(`/api/config-requests/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
+      method: "PATCH", headers: hostHeaders(),
       body: JSON.stringify({ status }),
     });
     if (res.ok) load();
   }
 
   async function deleteConfigReq(id: string) {
-    const res = await fetch(`/api/config-requests/${id}`, { method: "DELETE" });
+    const res = await fetch(`/api/config-requests/${id}`, {
+      method: "DELETE", headers: hostHeaders(),
+    });
     if (res.ok) {
       toast({ title: "Request discarded" });
       load();

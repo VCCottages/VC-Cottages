@@ -1,13 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { isHost, hostUnauthorized } from "@/lib/hostAuth";
 
 export const dynamic = "force-dynamic";
 
-// PATCH /api/config-requests/[id] → host marks NEW → IN_PROGRESS → DONE
+// PATCH /api/config-requests/[id] → host marks NEW → IN_PROGRESS → DONE — host only
 export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  if (!isHost(req)) return hostUnauthorized();
   try {
     const { id } = await params;
     const { status } = await req.json();
@@ -22,11 +24,12 @@ export async function PATCH(
   }
 }
 
-// DELETE /api/config-requests/[id] → discard a saved response
+// DELETE /api/config-requests/[id] → discard a saved response — host only
 export async function DELETE(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  if (!isHost(req)) return hostUnauthorized();
   try {
     const { id } = await params;
     await db.configRequest.delete({ where: { id } });

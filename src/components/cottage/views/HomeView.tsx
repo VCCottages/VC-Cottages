@@ -66,7 +66,7 @@ export default function HomeView() {
         <div className="relative mx-auto flex min-h-[78vh] max-w-6xl flex-col justify-end px-4 pb-14 pt-24 sm:min-h-[86vh] sm:px-6 sm:pb-20">
           <div className="max-w-2xl text-[#faf7ec]">
             <p className="anim-fade-up mb-3 inline-flex items-center gap-2 rounded-full bg-[#faf7ec]/15 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] backdrop-blur-sm">
-              <Sparkles className="h-3.5 w-3.5 text-gold" /> Guest favourite · 2026
+              <Sparkles className="h-3.5 w-3.5 text-gold" /> Guest favourite · rated {COTTAGE.rating}/5
             </p>
             <h1 className="anim-fade-up-1 font-display text-4xl font-semibold leading-[1.05] sm:text-6xl">
               VC Cottages

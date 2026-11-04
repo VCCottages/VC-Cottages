@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { isHost, hostUnauthorized } from "@/lib/hostAuth";
 
 export const dynamic = "force-dynamic";
 
@@ -14,8 +15,9 @@ export async function GET() {
   }
 }
 
-// POST /api/blocked-dates — host blocks a date
+// POST /api/blocked-dates — host blocks a date (host only)
 export async function POST(req: NextRequest) {
+  if (!isHost(req)) return hostUnauthorized();
   try {
     const { date, reason } = await req.json();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? "")) {
@@ -33,8 +35,9 @@ export async function POST(req: NextRequest) {
   }
 }
 
-// DELETE /api/blocked-dates?date=YYYY-MM-DD
+// DELETE /api/blocked-dates?date=YYYY-MM-DD — host only
 export async function DELETE(req: NextRequest) {
+  if (!isHost(req)) return hostUnauthorized();
   try {
     const date = req.nextUrl.searchParams.get("date");
     if (!date) {

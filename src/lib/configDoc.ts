@@ -51,7 +51,7 @@ export const CONFIG_SECTIONS: ConfigSection[] = [
         key: "brand.intro",
         label: "One-paragraph introduction (home + cottage page)",
         current:
-          "Set on a quiet lane at 1,850 m above sea level on Bengal 7 Acre, just past the Begal Tea Factory in Coonoor… (full text on the home page)",
+          "Set on a quiet lane at 1,850 m above sea level on Bengal 7 Acre, just past the Bengal Tea Factory in Coonoor… (full text on the home page)",
         tag: "QUICK",
         type: "textarea",
       },
@@ -100,7 +100,7 @@ export const CONFIG_SECTIONS: ConfigSection[] = [
       {
         key: "contact.address",
         label: "Full postal address",
-        current: "Bengal 7 Acra, Near Begal Tea Factory, Coonoor, The Nilgiris, Tamil Nadu",
+        current: "Bengal 7 Acre, near Bengal Tea Factory, Coonoor, The Nilgiris, Tamil Nadu",
         tag: "QUICK",
         type: "textarea",
       },
@@ -594,7 +594,7 @@ export const CONFIG_SECTIONS: ConfigSection[] = [
       {
         key: "pages.list",
         label: "Pages the site has",
-        current: "Home · The Cottage · Photo Gallery · Book Your Stay · About & Contact · Host Login · Website Configuration (this page).",
+        current: "Home · The Cottage · Photo Gallery · Book Your Stay · About & Contact · Privacy & Policies. (Host tools are unlisted — direct links only.)",
         note: "Want any renamed, reordered or hidden? Write it here.",
         tag: "QUICK",
         type: "textarea",

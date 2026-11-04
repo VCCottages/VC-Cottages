@@ -1,13 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { isHost, hostUnauthorized } from "@/lib/hostAuth";
 
 export const dynamic = "force-dynamic";
 
-// PATCH /api/bookings/[id] → change status (cancel / reinstate) or verify the UPI payment
+// PATCH /api/bookings/[id] → change status (cancel / reinstate) or verify the UPI payment — host only
 export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  if (!isHost(req)) return hostUnauthorized();
   try {
     const { id } = await params;
     const body = await req.json();

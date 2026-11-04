@@ -68,6 +68,7 @@ const MODES: {
       `Up to ${PRICING.villaMaxGuests} members · extra beds included free`,
       "Complimentary breakfast + bonfire evenings",
       "Free separate room for your drivers",
+      "Whole property to yourselves — the villa rate covers breakfast, bonfire, extra beds & the driver room, beyond just the 5 bedrooms",
     ],
   },
 ];

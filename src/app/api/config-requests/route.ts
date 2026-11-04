@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { isHost, hostUnauthorized } from "@/lib/hostAuth";
 
 export const dynamic = "force-dynamic";
 
@@ -11,8 +12,9 @@ type IncomingItem = {
   requestedValue?: unknown;
 };
 
-// GET /api/config-requests → all saved client responses (newest first)
-export async function GET() {
+// GET /api/config-requests → saved client responses (host only — owner contact data)
+export async function GET(req: NextRequest) {
+  if (!isHost(req)) return hostUnauthorized();
   try {
     const requests = await db.configRequest.findMany({
       orderBy: { createdAt: "desc" },

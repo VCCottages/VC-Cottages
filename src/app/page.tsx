@@ -11,6 +11,7 @@ import CottageView from "@/components/cottage/views/CottageView";
 import GalleryView from "@/components/cottage/views/GalleryView";
 import BookingView from "@/components/cottage/views/BookingView";
 import AboutView from "@/components/cottage/views/AboutView";
+import PoliciesView from "@/components/cottage/views/PoliciesView";
 import AdminView from "@/components/cottage/views/AdminView";
 import ConfigView from "@/components/cottage/views/ConfigView";
 
@@ -22,7 +23,7 @@ export default function Home() {
   useEffect(() => {
     const applyHash = () => {
       const h = window.location.hash.replace("#", "");
-      if (["home", "cottage", "gallery", "booking", "about", "admin", "config"].includes(h)) {
+      if (["home", "cottage", "gallery", "booking", "about", "policies", "admin", "config"].includes(h)) {
         useStore.setState({ view: h as ReturnType<typeof useStore.getState>["view"] });
       }
     };
@@ -40,6 +41,7 @@ export default function Home() {
         {view === "gallery" && <GalleryView />}
         {view === "booking" && <BookingView />}
         {view === "about" && <AboutView />}
+        {view === "policies" && <PoliciesView />}
         {view === "admin" && <AdminView />}
         {view === "config" && <ConfigView />}
       </main>

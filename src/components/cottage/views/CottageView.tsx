@@ -139,7 +139,7 @@ export default function CottageView() {
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1 rounded-full bg-pine-soft px-3 py-1 text-xs font-semibold text-pine">
-                  <BadgeCheck className="h-3.5 w-3.5" /> Guest favourite
+                  <BadgeCheck className="h-3.5 w-3.5" /> Guest favourite · {COTTAGE.rating}/5
                 </span>
                 <span className="inline-flex items-center gap-1 rounded-full bg-ember-soft px-3 py-1 text-xs font-semibold text-ember">
                   <Leaf className="h-3.5 w-3.5" /> {COTTAGE.propertyType}

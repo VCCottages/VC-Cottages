@@ -4,11 +4,13 @@ import {
   quoteStay, eachNight, nightsBetween, COTTAGE,
   ROOMS_TOTAL, minNightsFor, maxGuestsFor, roomTypeById, type BookingMode,
 } from "@/lib/cottage";
+import { isHost, hostUnauthorized } from "@/lib/hostAuth";
 
 export const dynamic = "force-dynamic";
 
-// GET /api/bookings → host list
-export async function GET() {
+// GET /api/bookings → host list (guest PII — host only)
+export async function GET(req: NextRequest) {
+  if (!isHost(req)) return hostUnauthorized();
   try {
     const bookings = await db.booking.findMany({ orderBy: { createdAt: "desc" } });
     return NextResponse.json({ bookings });

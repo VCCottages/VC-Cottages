@@ -3,6 +3,7 @@ import { Fraunces, Inter } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 import { ThemeProvider } from "@/components/cottage/ThemeProvider";
+import { BASE_URL } from "@/lib/siteUrl";
 
 const fraunces = Fraunces({
   variable: "--font-fraunces",
@@ -16,6 +17,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(BASE_URL),
   title: "VC Cottages — Stone Villa Homestay, Coonoor, Nilgiris",
   description:
     "Book VC Cottages — a 5-bedroom retreat on Bengal 7 Acre, Coonoor, every bedroom with its own attached bathroom. Private bedrooms from ₹3,000/night or the entire villa at ₹25,000/night with complimentary breakfast. Mountain views, bonfire evenings, free Wi-Fi. Direct booking, best rate guaranteed.",
@@ -27,10 +29,14 @@ export const metadata: Metadata = {
     "vc cottages coonoor",
     "Coonoor rooms 3000",
   ],
+  alternates: { canonical: "/" },
   openGraph: {
     title: "VC Cottages — 5-Bedroom Stone Villa, Coonoor, Nilgiris",
     description:
       "A homely stay, peaceful vibes, relaxed moments. Private bedrooms from ₹3,000/night, entire villa ₹25,000/night with breakfast included. Bengal 7 Acre, Coonoor. Direct booking — best rate guaranteed.",
+    url: BASE_URL,
+    siteName: "VC Cottages",
+    locale: "en_IN",
     type: "website",
   },
 };
@@ -45,6 +51,34 @@ export const viewport: Viewport = {
 // visitors who switch to the classic green look keep their choice on device.
 const brandInit = `try{var b=localStorage.getItem("orm-brand");document.documentElement.dataset.brand=b==="classic"?"classic":"royal";}catch(e){document.documentElement.dataset.brand="royal";}`;
 
+// Structured data — helps Google show rich results (rating, rooms, location).
+const jsonLd = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": ["LodgingBusiness", "VacationRental"],
+  name: "VC Cottages",
+  description:
+    "5-bedroom hill retreat in Coonoor, The Nilgiris — every bedroom with an attached bathroom. Private bedrooms from ₹3,000/night or the entire villa at ₹25,000/night with complimentary breakfast.",
+  url: BASE_URL,
+  telephone: "+91 94893 92414",
+  email: "ootyroyalmistretreat@gmail.com",
+  priceRange: "₹3,000 – ₹25,000 per night",
+  address: {
+    "@type": "PostalAddress",
+    streetAddress: "Bengal 7 Acre, near Bengal Tea Factory",
+    addressLocality: "Coonoor",
+    addressRegion: "Tamil Nadu",
+    addressCountry: "IN",
+  },
+  geo: { "@type": "GeoCoordinates", latitude: 11.342329, longitude: 76.761467 },
+  aggregateRating: { "@type": "AggregateRating", ratingValue: "4.88", reviewCount: "96" },
+  amenityFeature: [
+    { "@type": "LocationFeatureSpecification", name: "Free Wi-Fi", value: true },
+    { "@type": "LocationFeatureSpecification", name: "Free parking", value: true },
+    { "@type": "LocationFeatureSpecification", name: "Breakfast included", value: true },
+    { "@type": "LocationFeatureSpecification", name: "Pet friendly", value: true },
+  ],
+});
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -54,6 +88,10 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <body className={`${fraunces.variable} ${inter.variable} antialiased bg-background text-foreground`}>
         <script dangerouslySetInnerHTML={{ __html: brandInit }} />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: jsonLd }}
+        />
         <ThemeProvider>
           {children}
           <Toaster />

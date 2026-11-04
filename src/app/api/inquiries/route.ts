@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { isHost, hostUnauthorized } from "@/lib/hostAuth";
 
 export const dynamic = "force-dynamic";
 
-// GET /api/inquiries
-export async function GET() {
+// GET /api/inquiries — guest PII, host only
+export async function GET(req: NextRequest) {
+  if (!isHost(req)) return hostUnauthorized();
   try {
     const inquiries = await db.inquiry.findMany({ orderBy: { createdAt: "desc" } });
     return NextResponse.json({ inquiries });

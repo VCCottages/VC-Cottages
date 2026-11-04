@@ -1,13 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { isHost, hostUnauthorized } from "@/lib/hostAuth";
 
 export const dynamic = "force-dynamic";
 
-// PATCH /api/inquiries/[id] → mark read / resolved
+// PATCH /api/inquiries/[id] → mark read / resolved — host only
 export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  if (!isHost(req)) return hostUnauthorized();
   try {
     const { id } = await params;
     const { status } = await req.json();
