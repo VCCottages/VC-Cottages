@@ -5,6 +5,7 @@ import {
   ROOMS_TOTAL, minNightsFor, maxGuestsFor, roomTypeById, type BookingMode,
 } from "@/lib/cottage";
 import { isHost, hostUnauthorized } from "@/lib/hostAuth";
+import { sendBookingConfirmationEmail } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
 
@@ -146,7 +147,7 @@ export async function POST(req: NextRequest) {
     const amountPaid = paymentPlan === "ADVANCE" ? quote.advanceAmount : quote.totalAmount;
     const amountDue = quote.totalAmount - amountPaid;
 
-    const confirmationCode = `ORM-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+    const confirmationCode = `VC-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
 
     const booking = await db.booking.create({
       data: {
@@ -172,6 +173,26 @@ export async function POST(req: NextRequest) {
         specialRequests: specialRequests || null,
       },
     });
+
+    // Auto-mail booking confirmation
+    if (booking.guestEmail) {
+      sendBookingConfirmationEmail({
+        guestName: booking.guestName,
+        guestEmail: booking.guestEmail,
+        confirmationCode: booking.confirmationCode,
+        mode: booking.mode,
+        roomType: booking.roomType,
+        checkIn: booking.checkIn,
+        checkOut: booking.checkOut,
+        nights: booking.nights,
+        guests: booking.guests,
+        totalAmount: booking.totalAmount,
+        amountPaid: booking.amountPaid,
+        amountDue: booking.amountDue,
+        paymentPlan: booking.paymentPlan,
+        paymentStatus: booking.paymentStatus,
+      }).catch((err) => console.error("Booking email dispatch error:", err));
+    }
 
     return NextResponse.json({
       booking: {

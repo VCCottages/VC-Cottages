@@ -22,7 +22,7 @@ import { useToast } from "@/hooks/use-toast";
 import {
   ArrowLeft, ArrowRight, CalendarDays, Users, Smartphone, CheckCircle2,
   PartyPopper, MessageCircle, ShieldCheck, Loader2, BedDouble, Home, Coffee,
-  QrCode, Copy, BadgeCheck, Hourglass, Car, X, Building2,
+  QrCode, Copy, BadgeCheck, Hourglass, Car, X, Building2, Printer,
 } from "lucide-react";
 import QRCode from "qrcode";
 import { cn } from "@/lib/utils";
@@ -103,6 +103,7 @@ export default function BookingView() {
   const [payPlan, setPayPlan] = useState<"FULL" | "ADVANCE">("FULL");
   const [placing, setPlacing] = useState(false);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  const [copiedCode, setCopiedCode] = useState(false);
   const [taxis, setTaxis] = useState<string[]>([]);
   const [taxiPopup, setTaxiPopup] = useState<"closed" | "ask" | "choose">("closed");
   const [upiFallback, setUpiFallback] = useState(false);
@@ -209,6 +210,21 @@ export default function BookingView() {
       .then(() => {
         setCopiedUpi(true);
         setTimeout(() => setCopiedUpi(false), 2000);
+      })
+      .catch(() => {});
+  }
+
+  function copyBookingCode() {
+    if (!confirmation?.confirmationCode) return;
+    navigator.clipboard
+      ?.writeText(confirmation.confirmationCode)
+      .then(() => {
+        setCopiedCode(true);
+        toast({
+          title: "Booking code copied",
+          description: `${confirmation.confirmationCode} copied to clipboard.`,
+        });
+        setTimeout(() => setCopiedCode(false), 2000);
       })
       .catch(() => {});
   }
@@ -927,127 +943,311 @@ export default function BookingView() {
 
           {/* ── Step 4: confirmation ── */}
           {step === 4 && confirmation && (
-            <section className="overflow-hidden rounded-2xl border border-pine/30 bg-card">
-              <div className="bg-pine px-6 py-10 text-center text-cream sm:px-10">
-                <PartyPopper className="mx-auto h-12 w-12 text-gold" />
-                <h2 className="mt-4 font-display text-2xl font-semibold sm:text-3xl">
+            <section className="overflow-hidden rounded-3xl border border-border bg-card shadow-2xl transition-all">
+              {/* Luxury celebratory header banner (consistent dark forest / gold in both modes) */}
+              <div className="relative overflow-hidden bg-gradient-to-br from-[#122e1e] via-[#0d2317] to-[#07150d] px-6 py-10 text-center text-white sm:px-10 border-b border-gold/30">
+                {/* Ambient glow effect */}
+                <div className="pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 h-64 w-96 rounded-full bg-gold/15 blur-3xl" />
+
+                <div className="relative mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-gold/20 border border-gold/40 text-gold shadow-lg shadow-gold/10">
+                  <PartyPopper className="h-8 w-8 text-[#f3c64f]" />
+                </div>
+
+                <h2 className="relative mt-4 font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
                   You&apos;re going to the mountains!
                 </h2>
-                <p className="mt-2 text-sm text-cream/85">
-                  Your dates are blocked — Murugan has the kettle on while Reception verifies
-                  your UPI payment.
+
+                <p className="relative mx-auto mt-2 max-w-lg text-sm text-white/85 sm:text-base">
+                  Your reservation is blocked at VC Cottages · Reception is verifying your UPI payment.
                 </p>
-                <p className="mt-5 inline-block rounded-xl bg-cream/15 px-6 py-3 font-mono text-lg font-bold tracking-wider backdrop-blur">
-                  {confirmation.confirmationCode}
-                </p>
-              </div>
-              <div className="grid gap-6 p-6 sm:grid-cols-2 sm:p-8">
-                <div>
-                  <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Your stay</h3>
-                  <ul className="mt-3 space-y-2.5 text-sm text-cocoa">
-                    <li><strong className="text-bark">Guest:</strong> {confirmation.guestName}</li>
-                    <li>
-                      <strong className="text-bark">Stay:</strong>{" "}
-                      {confirmation.mode === "ROOM"
-                        ? confirmation.roomType ?? "Private bedroom"
-                        : "Entire villa (all 5 bedrooms)"}
-                    </li>
-                    <li><strong className="text-bark">Check-in:</strong> {formatDateShort(confirmation.checkIn)}, {COTTAGE.checkInWindow}</li>
-                    <li><strong className="text-bark">Check-out:</strong> {formatDateShort(confirmation.checkOut)}, by {COTTAGE.checkOutTime}</li>
-                    <li><strong className="text-bark">Guests:</strong> {confirmation.guests}</li>
-                    <li><strong className="text-bark">Total:</strong> {formatINR(confirmation.totalAmount)}</li>
-                    <li>
-                      <strong className="text-bark">Paid now:</strong> {formatINR(confirmation.amountPaid)}{" "}
-                      <span className="text-xs text-muted-foreground">({confirmation.paymentPlan === "ADVANCE" ? "25% advance" : "full payment"})</span>
-                    </li>
-                    {confirmation.upiRef && (
-                      <li>
-                        <strong className="text-bark">UPI reference:</strong>{" "}
-                        <span className="font-mono text-xs font-semibold">{confirmation.upiRef}</span>
-                      </li>
-                    )}
-                    <li>
-                      <strong className="text-bark">Payment check:</strong>{" "}
-                      <span
-                        className={cn(
-                          "ml-1 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold",
-                          confirmation.paymentStatus === "VERIFIED"
-                            ? "bg-pine-soft text-pine"
-                            : "bg-gold-soft text-gold-deep"
-                        )}
-                      >
-                        {confirmation.paymentStatus === "VERIFIED" ? (
-                          <>
-                            <BadgeCheck className="h-3 w-3" /> Verified
-                          </>
-                        ) : (
-                          <>
-                            <Hourglass className="h-3 w-3" /> Verification pending
-                          </>
-                        )}
-                      </span>
-                      {confirmation.paymentStatus !== "VERIFIED" && (
-                        <span className="block text-xs text-muted-foreground">
-                          We&apos;ll match your UTR against our bank statement and receipt you on
-                          WhatsApp shortly.
-                        </span>
+
+                {/* Ticket-style Booking Code with 1-click copy */}
+                <div className="relative mt-6 inline-flex flex-col items-center">
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-[#f3c64f]">
+                    Official Booking Reference
+                  </span>
+                  <div className="mt-1.5 flex items-center gap-2.5 rounded-2xl bg-white/10 px-5 py-2.5 border border-white/20 backdrop-blur-md shadow-lg">
+                    <span className="font-mono text-xl font-bold tracking-widest text-white sm:text-2xl">
+                      {confirmation.confirmationCode}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={copyBookingCode}
+                      className="ml-1 inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-white/25 active:scale-95 transition"
+                      title="Copy confirmation code"
+                    >
+                      {copiedCode ? (
+                        <>
+                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-300" />
+                          <span className="text-emerald-200">Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" />
+                          <span>Copy</span>
+                        </>
                       )}
-                    </li>
-                    <li>
-                      <strong className="text-bark">GSTIN:</strong>{" "}
-                      <span className="font-mono text-xs">{COTTAGE.gstin}</span>
-                    </li>
-                    {confirmation.amountDue > 0 && (
-                      <li>
-                        <strong className="text-bark">Due at check-in:</strong>{" "}
-                        <span className="font-semibold text-gold-deep">{formatINR(confirmation.amountDue)}</span>
-                      </li>
-                    )}
-                    {confirmation.specialRequests?.includes("Taxi requested:") && (
-                      <li>
-                        <strong className="text-bark">Taxi:</strong>{" "}
-                        {confirmation.specialRequests?.split("Taxi requested: ")[1]}
-                        <span className="block text-xs text-muted-foreground">
-                          Paid to the driver · fare confirmed on WhatsApp
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* 2-Column Voucher Body: Left = Receipt, Right = Next Steps */}
+              <div className="grid gap-6 p-6 sm:p-8 lg:grid-cols-2">
+                {/* Column 1: Reservation Voucher */}
+                <div className="flex flex-col justify-between rounded-2xl border border-border/80 bg-secondary/35 p-6 backdrop-blur-sm">
+                  <div>
+                    <div className="flex items-center justify-between pb-3.5 border-b border-border/70">
+                      <div className="flex items-center gap-2">
+                        <Building2 className="h-4 w-4 text-gold-deep dark:text-gold" />
+                        <h3 className="text-xs font-bold uppercase tracking-wider text-bark">
+                          Reservation Summary
+                        </h3>
+                      </div>
+                      <span className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
+                        {confirmation.mode === "ROOM" ? "Room Stay" : "Entire Villa"}
+                      </span>
+                    </div>
+
+                    <div className="mt-4 space-y-3 text-sm">
+                      <div className="flex justify-between items-start gap-2">
+                        <span className="text-muted-foreground">Guest Name:</span>
+                        <span className="font-semibold text-bark text-right">{confirmation.guestName}</span>
+                      </div>
+
+                      <div className="flex justify-between items-start gap-2">
+                        <span className="text-muted-foreground">Selected Stay:</span>
+                        <span className="font-semibold text-bark text-right">
+                          {confirmation.mode === "ROOM"
+                            ? confirmation.roomType ?? "Deluxe Bedroom"
+                            : "Entire Villa (5 Bedrooms · Up to 20 Guests)"}
                         </span>
-                      </li>
-                    )}
-                  </ul>
+                      </div>
+
+                      <div className="flex justify-between items-center gap-2">
+                        <span className="text-muted-foreground">Check-in:</span>
+                        <span className="font-medium text-bark text-right">
+                          {formatDateShort(confirmation.checkIn)}, {COTTAGE.checkInWindow}
+                        </span>
+                      </div>
+
+                      <div className="flex justify-between items-center gap-2">
+                        <span className="text-muted-foreground">Check-out:</span>
+                        <span className="font-medium text-bark text-right">
+                          {formatDateShort(confirmation.checkOut)}, by {COTTAGE.checkOutTime}
+                        </span>
+                      </div>
+
+                      <div className="flex justify-between items-center gap-2">
+                        <span className="text-muted-foreground">Stay Duration:</span>
+                        <span className="font-medium text-bark text-right">
+                          {confirmation.nights} {confirmation.nights === 1 ? "night" : "nights"} · {confirmation.guests} guests
+                        </span>
+                      </div>
+
+                      {/* Payment details card */}
+                      <div className="mt-4 rounded-xl border border-border/70 bg-card p-4 space-y-2.5 shadow-xs">
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">Total Stay Amount:</span>
+                          <span className="font-bold text-bark">{formatINR(confirmation.totalAmount)}</span>
+                        </div>
+
+                        <div className="flex justify-between text-sm items-center">
+                          <span className="text-muted-foreground">Paid Online Now:</span>
+                          <div className="text-right">
+                            <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                              {formatINR(confirmation.amountPaid)}
+                            </span>
+                            <span className="ml-1 text-[11px] text-muted-foreground">
+                              ({confirmation.paymentPlan === "ADVANCE" ? "25% advance" : "full payment"})
+                            </span>
+                          </div>
+                        </div>
+
+                        {confirmation.upiRef && (
+                          <div className="flex justify-between text-xs items-center pt-1 border-t border-border/40">
+                            <span className="text-muted-foreground">UPI Reference (UTR):</span>
+                            <span className="font-mono font-bold text-bark">{confirmation.upiRef}</span>
+                          </div>
+                        )}
+
+                        <div className="flex justify-between items-start pt-2 border-t border-border/50">
+                          <span className="text-xs text-muted-foreground">Verification:</span>
+                          <div className="text-right">
+                            <span
+                              className={cn(
+                                "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                                confirmation.paymentStatus === "VERIFIED"
+                                  ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                                  : "bg-amber-500/15 text-amber-600 dark:text-amber-400"
+                              )}
+                            >
+                              {confirmation.paymentStatus === "VERIFIED" ? (
+                                <>
+                                  <BadgeCheck className="h-3.5 w-3.5" /> Payment Verified
+                                </>
+                              ) : (
+                                <>
+                                  <Hourglass className="h-3.5 w-3.5" /> Verification Pending
+                                </>
+                              )}
+                            </span>
+                            {confirmation.paymentStatus !== "VERIFIED" && (
+                              <p className="mt-1 text-[11px] text-muted-foreground max-w-[210px] leading-tight text-right ml-auto">
+                                Matching UTR with bank statement. Official receipt sent on WhatsApp shortly.
+                              </p>
+                            )}
+                          </div>
+                        </div>
+
+                        {confirmation.amountDue > 0 && (
+                          <div className="flex justify-between items-center pt-2 border-t border-amber-500/30 text-sm bg-amber-500/10 -mx-4 -mb-4 p-3 rounded-b-xl">
+                            <span className="font-medium text-amber-800 dark:text-amber-200">
+                              Payable at Check-in:
+                            </span>
+                            <span className="font-bold text-amber-900 dark:text-amber-100 text-base">
+                              {formatINR(confirmation.amountDue)}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+
+                      {confirmation.specialRequests?.includes("Taxi requested:") && (
+                        <div className="mt-3 flex items-start gap-2 rounded-lg bg-card p-3 border border-border/50 text-xs">
+                          <Car className="h-4 w-4 text-gold-deep shrink-0 mt-0.5" />
+                          <div>
+                            <p className="font-semibold text-bark">
+                              Taxi: {confirmation.specialRequests?.split("Taxi requested: ")[1]}
+                            </p>
+                            <p className="text-muted-foreground text-[11px]">
+                              Paid directly to the driver · fare & driver details confirmed on WhatsApp
+                            </p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="mt-5 pt-3 border-t border-border/50 text-[11px] text-muted-foreground flex justify-between items-center">
+                    <span>GSTIN: {COTTAGE.gstin}</span>
+                    <span>Bengal 7 Acre, Coonoor</span>
+                  </div>
                 </div>
-                <div className="rounded-xl bg-sand/60 p-5">
-                  <h3 className="text-sm font-semibold text-bark">What happens next</h3>
-                  <ol className="mt-2.5 list-decimal space-y-1.5 pl-4 text-sm text-cocoa">
-                    <li>We verify your UPI payment &amp; email the receipt</li>
-                    <li>Reception WhatsApps you within an hour</li>
-                    {confirmation.amountDue > 0 && (
-                      <li>Pay the balance of {formatINR(confirmation.amountDue)} at check-in (cash / card / UPI)</li>
-                    )}
-                    <li>
-                      {confirmation.mode === "ROOM"
-                        ? "Breakfast menu arranged on arrival — it's on the house"
-                        : "Breakfast, bonfire & driver room arranged before arrival"}
-                    </li>
-                    {confirmation.specialRequests?.includes("Taxi requested:") && (
-                      <li>Taxi fare confirmed on WhatsApp — pay the driver directly (cash / UPI)</li>
-                    )}
-                    <li>Free cancellation until 24 hours before check-in</li>
-                  </ol>
+
+                {/* Column 2: What Happens Next */}
+                <div className="flex flex-col justify-between rounded-2xl border border-border/80 bg-secondary/35 p-6 backdrop-blur-sm">
+                  <div>
+                    <div className="flex items-center gap-2 pb-3.5 border-b border-border/70">
+                      <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-bark">
+                        What Happens Next
+                      </h3>
+                    </div>
+
+                    <div className="mt-4 space-y-4 text-sm text-cocoa">
+                      <div className="flex items-start gap-3">
+                        <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary text-xs font-bold">
+                          1
+                        </div>
+                        <div>
+                          <p className="font-semibold text-bark">Payment Verification & Receipt</p>
+                          <p className="text-xs text-muted-foreground mt-0.5">
+                            Reception matches your UPI reference with our bank account and emails your receipt.
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-start gap-3">
+                        <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary text-xs font-bold">
+                          2
+                        </div>
+                        <div>
+                          <p className="font-semibold text-bark">WhatsApp Concierge Within 1 Hour</p>
+                          <p className="text-xs text-muted-foreground mt-0.5">
+                            We&apos;ll send you the exact location map pin, caretaker Murugan&apos;s direct number, and check-in details.
+                          </p>
+                        </div>
+                      </div>
+
+                      {confirmation.amountDue > 0 && (
+                        <div className="flex items-start gap-3">
+                          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-400 text-xs font-bold">
+                            3
+                          </div>
+                          <div>
+                            <p className="font-semibold text-bark">Balance at Check-in</p>
+                            <p className="text-xs text-muted-foreground mt-0.5">
+                              Pay the remaining {formatINR(confirmation.amountDue)} at check-in via cash, card, or UPI.
+                            </p>
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="flex items-start gap-3">
+                        <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary text-xs font-bold">
+                          {confirmation.amountDue > 0 ? "4" : "3"}
+                        </div>
+                        <div>
+                          <p className="font-semibold text-bark">Complimentary Inclusions</p>
+                          <p className="text-xs text-muted-foreground mt-0.5">
+                            {confirmation.mode === "ROOM"
+                              ? "Complimentary home-style Nilgiri breakfast arranged each morning — on the house."
+                              : "Home-style breakfast, evening bonfire with music, and free separate driver room arranged."}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-start gap-3">
+                        <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-bold">
+                          {confirmation.amountDue > 0 ? "5" : "4"}
+                        </div>
+                        <div>
+                          <p className="font-semibold text-bark">Free Cancellation</p>
+                          <p className="text-xs text-muted-foreground mt-0.5">
+                            Plans change? Free cancellation with full refund up to 24 hours before check-in.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Immediate assistance box */}
+                  <div className="mt-6 rounded-xl bg-card p-3.5 border border-border/60 text-xs">
+                    <p className="font-semibold text-bark">Need immediate assistance?</p>
+                    <p className="text-muted-foreground mt-0.5 text-[11px]">
+                      Call Reception directly at <a href={`tel:${COTTAGE.phone}`} className="underline font-semibold text-bark">{COTTAGE.phone}</a> or message us on WhatsApp below.
+                    </p>
+                  </div>
                 </div>
-                <div className="sm:col-span-2 flex flex-wrap gap-3">
+
+                {/* Bottom Action Bar */}
+                <div className="lg:col-span-2 pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                   <a
                     href={whatsappLink(
-                      `Hi VC Cottages! I just booked the ${confirmation.mode === "ROOM" ? "private bedroom" : "entire villa"} — confirmation ${confirmation.confirmationCode} (${formatDateShort(confirmation.checkIn)} → ${formatDateShort(confirmation.checkOut)}, ${confirmation.guests} guests). See you soon!`
+                      `Hi VC Cottages! I just booked the ${confirmation.mode === "ROOM" ? (confirmation.roomType ?? "private room") : "entire villa"} — confirmation ${confirmation.confirmationCode} (${formatDateShort(confirmation.checkIn)} → ${formatDateShort(confirmation.checkOut)}, ${confirmation.guests} guests). Looking forward to our stay!`
                     )}
-                    target="_blank" rel="noreferrer"
-                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#25D366] px-6 py-3.5 text-base font-semibold text-white shadow transition hover:brightness-105"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#25D366] hover:bg-[#20ba59] px-6 py-3.5 text-base font-bold text-white shadow-md transition active:scale-[0.99]"
                   >
-                    <MessageCircle className="h-5 w-5" /> Message Reception
+                    <MessageCircle className="h-5 w-5" /> Message Reception on WhatsApp
                   </a>
+
                   <button
-                    onClick={() => { setView("home"); }}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-border px-6 py-3.5 text-base font-semibold text-bark transition hover:bg-sand"
+                    type="button"
+                    onClick={() => window.print()}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-card px-5 py-3.5 text-sm font-semibold text-bark shadow-xs hover:bg-secondary transition active:scale-[0.99]"
+                    title="Print or save PDF receipt"
                   >
-                    Back to home
+                    <Printer className="h-4 w-4 text-muted-foreground" /> Print / Save Voucher
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => { setView("home"); }}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-card px-5 py-3.5 text-sm font-semibold text-bark shadow-xs hover:bg-secondary transition active:scale-[0.99]"
+                  >
+                    Back to Home
                   </button>
                 </div>
               </div>

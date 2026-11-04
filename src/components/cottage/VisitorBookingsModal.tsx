@@ -22,6 +22,8 @@ import {
   Home,
   RefreshCw,
   ExternalLink,
+  XCircle,
+  AlertTriangle,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useStore } from "@/lib/store";
@@ -44,6 +46,8 @@ type VisitorBooking = {
   amountDue: number;
   paymentStatus: string;
   status: string;
+  cancellationReason?: string | null;
+  cancelledAt?: string | null;
   specialRequests: string | null;
   createdAt: string;
 };
@@ -163,7 +167,11 @@ export default function VisitorBookingsModal({
               return (
                 <div
                   key={b.id}
-                  className="rounded-xl border border-border bg-card p-4 shadow-sm transition hover:border-gold/50"
+                  className={`rounded-xl border p-4 shadow-sm transition hover:border-gold/50 ${
+                    b.status === "CANCELLED"
+                      ? "border-destructive/30 bg-card/75"
+                      : "border-border bg-card"
+                  }`}
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2 border-b border-border/60 pb-3">
                     <div className="flex items-center gap-2">
@@ -197,25 +205,32 @@ export default function VisitorBookingsModal({
                           <Copy className="h-3 w-3 text-muted-foreground" />
                         )}
                       </button>
-                      <span
-                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                          isVerified
-                            ? "bg-pine/15 text-pine"
-                            : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
-                        }`}
-                      >
-                        {isVerified ? (
-                          <>
-                            <CheckCircle2 className="h-3 w-3" />
-                            Confirmed
-                          </>
-                        ) : (
-                          <>
-                            <Hourglass className="h-3 w-3" />
-                            Verifying Payment
-                          </>
-                        )}
-                      </span>
+                      {b.status === "CANCELLED" ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-destructive/15 px-2.5 py-0.5 text-xs font-semibold text-destructive">
+                          <XCircle className="h-3 w-3" />
+                          Cancelled
+                        </span>
+                      ) : (
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                            isVerified
+                              ? "bg-pine/15 text-pine"
+                              : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                          }`}
+                        >
+                          {isVerified ? (
+                            <>
+                              <CheckCircle2 className="h-3 w-3" />
+                              Confirmed
+                            </>
+                          ) : (
+                            <>
+                              <Hourglass className="h-3 w-3" />
+                              Verifying Payment
+                            </>
+                          )}
+                        </span>
+                      )}
                     </div>
                   </div>
 
@@ -247,32 +262,51 @@ export default function VisitorBookingsModal({
                     </div>
                   </div>
 
-                  {b.amountDue > 0 && (
-                    <div className="mt-3 flex items-center justify-between rounded-lg bg-sand/60 px-3 py-2 text-xs text-cocoa">
-                      <span>
-                        Paid: <strong className="text-bark">{formatINR(b.amountPaid)}</strong> (
-                        {b.paymentPlan === "ADVANCE" ? "25% advance" : "Full"})
-                      </span>
-                      <span>
-                        Due at check-in:{" "}
-                        <strong className="text-ember font-bold">
-                          {formatINR(b.amountDue)}
-                        </strong>
-                      </span>
+                  {b.status === "CANCELLED" ? (
+                    <div className="mt-3 rounded-lg border border-destructive/25 bg-destructive/5 p-3 text-xs">
+                      <div className="flex items-center gap-1.5 font-semibold text-destructive">
+                        <AlertTriangle className="h-4 w-4 shrink-0" />
+                        <span>This reservation was cancelled by the host</span>
+                      </div>
+                      {b.cancellationReason && (
+                        <p className="mt-1.5 text-xs text-muted-foreground">
+                          <strong className="text-bark">Reason:</strong> {b.cancellationReason}
+                        </p>
+                      )}
+                      <p className="mt-1 text-[11px] text-muted-foreground">
+                        Have questions regarding your cancellation or advance payment? Tap below to chat with the host.
+                      </p>
                     </div>
+                  ) : (
+                    b.amountDue > 0 && (
+                      <div className="mt-3 flex items-center justify-between rounded-lg bg-sand/60 px-3 py-2 text-xs text-cocoa">
+                        <span>
+                          Paid: <strong className="text-bark">{formatINR(b.amountPaid)}</strong> (
+                          {b.paymentPlan === "ADVANCE" ? "25% advance" : "Full"})
+                        </span>
+                        <span>
+                          Due at check-in:{" "}
+                          <strong className="text-ember font-bold">
+                            {formatINR(b.amountDue)}
+                          </strong>
+                        </span>
+                      </div>
+                    )
                   )}
 
                   <div className="mt-3 flex items-center justify-end gap-2 pt-2">
                     <a
                       href={whatsappLink(
-                        `Hi VC Cottages! Checking on my booking ${b.confirmationCode} (${formatDateShort(b.checkIn)} → ${formatDateShort(b.checkOut)}).`
+                        b.status === "CANCELLED"
+                          ? `Hi VC Cottages! My booking ${b.confirmationCode} (${formatDateShort(b.checkIn)} → ${formatDateShort(b.checkOut)}) was cancelled. Could you please assist me?`
+                          : `Hi VC Cottages! Checking on my booking ${b.confirmationCode} (${formatDateShort(b.checkIn)} → ${formatDateShort(b.checkOut)}).`
                       )}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-bark transition hover:bg-sand"
                     >
                       <MessageCircle className="h-3.5 w-3.5 text-emerald-600" />
-                      Host on WhatsApp
+                      {b.status === "CANCELLED" ? "Inquire about cancellation" : "Host on WhatsApp"}
                     </a>
                   </div>
                 </div>

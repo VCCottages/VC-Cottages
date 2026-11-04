@@ -5,6 +5,16 @@ import { formatINR, formatDateShort, toISODate } from "@/lib/cottage";
 import { useStore } from "@/lib/store";
 import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Lock, Loader2, LogOut, CalendarOff, CalendarCheck2, Inbox, BookOpen,
@@ -19,7 +29,10 @@ type Booking = {
   guestPhone: string; checkIn: string; checkOut: string; nights: number;
   guests: number; totalAmount: number; paymentPlan: string; amountPaid: number; amountDue: number;
   upiRef: string | null; paymentStatus: string;
-  status: string; specialRequests: string | null;
+  status: string;
+  cancellationReason?: string | null;
+  cancelledAt?: string | null;
+  specialRequests: string | null;
   createdAt: string;
 };
 type Blocked = { id: string; date: string; reason: string | null };
@@ -134,6 +147,9 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
   const [loading, setLoading] = useState(true);
   const [blockDate, setBlockDate] = useState("");
   const [blockReason, setBlockReason] = useState("");
+  const [cancelTarget, setCancelTarget] = useState<Booking | null>(null);
+  const [cancelReason, setCancelReason] = useState("Guest requested cancellation");
+  const [cancelling, setCancelling] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -175,14 +191,33 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
     load();
   }, [load]);
 
-  async function cancelBooking(id: string) {
-    const res = await fetch(`/api/bookings/${id}`, {
-      method: "PATCH", headers: hostHeaders(),
-      body: JSON.stringify({ status: "CANCELLED" }),
-    });
-    if (res.ok) {
-      toast({ title: "Booking cancelled", description: "The dates are free again." });
-      load();
+  async function submitCancellation() {
+    if (!cancelTarget) return;
+    setCancelling(true);
+    try {
+      const res = await fetch(`/api/bookings/${cancelTarget.id}`, {
+        method: "PATCH",
+        headers: hostHeaders(),
+        body: JSON.stringify({
+          status: "CANCELLED",
+          cancellationReason: cancelReason.trim() || "Cancelled by host",
+        }),
+      });
+      if (res.ok) {
+        toast({
+          title: "Booking cancelled",
+          description: "Dates freed and update email sent to guest.",
+        });
+        setCancelTarget(null);
+        setCancelReason("Guest requested cancellation");
+        load();
+      } else {
+        toast({ title: "Failed to cancel booking", variant: "destructive" });
+      }
+    } catch {
+      toast({ title: "Failed to cancel booking", variant: "destructive" });
+    } finally {
+      setCancelling(false);
     }
   }
 
@@ -429,6 +464,11 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
                         )}
                       </span>
                     </div>
+                    {b.status === "CANCELLED" && b.cancellationReason && (
+                      <div className="mt-2 rounded-lg bg-destructive/10 p-2 text-xs text-destructive">
+                        <strong>Reason:</strong> {b.cancellationReason}
+                      </div>
+                    )}
                     <div className="mt-3 flex items-center justify-between gap-2 border-t border-border pt-3">
                       <span
                         className={cn(
@@ -449,7 +489,10 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
                         )}
                         {b.status === "CONFIRMED" ? (
                           <button
-                            onClick={() => cancelBooking(b.id)}
+                            onClick={() => {
+                              setCancelTarget(b);
+                              setCancelReason("Guest requested cancellation");
+                            }}
                             className="inline-flex items-center gap-1 rounded-lg border border-destructive/40 px-2.5 py-1.5 text-xs font-medium text-destructive transition hover:bg-destructive/10"
                           >
                             <X className="h-3 w-3" /> Cancel
@@ -555,6 +598,14 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
                         >
                           {b.status}
                         </span>
+                        {b.status === "CANCELLED" && b.cancellationReason && (
+                          <span
+                            className="mt-1 block max-w-[140px] truncate text-[11px] text-destructive italic"
+                            title={b.cancellationReason}
+                          >
+                            Reason: {b.cancellationReason}
+                          </span>
+                        )}
                       </td>
                       <td className="px-4 py-3 text-right">
                         <div className="flex items-center justify-end gap-1.5">
@@ -568,7 +619,10 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
                           )}
                           {b.status === "CONFIRMED" ? (
                             <button
-                              onClick={() => cancelBooking(b.id)}
+                              onClick={() => {
+                                setCancelTarget(b);
+                                setCancelReason("Guest requested cancellation");
+                              }}
                               className="inline-flex items-center gap-1 rounded-lg border border-destructive/40 px-2.5 py-1.5 text-xs font-medium text-destructive transition hover:bg-destructive/10"
                             >
                               <X className="h-3 w-3" /> Cancel
@@ -857,6 +911,89 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
           )}
         </TabsContent>
       </Tabs>
+
+      {/* ── Host Cancellation Dialog with Reason ── */}
+      <Dialog open={!!cancelTarget} onOpenChange={(open) => !open && setCancelTarget(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-display text-xl text-bark">Cancel Reservation</DialogTitle>
+            <DialogDescription className="text-xs text-muted-foreground">
+              {cancelTarget && (
+                <span>
+                  Guest: <strong className="text-bark">{cancelTarget.guestName}</strong> ({cancelTarget.confirmationCode}) · {formatDateShort(cancelTarget.checkIn)} → {formatDateShort(cancelTarget.checkOut)}
+                </span>
+              )}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-3 py-2">
+            <div>
+              <Label htmlFor="cancel-reason" className="text-xs font-semibold text-cocoa">
+                Reason for cancellation (included in customer update email)
+              </Label>
+              <Textarea
+                id="cancel-reason"
+                rows={3}
+                value={cancelReason}
+                onChange={(e) => setCancelReason(e.target.value)}
+                placeholder="e.g. Guest requested cancellation / Maintenance / Weather"
+                className="mt-1.5"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <span className="text-[11px] font-medium text-muted-foreground">Quick reason presets:</span>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  "Guest requested cancellation",
+                  "Dates unavailable / Maintenance",
+                  "Payment not received",
+                  "Weather / Travel disruption",
+                  "Rescheduled to different dates",
+                ].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setCancelReason(preset)}
+                    className={cn(
+                      "rounded-full border px-2.5 py-1 text-[11px] transition",
+                      cancelReason === preset
+                        ? "border-ember bg-ember/10 font-semibold text-ember"
+                        : "border-border text-muted-foreground hover:bg-sand hover:text-bark"
+                    )}
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <p className="rounded-lg bg-amber-500/10 p-2.5 text-[11px] leading-relaxed text-amber-900 dark:text-amber-200">
+              Cancelling will free up the dates on the availability calendar and dispatch an automatic update email to <strong className="font-mono">{cancelTarget?.guestEmail}</strong>.
+            </p>
+          </div>
+
+          <DialogFooter className="gap-2 sm:justify-end">
+            <button
+              type="button"
+              onClick={() => setCancelTarget(null)}
+              disabled={cancelling}
+              className="rounded-xl border border-border px-4 py-2 text-xs font-semibold text-bark hover:bg-sand"
+            >
+              Keep Reservation
+            </button>
+            <button
+              type="button"
+              onClick={submitCancellation}
+              disabled={cancelling}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-destructive px-4 py-2 text-xs font-semibold text-destructive-foreground transition hover:bg-destructive/90 disabled:opacity-50"
+            >
+              {cancelling && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              <span>Confirm Cancellation</span>
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

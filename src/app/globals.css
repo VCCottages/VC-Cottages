@@ -301,3 +301,13 @@ html[data-brand="royal"].dark .nice-scroll::-webkit-scrollbar-thumb {
 .anim-fade-up-3 {
   animation: fadeUp 0.55s 0.24s ease both;
 }
+
+@media print {
+  header, footer, nav, .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #111111 !important;
+  }
+}

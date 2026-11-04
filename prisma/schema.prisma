@@ -30,9 +30,11 @@ model Booking {
   amountPaid       Int      @default(0) // INR collected online
   amountDue        Int      @default(0) // INR balance payable at check-in
   upiRef           String?  // UPI transaction reference (UTR) typed by the guest
-  paymentStatus    String   @default("PENDING") // PENDING (awaiting manual check) | VERIFIED
-  status           String   @default("CONFIRMED") // CONFIRMED | CANCELLED
-  specialRequests  String?
+  paymentStatus      String    @default("PENDING") // PENDING (awaiting manual check) | VERIFIED
+  status             String    @default("CONFIRMED") // CONFIRMED | CANCELLED
+  cancellationReason String?
+  cancelledAt        DateTime?
+  specialRequests    String?
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 }
