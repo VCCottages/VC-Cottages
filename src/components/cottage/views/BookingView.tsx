@@ -5,8 +5,8 @@ import { createPortal } from "react-dom";
 import { useStore } from "@/lib/store";
 import {
   COTTAGE, PRICING, quoteStay, formatINR, formatDateShort, whatsappLink,
-  minNightsFor, maxGuestsFor, ROOM_TYPES, roomTypeById, type BookingMode, TAXI_SERVICES,
-  UPI, upiLink,
+  minNightsFor, maxGuestsFor, roomTypeById, type BookingMode, TAXI_SERVICES,
+  UPI, upiLink, FLOORS, floorById, floorIdForRoomType, type FloorId, type Room,
 } from "@/lib/cottage";
 import AvailabilityCalendar from "../AvailabilityCalendar";
 import { Stars } from "../Stars";
@@ -18,7 +18,7 @@ import { useToast } from "@/hooks/use-toast";
 import {
   ArrowLeft, ArrowRight, CalendarDays, Users, Smartphone, CheckCircle2,
   PartyPopper, MessageCircle, ShieldCheck, Loader2, BedDouble, Home, Coffee,
-  QrCode, Copy, BadgeCheck, Hourglass, Car, X,
+  QrCode, Copy, BadgeCheck, Hourglass, Car, X, Building2,
 } from "lucide-react";
 import QRCode from "qrcode";
 import { cn } from "@/lib/utils";
@@ -51,9 +51,9 @@ const MODES: {
     icon: BedDouble,
     title: "A private bedroom",
     price: `from ${formatINR(PRICING.roomNightFrom)}/night`,
-    blurb: "Pick your room type below — ground floor or first floor",
+    blurb: "Choose a floor below, then pick your bedroom",
     perks: [
-      "3 rate cards · ₹3,000 – ₹4,500 per night",
+      "5 bedrooms across 2 floors · ₹3,000 – ₹4,500 per night",
       "Sleeps 2 adults + 1 child · extra bed ₹500/night",
       "Complimentary breakfast included",
     ],
@@ -90,6 +90,11 @@ export default function BookingView() {
   const [taxis, setTaxis] = useState<string[]>([]);
   const [taxiPopup, setTaxiPopup] = useState<"closed" | "ask" | "choose">("closed");
   const [upiFallback, setUpiFallback] = useState(false);
+  // ── Floor-first room picker — two floor options, then the rooms on that floor ──
+  const [pickedFloor, setPickedFloor] = useState<FloorId | null>(
+    draft.mode === "room" ? floorIdForRoomType(draft.roomTypeId) : null
+  );
+  const [pickedRoom, setPickedRoom] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -139,6 +144,20 @@ export default function BookingView() {
     setDraft({ mode: m, checkIn: null, checkOut: null });
   }
 
+  // Tapping a floor reveals its bedrooms and pre-selects the first one —
+  // the underlying rate card only changes if it sits on the other floor.
+  function pickFloor(f: FloorId) {
+    setPickedFloor(f);
+    const first = floorById(f).rooms[0];
+    setPickedRoom(first.id);
+    if (floorIdForRoomType(draft.roomTypeId) !== f) setDraft({ roomTypeId: first.roomTypeId });
+  }
+
+  function pickRoom(room: Room) {
+    setPickedRoom(room.id);
+    setDraft({ roomTypeId: room.roomTypeId });
+  }
+
   const quote = useMemo(
     () =>
       draft.checkIn && draft.checkOut
@@ -147,7 +166,8 @@ export default function BookingView() {
     [draft.checkIn, draft.checkOut, draft.guests, mode, draft.roomTypeId]
   );
 
-  const canNext1 = !!quote;
+  // Room bookings must have a floor picked before moving on
+  const canNext1 = !!quote && (mode === "villa" || pickedFloor !== null);
 
   // Amount the guest pays via UPI right now — full total or 25% advance
   const payAmount = quote ? (payPlan === "ADVANCE" ? quote.advanceAmount : quote.totalAmount) : 0;
@@ -375,49 +395,115 @@ export default function BookingView() {
                 })}
               </div>
 
-              {/* ── Room type rate cards (room mode only) ── */}
+              {/* ── Floor-first room picker (room mode only): two floors, then rooms ── */}
               {mode === "room" && (
                 <div className="mt-5">
                   <h3 className="font-display text-lg font-semibold text-bark">
-                    Pick your room type
+                    Pick your floor
                   </h3>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Rates range ₹3,000 – ₹4,500 per night · the exact room is assigned at
-                    check-in from your chosen type.
+                    Ground floor has 2 bedrooms, first floor has 3 — rates ₹3,000 – ₹4,500 per
+                    night, breakfast included.
                   </p>
-                  <div className="mt-3 space-y-2.5">
-                    {ROOM_TYPES.map((rt) => {
-                      const active = draft.roomTypeId === rt.id;
+
+                  {/* Two floor options */}
+                  <div className="mt-3 grid grid-cols-2 gap-2.5">
+                    {FLOORS.map((f) => {
+                      const active = pickedFloor === f.id;
+                      const from = Math.min(...f.rooms.map((r) => r.rate));
+                      const FloorIcon = f.id === "ground" ? Home : Building2;
                       return (
                         <button
-                          key={rt.id}
+                          key={f.id}
                           type="button"
-                          onClick={() => setDraft({ roomTypeId: rt.id })}
+                          onClick={() => pickFloor(f.id)}
                           aria-pressed={active}
                           className={cn(
-                            "block w-full rounded-xl border-2 p-4 text-left transition",
+                            "rounded-xl border-2 p-3.5 text-left transition sm:p-4",
                             active
                               ? "border-ember bg-ember-soft/60 shadow-sm"
                               : "border-border bg-card hover:border-gold/60"
                           )}
                         >
-                          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                            <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-bark">
-                              {rt.label}
-                              <span className="rounded-full bg-sand px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-cocoa">
-                                {rt.count} room{rt.count > 1 ? "s" : ""}
-                              </span>
+                          <span className="flex items-center justify-between gap-2">
+                            <span className="flex items-center gap-1.5 text-sm font-semibold text-bark">
+                              <FloorIcon className={cn("h-4 w-4 shrink-0", active ? "text-ember" : "text-cocoa")} />
+                              {f.label}
                             </span>
-                            <span className="font-display text-base font-semibold text-ember">
-                              {formatINR(rt.rate)}
-                              <span className="ml-0.5 font-sans text-[11px] font-normal text-muted-foreground">/night</span>
-                            </span>
-                          </div>
-                          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{rt.detail}</p>
+                            <span
+                              className={cn(
+                                "h-4 w-4 shrink-0 rounded-full border-2",
+                                active ? "border-ember bg-ember" : "border-border"
+                              )}
+                            />
+                          </span>
+                          <span className="mt-1.5 block font-display text-base font-semibold text-ember">
+                            {f.rooms.length} bedroom{f.rooms.length > 1 ? "s" : ""}
+                          </span>
+                          <span className="mt-0.5 block text-xs text-muted-foreground">
+                            from {formatINR(from)}/night
+                          </span>
+                          <span className="mt-1 block text-[11px] leading-snug text-muted-foreground">
+                            {f.tagline}
+                          </span>
                         </button>
                       );
                     })}
                   </div>
+
+                  {/* Bedrooms on the picked floor */}
+                  {pickedFloor && (
+                    <div className="mt-4" role="region" aria-label={`Bedrooms on the ${floorById(pickedFloor).label}`}>
+                      <h4 className="text-sm font-semibold text-bark">
+                        Bedrooms on the {floorById(pickedFloor).label}
+                      </h4>
+                      <div className="mt-2.5 space-y-2.5">
+                        {floorById(pickedFloor).rooms.map((room) => {
+                          const active =
+                            (pickedRoom ?? floorById(pickedFloor).rooms[0].id) === room.id;
+                          return (
+                            <button
+                              key={room.id}
+                              type="button"
+                              onClick={() => pickRoom(room)}
+                              aria-pressed={active}
+                              className={cn(
+                                "flex w-full items-center gap-3 rounded-xl border-2 p-2.5 text-left transition sm:gap-4 sm:p-3",
+                                active
+                                  ? "border-ember bg-ember-soft/60 shadow-sm"
+                                  : "border-border bg-card hover:border-gold/60"
+                              )}
+                            >
+                              <img
+                                src={room.photo}
+                                alt={room.label}
+                                className="h-16 w-24 shrink-0 rounded-lg object-cover sm:h-20 sm:w-28"
+                                loading="lazy"
+                              />
+                              <span className="min-w-0 flex-1">
+                                <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
+                                  <span className="text-sm font-semibold text-bark">{room.label}</span>
+                                  <span className="font-display text-sm font-semibold text-ember">
+                                    {formatINR(room.rate)}
+                                    <span className="ml-0.5 font-sans text-[11px] font-normal text-muted-foreground">/night</span>
+                                  </span>
+                                </span>
+                                <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
+                                  {room.detail}
+                                </span>
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <p className="mt-2.5 flex items-start gap-1.5 text-[11px] leading-relaxed text-muted-foreground">
+                        <BedDouble className="mt-0.5 h-3 w-3 shrink-0 text-cocoa" />
+                        Your bedroom preference is noted — Reception confirms the exact room at
+                        check-in (same floor, same rate). Every bedroom has an attached bathroom
+                        &amp; toilet.
+                      </p>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -496,7 +582,13 @@ export default function BookingView() {
                 disabled={!canNext1}
                 className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-ember py-3.5 text-base font-semibold text-primary-foreground shadow transition hover:bg-ember-dark disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto sm:px-10"
               >
-                {quote ? "Continue to details" : "Select your dates first"}
+                {!quote
+                  ? mode === "room" && !pickedFloor
+                    ? "Pick a floor & dates to continue"
+                    : "Select your dates first"
+                  : mode === "room" && !pickedFloor
+                    ? "Pick a floor to continue"
+                    : "Continue to details"}
                 <ArrowRight className="h-4 w-4" />
               </button>
             </section>

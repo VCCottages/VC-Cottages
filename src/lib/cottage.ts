@@ -105,6 +105,100 @@ export function roomTypeById(id?: string | null): RoomType {
   return ROOM_TYPES.find((t) => t.id === id) ?? ROOM_TYPES[0];
 }
 
+// ── Floor-first room picker — the guest picks a floor, then a bedroom on it ──
+// 5 bedrooms across 2 floors: ground floor 2 rooms, first floor 3 rooms.
+// Every room maps to its rate card in ROOM_TYPES, so pricing, availability and
+// the bookings API are unchanged — the floor picker is purely presentation.
+export type FloorId = "ground" | "first";
+
+export type Room = {
+  id: string;
+  floor: FloorId;
+  label: string;
+  detail: string;
+  rate: number; // per night — mirrors the mapped rate card
+  photo: string;
+  roomTypeId: string; // rate card in ROOM_TYPES that actually gets booked
+};
+
+export type Floor = {
+  id: FloorId;
+  label: string;
+  tagline: string;
+  rooms: Room[];
+};
+
+export const FLOORS: Floor[] = [
+  {
+    id: "ground",
+    label: "Ground Floor",
+    tagline: "Step-free, opens to the garden & sit-out",
+    rooms: [
+      {
+        id: "gf-1",
+        floor: "ground",
+        label: "Bedroom 1",
+        detail: "Double bed & TV wall · attached bathroom & toilet",
+        rate: 3000,
+        photo: "/images/gf-bedroom-1.jpeg",
+        roomTypeId: "gf-bedroom",
+      },
+      {
+        id: "gf-2",
+        floor: "ground",
+        label: "Bedroom 2",
+        detail: "Double bed & wardrobe nook · attached bathroom & toilet",
+        rate: 3000,
+        photo: "/images/gf-bedroom-2.jpeg",
+        roomTypeId: "gf-bedroom",
+      },
+    ],
+  },
+  {
+    id: "first",
+    label: "First Floor",
+    tagline: "Private balconies over the tea slopes",
+    rooms: [
+      {
+        id: "ff-1",
+        floor: "first",
+        label: "Bedroom 1 · Balcony",
+        detail: "Mountain-view double with a private balcony",
+        rate: 4000,
+        photo: "/images/bedroom-1.jpeg",
+        roomTypeId: "ff-balcony",
+      },
+      {
+        id: "ff-2",
+        floor: "first",
+        label: "Bedroom 2 · Balcony",
+        detail: "Bright & cosy with a private balcony",
+        rate: 4000,
+        photo: "/images/bedroom-2.jpeg",
+        roomTypeId: "ff-balcony",
+      },
+      {
+        id: "ff-suite",
+        floor: "first",
+        label: "Master Suite · Balcony",
+        detail: "The largest bedroom — sitting corner, wardrobes & balcony",
+        rate: 4500,
+        photo: "/images/bedroom-3.jpeg",
+        roomTypeId: "ff-master-suite",
+      },
+    ],
+  },
+];
+
+export function floorById(id: FloorId): Floor {
+  return FLOORS.find((f) => f.id === id) ?? FLOORS[0];
+}
+
+/** Which floor a rate card sits on — used to sync the floor picker with the draft. */
+export function floorIdForRoomType(roomTypeId?: string | null): FloorId {
+  return roomTypeById(roomTypeId).id === "gf-bedroom" ? "ground" : "first";
+}
+
 // ── Taxi & transfers — arranged by Reception, fares paid to the driver (cash/UPI) ──
 // Rates marked "On request" until the owner shares fixed fares — never invent prices.
 export type TaxiService = {
