@@ -5,6 +5,7 @@ import { Crown, Menu, Moon, Sun, Trees, X } from "lucide-react";
 import { useState } from "react";
 import { useTheme } from "next-themes";
 import { cn } from "@/lib/utils";
+import VisitorAuthButton from "@/components/cottage/VisitorAuthButton";
 
 const NAV: { name: ViewName; label: string }[] = [
   { name: "home", label: "Home" },
@@ -100,6 +101,7 @@ export default function Header() {
           ))}
           <BrandToggle />
           <ThemeToggle />
+          <VisitorAuthButton />
           <button
             onClick={() => setView("booking")}
             className="ml-1 rounded-full bg-ember px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-ember-dark active:scale-[0.98]"
@@ -110,6 +112,7 @@ export default function Header() {
 
         {/* Mobile hamburger */}
         <div className="flex items-center gap-1.5 md:hidden">
+          <VisitorAuthButton compact />
           <BrandToggle />
           <ThemeToggle />
           <button

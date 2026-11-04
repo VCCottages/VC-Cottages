@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { toISODate, eachNight, ROOMS_TOTAL } from "@/lib/cottage";
+import { toISODate, eachNight, ROOMS_TOTAL, todayIST } from "@/lib/cottage";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
     const [blocked, bookings] = await Promise.all([
       db.blockedDate.findMany({ select: { date: true } }),
       db.booking.findMany({
-        where: { status: "CONFIRMED", checkOut: { gte: toISODate(new Date()) } },
+        where: { status: "CONFIRMED", checkOut: { gte: todayIST() } },
         select: { mode: true, checkIn: true, checkOut: true },
       }),
     ]);

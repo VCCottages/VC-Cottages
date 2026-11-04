@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import {
-  quoteStay, eachNight, nightsBetween, COTTAGE,
+  quoteStay, eachNight, nightsBetween, COTTAGE, todayIST,
   ROOMS_TOTAL, minNightsFor, maxGuestsFor, roomTypeById, type BookingMode,
 } from "@/lib/cottage";
 import { isHost, hostUnauthorized } from "@/lib/hostAuth";
@@ -60,7 +60,7 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayIST();
     if (checkIn <= today) {
       return NextResponse.json({ error: "Check-in must be a future date." }, { status: 400 });
     }
@@ -77,41 +77,63 @@ export async function POST(req: NextRequest) {
       db.blockedDate.findMany({ select: { date: true } }),
       db.booking.findMany({
         where: { status: "CONFIRMED", checkOut: { gte: checkIn }, checkIn: { lte: checkOut } },
-        select: { mode: true, checkIn: true, checkOut: true },
+        select: { mode: true, roomType: true, checkIn: true, checkOut: true },
       }),
     ]);
 
     const blockedSet = new Set(blocked.map((b) => b.date));
     const roomSold = new Map<string, number>();
+    const roomTypeSold = new Map<string, number>();
     const villaNights = new Set<string>();
 
     for (const b of bookings) {
       for (const n of eachNight(b.checkIn, b.checkOut)) {
-        if (b.mode === "ROOM") roomSold.set(n, (roomSold.get(n) ?? 0) + 1);
-        else villaNights.add(n);
+        if (b.mode === "ROOM") {
+          roomSold.set(n, (roomSold.get(n) ?? 0) + 1);
+          if (b.roomType) {
+            const key = `${n}::${b.roomType}`;
+            roomTypeSold.set(key, (roomTypeSold.get(key) ?? 0) + 1);
+          }
+        } else {
+          villaNights.add(n);
+        }
       }
     }
 
     // per-night conflict check — a checkout day frees the night for a new check-in
     let conflict = false;
+    let conflictMsg = "";
     for (const n of eachNight(checkIn, checkOut)) {
-      if (blockedSet.has(n)) { conflict = true; break; }
+      if (blockedSet.has(n)) {
+        conflict = true;
+        conflictMsg = "Some of those dates are currently blocked. Please choose different dates.";
+        break;
+      }
       if (mode === "villa") {
-        if (villaNights.has(n) || (roomSold.get(n) ?? 0) >= 1) { conflict = true; break; }
+        if (villaNights.has(n) || (roomSold.get(n) ?? 0) >= 1) {
+          conflict = true;
+          conflictMsg = "Some bedrooms on those nights are already booked, so the entire villa isn't available then. Try different dates or book individual bedrooms.";
+          break;
+        }
       } else {
-        if (villaNights.has(n) || (roomSold.get(n) ?? 0) >= ROOMS_TOTAL) { conflict = true; break; }
+        if (villaNights.has(n) || (roomSold.get(n) ?? 0) >= ROOMS_TOTAL) {
+          conflict = true;
+          conflictMsg = "All bedrooms are already booked on some of those nights. Please choose different dates.";
+          break;
+        }
+        if (roomType) {
+          const typeKey = `${n}::${roomType.label}`;
+          const currentCount = roomTypeSold.get(typeKey) ?? 0;
+          if (currentCount >= roomType.count) {
+            conflict = true;
+            conflictMsg = `All ${roomType.label} rooms are already booked for those dates. Please choose a different bedroom or dates.`;
+            break;
+          }
+        }
       }
     }
     if (conflict) {
-      return NextResponse.json(
-        {
-          error:
-            mode === "villa"
-              ? "Some bedrooms on those nights are already booked, so the entire villa isn't available then. Try different dates or book individual bedrooms."
-              : "Some of those nights were just booked or blocked. Please choose different dates.",
-        },
-        { status: 409 }
-      );
+      return NextResponse.json({ error: conflictMsg }, { status: 409 });
     }
 
     // authoritative pricing — never trust client amounts

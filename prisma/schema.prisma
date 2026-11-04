@@ -1,13 +1,14 @@
-// Ooty Royal Mist Retreat — booking site schema
-// Dates stored as "YYYY-MM-DD" strings (normalized, TZ-safe for SQLite)
+// VC Cottages — booking site schema
+// Dates stored as "YYYY-MM-DD" strings (normalized, TZ-safe)
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
 }
 
 model Booking {
@@ -64,4 +65,16 @@ model ConfigRequest {
   clientContact  String // phone / WhatsApp / email of the person who saved
   status         String   @default("NEW") // NEW | IN_PROGRESS | DONE
   createdAt      DateTime @default(now())
+}
+
+model VisitorUpload {
+  id        String   @id @default(cuid())
+  url       String
+  caption   String?
+  guestName String?
+  fileKey   String
+  size      Int?
+  mimeType  String?
+  status    String   @default("APPROVED") // PENDING | APPROVED | REJECTED
+  createdAt DateTime @default(now())
 }

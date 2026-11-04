@@ -1,0 +1,92 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getPresignedUploadUrl } from "@/lib/r2";
+import { db } from "@/lib/db";
+import { v4 as uuidv4 } from "uuid";
+
+export const dynamic = "force-dynamic";
+
+const ALLOWED_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/heic",
+  "image/heif",
+];
+const MAX_BYTES = 10 * 1024 * 1024; // 10MB
+
+// POST /api/upload -> Request a presigned URL to upload directly to Cloudflare R2
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const filename: string = String(body.filename ?? "").trim();
+    const contentType: string = String(body.contentType ?? "").trim().toLowerCase();
+    const size: number = Number(body.size ?? 0);
+    const guestName: string = String(body.guestName ?? "").trim().slice(0, 80);
+    const caption: string = String(body.caption ?? "").trim().slice(0, 300);
+
+    if (!contentType || !ALLOWED_TYPES.includes(contentType)) {
+      return NextResponse.json(
+        { error: "Only image files (JPEG, PNG, WebP, HEIC) are permitted." },
+        { status: 400 }
+      );
+    }
+
+    if (size > MAX_BYTES) {
+      return NextResponse.json(
+        { error: "Images must be smaller than 10MB." },
+        { status: 400 }
+      );
+    }
+
+    const ext = filename.split(".").pop()?.toLowerCase() || "jpg";
+    const safeExt = /^[a-z0-9]+$/.test(ext) ? ext : "jpg";
+    const fileKey = `uploads/${new Date().toISOString().slice(0, 10)}/${uuidv4()}.${safeExt}`;
+
+    const { uploadUrl, publicUrl } = await getPresignedUploadUrl({
+      fileKey,
+      contentType,
+    });
+
+    // Optionally record upload metadata in the database
+    const record = await db.visitorUpload.create({
+      data: {
+        fileKey,
+        url: publicUrl,
+        guestName: guestName || null,
+        caption: caption || null,
+        size: size || null,
+        mimeType: contentType,
+        status: "APPROVED",
+      },
+    });
+
+    return NextResponse.json({
+      uploadUrl,
+      publicUrl,
+      fileKey,
+      id: record.id,
+    });
+  } catch (error) {
+    console.error("Presigned URL generation error:", error);
+    return NextResponse.json(
+      { error: "Could not initialize image upload. Please try again." },
+      { status: 500 }
+    );
+  }
+}
+
+// GET /api/upload -> List visitor uploads
+export async function GET() {
+  try {
+    const uploads = await db.visitorUpload.findMany({
+      where: { status: "APPROVED" },
+      orderBy: { createdAt: "desc" },
+      take: 50,
+    });
+    return NextResponse.json({ uploads });
+  } catch (error) {
+    console.error("Fetch uploads error:", error);
+    return NextResponse.json({ uploads: [] }, { status: 500 });
+  }
+}
+

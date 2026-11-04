@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { BedDouble, Home, ImageIcon } from "lucide-react";
+import { BedDouble, Home, ImageIcon, Camera } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { PHOTOS, ROOM_PHOTOS, ROOM_PHOTO_GROUPS, FLOORS, formatINR } from "@/lib/cottage";
 import { cn } from "@/lib/utils";
+import VisitorPhotoUploader from "@/components/cottage/VisitorPhotoUploader";
 
 // ── Two albums: Rooms (floor-wise) & Villa (the whole house) ──
 const ALBUMS = ["Rooms", "Villa"] as const;
@@ -158,6 +159,11 @@ export default function GalleryView() {
           ))}
         </div>
       )}
+
+      {/* Visitor Photo Upload Section */}
+      <section className="mt-16">
+        <VisitorPhotoUploader />
+      </section>
     </div>
   );
 }

@@ -35,7 +35,7 @@ export const COTTAGE = {
   address: "Bengal 7 Acre, near Bengal Tea Factory, Coonoor, The Nilgiris, Tamil Nadu",
   mapEmbed:
     "https://www.openstreetmap.org/export/embed.html?bbox=76.7415%2C11.3223%2C76.7815%2C11.3623&layer=mapnik&marker=11.342329%2C76.761467",
-  gstin: "33AIBPC7538GlZL",
+  gstin: "33AIBPC7538G1ZL",
 } as const;
 
 // ── UPI payments — guest pays the cottage UPI ID, Reception verifies manually ──
@@ -46,14 +46,9 @@ export const UPI = {
 
 /** UPI deep link — opens GPay / PhonePe / Paytm / any UPI app with amount pre-filled. */
 export function upiLink(amountInr: number, note: string): string {
-  const params = new URLSearchParams({
-    pa: UPI.id,
-    pn: UPI.payeeName,
-    am: amountInr.toFixed(2),
-    cu: "INR",
-    tn: note.slice(0, 48),
-  });
-  return `upi://pay?${params.toString()}`;
+  const cleanNote = encodeURIComponent(note.slice(0, 48));
+  const payee = encodeURIComponent(UPI.payeeName);
+  return `upi://pay?pa=${UPI.id}&pn=${payee}&am=${amountInr.toFixed(2)}&cu=INR&tn=${cleanNote}`;
 }
 
 export const PRICING = {
@@ -597,6 +592,11 @@ export const FAQS = [
 ] as const;
 
 // ─── Date helpers (all dates are local "YYYY-MM-DD" strings) ───
+
+/** Return today's date string in Asia/Kolkata (IST) time zone. */
+export function todayIST(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+}
 
 export function toISODate(d: Date): string {
   const y = d.getFullYear();

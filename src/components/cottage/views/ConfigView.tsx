@@ -42,8 +42,10 @@ export default function ConfigView() {
   // load previously saved responses → prefill the form so the owner can continue
   useEffect(() => {
     let live = true;
-    fetch("/api/config-requests")
-      .then((r) => r.json())
+    const passcode = typeof window !== "undefined" ? sessionStorage.getItem("orm-admin-passcode") : "";
+    const headers: HeadersInit = passcode ? { "x-host-passcode": passcode } : {};
+    fetch("/api/config-requests", { headers })
+      .then((r) => (r.ok ? r.json() : { requests: [] }))
       .then((d) => {
         if (!live) return;
         const reqs: SavedRequest[] = d.requests ?? [];

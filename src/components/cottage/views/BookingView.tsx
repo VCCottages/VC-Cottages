@@ -2,7 +2,11 @@
 
 import { useEffect, useMemo, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { createPortal } from "react-dom";
+import { useSession, signOut } from "next-auth/react";
 import { useStore } from "@/lib/store";
+import GoogleIcon from "../GoogleIcon";
+import { triggerGoogleSignIn } from "@/lib/googleAuthHelper";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   COTTAGE, PRICING, quoteStay, formatINR, formatDateShort, whatsappLink,
   minNightsFor, maxGuestsFor, roomTypeById, type BookingMode, TAXI_SERVICES,
@@ -76,11 +80,23 @@ const MODES: {
 export default function BookingView() {
   const { draft, setDraft, setView } = useStore();
   const { toast } = useToast();
+  const { data: session } = useSession();
   const [step, setStep] = useState<Step>(1);
   const [roomUnavail, setRoomUnavail] = useState<Set<string>>(new Set());
   const [villaUnavail, setVillaUnavail] = useState<Set<string>>(new Set());
   const [loadingAvail, setLoadingAvail] = useState(true);
   const [guest, setGuest] = useState({ name: "", email: "", phone: "", requests: "" });
+
+  // Auto-fill guest details from Google Session if empty
+  useEffect(() => {
+    if (session?.user) {
+      setGuest((prev) => ({
+        ...prev,
+        name: prev.name.trim() ? prev.name : session.user?.name || "",
+        email: prev.email.trim() ? prev.email : session.user?.email || "",
+      }));
+    }
+  }, [session]);
   const [upiRef, setUpiRef] = useState("");
   const [qrDataUrl, setQrDataUrl] = useState("");
   const [copiedUpi, setCopiedUpi] = useState(false);
@@ -235,6 +251,7 @@ export default function BookingView() {
     /^[+\d][\d\s-]{8,}$/.test(guest.phone.trim());
 
   async function placeBooking() {
+    if (placing) return;
     if (!quote || !draft.checkIn || !draft.checkOut) return;
     setPlacing(true);
     try {
@@ -272,7 +289,9 @@ export default function BookingView() {
           description: data.error ?? "Those dates may have just been taken. Please pick again.",
           variant: "destructive",
         });
-        setStep(1);
+        if (res.status === 409) {
+          setStep(1);
+        }
         return;
       }
       setConfirmation(data.booking);
@@ -605,8 +624,69 @@ export default function BookingView() {
             <section className="rounded-2xl border border-border bg-card p-5 sm:p-7">
               <h2 className="font-display text-xl font-semibold text-bark">Who&apos;s coming?</h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                We&apos;ll send your confirmation here — no account needed.
+                We&apos;ll send your confirmation here — book as a guest or sign in with Google optionally.
               </p>
+
+              {/* Optional Google Auth prompt / indicator */}
+              {session?.user ? (
+                <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-pine/30 bg-pine/5 p-3.5 sm:p-4">
+                  <div className="flex items-center gap-3">
+                    <Avatar className="h-9 w-9 border border-border">
+                      {session.user.image && (
+                        <AvatarImage src={session.user.image} alt={session.user.name || "User"} />
+                      )}
+                      <AvatarFallback className="bg-bark text-xs font-semibold text-cream">
+                        {(session.user.name || "U")[0]}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div>
+                      <div className="flex items-center gap-1.5">
+                        <p className="text-xs font-semibold text-bark sm:text-sm">
+                          Signed in as {session.user.name || "Guest"}
+                        </p>
+                        <span className="inline-flex items-center gap-1 rounded bg-sand px-1.5 py-0.5 text-[10px] font-medium text-cocoa">
+                          <GoogleIcon className="h-2.5 w-2.5" />
+                          Google
+                        </span>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        Your contact details have been pre-filled. You can edit them below.
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => signOut()}
+                    className="shrink-0 text-xs text-muted-foreground underline decoration-dotted hover:text-destructive"
+                  >
+                    Switch account
+                  </button>
+                </div>
+              ) : (
+                <div className="mt-4 flex flex-col justify-between gap-3 rounded-xl border border-border bg-sand/30 p-3.5 sm:flex-row sm:items-center">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-background shadow-2xs">
+                      <GoogleIcon className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold text-bark sm:text-sm">
+                        Speed up with Google <span className="font-normal text-muted-foreground">(Optional)</span>
+                      </p>
+                      <p className="text-[11px] text-muted-foreground">
+                        Sign in to auto-fill your contact details and track your reservation.
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => triggerGoogleSignIn(toast)}
+                    className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full border border-border bg-background px-4 py-2 text-xs font-semibold text-bark shadow-2xs transition hover:bg-sand active:scale-95"
+                  >
+                    <GoogleIcon className="h-3.5 w-3.5" />
+                    <span>Continue with Google</span>
+                  </button>
+                </div>
+              )}
               <form
                 className="mt-6 space-y-4"
                 onSubmit={(e) => {

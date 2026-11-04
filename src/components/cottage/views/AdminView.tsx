@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Lock, Loader2, LogOut, CalendarOff, CalendarCheck2, Inbox, BookOpen,
   IndianRupee, Users, X, RotateCcw, Ban, ListChecks, Wrench, CheckCheck, BadgeCheck, Hourglass,
+  Camera, ExternalLink,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -30,6 +31,10 @@ type ConfigReq = {
   id: string; itemKey: string; section: string; label: string;
   currentValue: string; requestedValue: string;
   clientName: string; clientContact: string; status: string; createdAt: string;
+};
+type UploadItem = {
+  id: string; url: string; caption: string | null;
+  guestName: string | null; createdAt: string;
 };
 
 const PASSCODE_KEY = "orm-admin-passcode";
@@ -125,6 +130,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
   const [blocked, setBlocked] = useState<Blocked[]>([]);
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
   const [configReqs, setConfigReqs] = useState<ConfigReq[]>([]);
+  const [uploads, setUploads] = useState<UploadItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [blockDate, setBlockDate] = useState("");
   const [blockReason, setBlockReason] = useState("");
@@ -132,11 +138,12 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [b, bl, iq, cr] = await Promise.all([
+      const [b, bl, iq, cr, up] = await Promise.all([
         fetch("/api/bookings", { headers: hostHeaders() }),
         fetch("/api/blocked-dates", { headers: hostHeaders() }),
         fetch("/api/inquiries", { headers: hostHeaders() }),
         fetch("/api/config-requests", { headers: hostHeaders() }),
+        fetch("/api/upload"),
       ]);
       if ([b, bl, iq, cr].some((r) => r.status === 401)) {
         onLogout();
@@ -147,11 +154,18 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
         });
         return;
       }
-      const [bd, bld, iqd, crd] = await Promise.all([b.json(), bl.json(), iq.json(), cr.json()]);
+      const [bd, bld, iqd, crd, upd] = await Promise.all([
+        b.json(),
+        bl.json(),
+        iq.json(),
+        cr.json(),
+        up.json().catch(() => ({ uploads: [] })),
+      ]);
       setBookings(bd.bookings ?? []);
       setBlocked(bld.blocked ?? []);
       setInquiries(iqd.inquiries ?? []);
       setConfigReqs(crd.requests ?? []);
+      setUploads(upd.uploads ?? []);
     } finally {
       setLoading(false);
     }
@@ -323,6 +337,14 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
             {newConfigReqs > 0 && (
               <span className="ml-1 flex h-5 w-5 items-center justify-center rounded-full bg-ember text-[11px] font-bold text-primary-foreground">
                 {newConfigReqs}
+              </span>
+            )}
+          </TabsTrigger>
+          <TabsTrigger value="uploads" className="gap-1.5">
+            <Camera className="h-4 w-4" /> Guest Photos
+            {uploads.length > 0 && (
+              <span className="ml-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-sand px-1.5 text-[11px] font-bold text-bark">
+                {uploads.length}
               </span>
             )}
           </TabsTrigger>
@@ -768,6 +790,65 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
                     <p className="rounded-lg bg-ember-soft/40 px-3 py-2 text-xs leading-relaxed text-bark">
                       <span className="block text-[10px] font-bold uppercase tracking-wider text-ember">Change to</span>
                       {c.requestedValue}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </TabsContent>
+
+        {/* Guest Photos tab (Cloudflare R2) */}
+        <TabsContent value="uploads" className="mt-4">
+          {loading ? (
+            <div className="flex h-40 items-center justify-center">
+              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            </div>
+          ) : uploads.length === 0 ? (
+            <EmptyState
+              icon={<Camera className="h-8 w-8" />}
+              title="No guest uploads yet"
+              text="Photos uploaded by visitors on the gallery page will appear here."
+            />
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {uploads.map((u) => (
+                <div
+                  key={u.id}
+                  className="group overflow-hidden rounded-xl border border-border bg-card shadow-sm transition hover:shadow-md"
+                >
+                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-sand/40">
+                    <img
+                      src={u.url}
+                      alt={u.caption || "Guest upload"}
+                      className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                      loading="lazy"
+                    />
+                  </div>
+                  <div className="p-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="font-semibold text-bark">
+                        {u.guestName || "Anonymous Guest"}
+                      </p>
+                      <a
+                        href={u.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="rounded-lg p-1 text-muted-foreground hover:bg-sand hover:text-bark"
+                        title="View full image"
+                      >
+                        <ExternalLink className="h-4 w-4" />
+                      </a>
+                    </div>
+                    {u.caption && (
+                      <p className="mt-1 text-xs text-cocoa italic">&ldquo;{u.caption}&rdquo;</p>
+                    )}
+                    <p className="mt-2 text-[11px] text-muted-foreground">
+                      {new Date(u.createdAt).toLocaleDateString("en-IN", {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                      })}
                     </p>
                   </div>
                 </div>

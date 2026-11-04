@@ -69,7 +69,10 @@ export default function AvailabilityCalendar({
       return;
     }
     const n = nightsBetween(checkIn, iso);
-    if (n > maxNights) return;
+    if (n > maxNights) {
+      onPick(iso, null); // restart check-in from clicked date
+      return;
+    }
     // all nights between must be available (checkout day itself may be unavailable)
     let cur = checkIn;
     let ok = true;

@@ -1,8 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useSession } from "next-auth/react";
 import { COTTAGE, whatsappLink, FAQS } from "@/lib/cottage";
 import { useStore } from "@/lib/store";
+import GoogleIcon from "../GoogleIcon";
+import { triggerGoogleSignIn } from "@/lib/googleAuthHelper";
 import {
   MessageCircle, Phone, Mail, MapPin, Clock, ChevronDown, Send, Heart,
 } from "lucide-react";
@@ -17,8 +20,20 @@ import { useToast } from "@/hooks/use-toast";
 export default function AboutView() {
   const setView = useStore((s) => s.setView);
   const { toast } = useToast();
+  const { data: session } = useSession();
   const [form, setForm] = useState({ name: "", email: "", phone: "", message: "" });
   const [sending, setSending] = useState(false);
+
+  // Auto-fill inquiry form from Google session
+  useEffect(() => {
+    if (session?.user) {
+      setForm((prev) => ({
+        ...prev,
+        name: prev.name.trim() ? prev.name : session.user?.name || "",
+        email: prev.email.trim() ? prev.email : session.user?.email || "",
+      }));
+    }
+  }, [session]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -29,16 +44,19 @@ export default function AboutView() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
       });
-      if (!res.ok) throw new Error();
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || "Please check your details and try again.");
+      }
       toast({
         title: "Message sent!",
         description: "We typically reply on WhatsApp within an hour.",
       });
       setForm({ name: "", email: "", phone: "", message: "" });
-    } catch {
+    } catch (err: any) {
       toast({
         title: "Couldn't send message",
-        description: "Please try again or reach us directly on WhatsApp.",
+        description: err.message || "Please try again or reach us directly on WhatsApp.",
         variant: "destructive",
       });
     } finally {
@@ -152,7 +170,24 @@ export default function AboutView() {
       {/* Inquiry form + map */}
       <section className="mt-16 grid gap-10 lg:grid-cols-2">
         <div>
-          <h2 className="font-display text-2xl font-semibold text-bark">Send an inquiry</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display text-2xl font-semibold text-bark">Send an inquiry</h2>
+            {session?.user ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-sand px-2.5 py-1 text-xs font-medium text-cocoa">
+                <GoogleIcon className="h-3 w-3" />
+                Signed in as {session.user.name}
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => triggerGoogleSignIn(toast)}
+                className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition hover:text-bark hover:underline"
+              >
+                <GoogleIcon className="h-3 w-3" />
+                Auto-fill with Google (optional)
+              </button>
+            )}
+          </div>
           <p className="mt-1.5 text-sm text-muted-foreground">
             Dates not working? Group bigger than 15? Long-stay rates? Write to us — we read
             everything personally.
@@ -244,8 +279,8 @@ export default function AboutView() {
           The kettle&apos;s already on
         </h2>
         <p className="mx-auto mt-2 max-w-lg text-sm text-cream/85">
-          Weekends fill up 4–6 weeks ahead. Lock your dates now — pay nothing today until
-          checkout confirmation.
+          Weekends fill up 4–6 weeks ahead. Lock your dates now — best direct booking rates,
+          pay via UPI with full or 25% advance.
         </p>
         <button
           onClick={() => setView("booking")}
