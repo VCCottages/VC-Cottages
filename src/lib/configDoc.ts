@@ -121,9 +121,9 @@ export const CONFIG_SECTIONS: ConfigSection[] = [
     items: [
       {
         key: "prices.roomNight",
-        label: "Individual bedroom prices (3 rate cards)",
+        label: "Individual bedroom prices (5 rooms across 2 floors)",
         current:
-          "Ground Floor Bedroom ₹3,000/night (2 rooms) · First Floor Bedroom with balcony ₹4,000/night (2 rooms) · First Floor Master Suite with balcony ₹4,500/night (1 room). Guests pick a room type on the booking page and the rate follows.",
+          "Guests pick a floor, then a bedroom. Ground Floor ₹3,000/night — Tea View & Garden View (2 rooms) · First Floor ₹4,000/night — Mist View & Valley View balconies (2 rooms) · First Floor Master Suite ₹4,500/night (1 room). The rate follows the picked room; the exact room is confirmed by Reception at check-in (same floor & rate).",
         tag: "QUICK",
         type: "text",
       },
@@ -348,14 +348,14 @@ export const CONFIG_SECTIONS: ConfigSection[] = [
         key: "flow.steps",
         label: "Current flow",
         current:
-          "1. Choose mode (bedroom / entire villa) → 2. Pick dates on live calendar → 3. Guests → 4. Price quote → 5. Guest details → 6. Payment (full or 25% advance) → 7. Confirmation with ORM-code.",
+          "1. Choose mode (bedroom / entire villa) → 2. Pick a floor (Ground / First), then a bedroom → 3. Pick dates on live calendar → 4. Guests → 5. Price quote → 6. Guest details → 7. Taxi popup → 8. Payment (full or 25% advance) → 9. Confirmation with ORM-code.",
         type: "text",
       },
       {
         key: "flow.modeNames",
         label: "Mode names & descriptions",
         current:
-          "“A private bedroom — pick a rate card: Ground Floor ₹3,000 · First Floor balcony ₹4,000 · Master Suite ₹4,500” · “The entire villa — all 5 bedrooms, bonfire corner & 360° view deck to yourselves; up to 20 members, breakfast, bonfire, extra beds & free driver room included”",
+          "“A private bedroom — pick a floor (Ground: Tea View & Garden View ₹3,000 · First: Mist View & Valley View ₹4,000 · Master Suite ₹4,500), then your bedroom” · “The entire villa — all 5 bedrooms, bonfire corner & 360° view deck to yourselves; up to 20 members, breakfast, bonfire, extra beds & free driver room included”",
         tag: "QUICK",
         type: "textarea",
       },

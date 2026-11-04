@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { BedDouble, Home, ImageIcon } from "lucide-react";
 import { useStore } from "@/lib/store";
-import { PHOTOS, ROOM_PHOTOS, ROOM_PHOTO_GROUPS, ROOM_TYPES, formatINR } from "@/lib/cottage";
+import { PHOTOS, ROOM_PHOTOS, ROOM_PHOTO_GROUPS, FLOORS, formatINR } from "@/lib/cottage";
 import { cn } from "@/lib/utils";
 
 // ── Two albums: Rooms (floor-wise) & Villa (the whole house) ──
@@ -106,17 +106,22 @@ export default function GalleryView() {
         })}
       </div>
 
-      {/* Room rate cards hint — rooms album only */}
+      {/* Floor & rate hint — rooms album only, mirrors the booking floor picker */}
       {album === "Rooms" && (
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          {ROOM_TYPES.map((t) => (
-            <span
-              key={t.id}
-              className="rounded-full bg-sand px-3 py-1 text-xs font-medium text-cocoa"
-            >
-              {t.label} · {formatINR(t.rate)}/night
-            </span>
-          ))}
+          {FLOORS.map((f) => {
+            const from = Math.min(...f.rooms.map((r) => r.rate));
+            const names = f.rooms.map((r) => r.label).join(" · ");
+            return (
+              <span
+                key={f.id}
+                className="rounded-full bg-sand px-3 py-1.5 text-xs font-medium text-cocoa"
+              >
+                <span className="font-semibold text-bark">{f.label}</span>
+                {' · '}{names}{' · from '}{formatINR(from)}/night
+              </span>
+            );
+          })}
           <span className="text-xs text-cocoa/70">
             Complimentary breakfast included with every room.
           </span>

@@ -467,6 +467,7 @@ export default function BookingView() {
                               type="button"
                               onClick={() => pickRoom(room)}
                               aria-pressed={active}
+                              aria-label={`${room.label} — ${floorById(pickedFloor).label} ${room.bed}, ${formatINR(room.rate)} per night`}
                               className={cn(
                                 "flex w-full items-center gap-3 rounded-xl border-2 p-2.5 text-left transition sm:gap-4 sm:p-3",
                                 active
@@ -476,13 +477,18 @@ export default function BookingView() {
                             >
                               <img
                                 src={room.photo}
-                                alt={room.label}
+                                alt={`${room.label} — ${floorById(pickedFloor).label} bedroom`}
                                 className="h-16 w-24 shrink-0 rounded-lg object-cover sm:h-20 sm:w-28"
                                 loading="lazy"
                               />
                               <span className="min-w-0 flex-1">
                                 <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
-                                  <span className="text-sm font-semibold text-bark">{room.label}</span>
+                                  <span className="flex flex-wrap items-center gap-2">
+                                    <span className="text-sm font-semibold text-bark">{room.label}</span>
+                                    <span className="rounded-full bg-sand px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-cocoa">
+                                      {room.bed}
+                                    </span>
+                                  </span>
                                   <span className="font-display text-sm font-semibold text-ember">
                                     {formatINR(room.rate)}
                                     <span className="ml-0.5 font-sans text-[11px] font-normal text-muted-foreground">/night</span>

@@ -114,7 +114,8 @@ export type FloorId = "ground" | "first";
 export type Room = {
   id: string;
   floor: FloorId;
-  label: string;
+  label: string; // friendly room name shown on the cards
+  bed: string; // bedroom number tag — helps Reception map names to actual rooms
   detail: string;
   rate: number; // per night — mirrors the mapped rate card
   photo: string;
@@ -137,7 +138,8 @@ export const FLOORS: Floor[] = [
       {
         id: "gf-1",
         floor: "ground",
-        label: "Bedroom 1",
+        label: "Tea View",
+        bed: "Bedroom 1",
         detail: "Double bed & TV wall · attached bathroom & toilet",
         rate: 3000,
         photo: "/images/gf-bedroom-1.jpeg",
@@ -146,7 +148,8 @@ export const FLOORS: Floor[] = [
       {
         id: "gf-2",
         floor: "ground",
-        label: "Bedroom 2",
+        label: "Garden View",
+        bed: "Bedroom 2",
         detail: "Double bed & wardrobe nook · attached bathroom & toilet",
         rate: 3000,
         photo: "/images/gf-bedroom-2.jpeg",
@@ -162,7 +165,8 @@ export const FLOORS: Floor[] = [
       {
         id: "ff-1",
         floor: "first",
-        label: "Bedroom 1 · Balcony",
+        label: "Mist View",
+        bed: "Bedroom 1",
         detail: "Mountain-view double with a private balcony",
         rate: 4000,
         photo: "/images/bedroom-1.jpeg",
@@ -171,7 +175,8 @@ export const FLOORS: Floor[] = [
       {
         id: "ff-2",
         floor: "first",
-        label: "Bedroom 2 · Balcony",
+        label: "Valley View",
+        bed: "Bedroom 2",
         detail: "Bright & cosy with a private balcony",
         rate: 4000,
         photo: "/images/bedroom-2.jpeg",
@@ -180,7 +185,8 @@ export const FLOORS: Floor[] = [
       {
         id: "ff-suite",
         floor: "first",
-        label: "Master Suite · Balcony",
+        label: "Master Suite",
+        bed: "Bedroom 3",
         detail: "The largest bedroom — sitting corner, wardrobes & balcony",
         rate: 4500,
         photo: "/images/bedroom-3.jpeg",
@@ -277,12 +283,12 @@ export const PHOTOS: Photo[] = [
   },
   {
     url: "/images/gf-bedroom-1.jpeg",
-    caption: "Ground-floor Bedroom 1 · bright & homey",
+    caption: "Tea View · ground-floor bedroom · bright & homey",
     category: "Bedrooms",
   },
   {
     url: "/images/bedroom-1.jpeg",
-    caption: "Bedroom 1 · mountain-view double at dusk",
+    caption: "Mist View · first-floor bedroom · mountain view at dusk",
     category: "Bedrooms",
   },
   {
@@ -297,7 +303,7 @@ export const PHOTOS: Photo[] = [
   },
   {
     url: "/images/gf-bedroom-2.jpeg",
-    caption: "Ground-floor Bedroom 2 · double bed & wardrobe nook",
+    caption: "Garden View · ground-floor bedroom · double bed & wardrobe nook",
     category: "Bedrooms",
   },
   {
@@ -322,22 +328,22 @@ export const PHOTOS: Photo[] = [
   },
   {
     url: "/images/gf-bedroom-1-2.jpeg",
-    caption: "Ground-floor Bedroom 1 · double bed & TV wall",
+    caption: "Tea View · ground-floor bedroom · double bed & TV wall",
     category: "Bedrooms",
   },
   {
     url: "/images/gf-bedroom-2-bathroom.jpeg",
-    caption: "Ground-floor Bedroom 2 · attached bathroom & toilet",
+    caption: "Garden View · ground-floor bedroom · attached bathroom & toilet",
     category: "Bathrooms",
   },
   {
     url: "/images/bedroom-1-balcony.jpeg",
-    caption: "Bedroom 1 balcony chairs · last light on the hills",
+    caption: "Mist View balcony · first-floor bedroom · last light on the hills",
     category: "Views & Outdoor",
   },
   {
     url: "/images/bedroom-2.jpeg",
-    caption: "Bedroom 2 · bright, cosy & warm-lit",
+    caption: "Valley View · first-floor bedroom · bright, cosy & warm-lit",
     category: "Bedrooms",
   },
   {
@@ -347,7 +353,7 @@ export const PHOTOS: Photo[] = [
   },
   {
     url: "/images/bedroom-3-balcony.jpeg",
-    caption: "Bedroom 3 · the balcony view at night",
+    caption: "Master Suite · the balcony view at night",
     category: "Bedrooms",
   },
   {
@@ -393,38 +399,38 @@ export const ROOM_PHOTOS: RoomPhoto[] = [
   // Ground-floor bedrooms — ₹3,000/night rate card (2 bedrooms)
   {
     url: "/images/gf-bedroom-1.jpeg",
-    caption: "Ground Floor Bedroom 1 · double bed & TV wall",
+    caption: "Tea View · Ground Floor Bedroom 1 · double bed & TV wall",
     group: "Ground Floor Rooms",
   },
   {
     url: "/images/gf-bedroom-1-2.jpeg",
-    caption: "Ground Floor Bedroom 1 · bright & homey",
+    caption: "Tea View · Ground Floor Bedroom 1 · bright & homey",
     group: "Ground Floor Rooms",
   },
   {
     url: "/images/gf-bedroom-2.jpeg",
-    caption: "Ground Floor Bedroom 2 · double bed & wardrobe nook",
+    caption: "Garden View · Ground Floor Bedroom 2 · double bed & wardrobe nook",
     group: "Ground Floor Rooms",
   },
   {
     url: "/images/gf-bedroom-2-bathroom.jpeg",
-    caption: "Ground Floor Bedroom 2 · attached bathroom & toilet",
+    caption: "Garden View · Ground Floor Bedroom 2 · attached bathroom & toilet",
     group: "Ground Floor Rooms",
   },
   // First-floor bedrooms with balcony — ₹4,000/night rate card (2 bedrooms)
   {
     url: "/images/bedroom-1.jpeg",
-    caption: "First Floor Bedroom 1 · mountain-view double at dusk",
+    caption: "Mist View · First Floor Bedroom 1 · mountain-view double at dusk",
     group: "First Floor Rooms",
   },
   {
     url: "/images/bedroom-1-balcony.jpeg",
-    caption: "First Floor Bedroom 1 · private balcony chairs, last light on the hills",
+    caption: "Mist View · First Floor Bedroom 1 · private balcony chairs, last light on the hills",
     group: "First Floor Rooms",
   },
   {
     url: "/images/bedroom-2.jpeg",
-    caption: "First Floor Bedroom 2 · bright, cosy & warm-lit",
+    caption: "Valley View · First Floor Bedroom 2 · bright, cosy & warm-lit",
     group: "First Floor Rooms",
   },
   // Master suite (suit room) with balcony — ₹4,500/night rate card (1 bedroom)
