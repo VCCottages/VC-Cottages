@@ -1,0 +1,1104 @@
+     1→"use client";
+     2→
+     3→import { useEffect, useMemo, useState, type MouseEvent as ReactMouseEvent } from "react";
+     4→import { createPortal } from "react-dom";
+     5→import { useStore } from "@/lib/store";
+     6→import {
+     7→  COTTAGE, PRICING, quoteStay, formatINR, formatDateShort, whatsappLink,
+     8→  minNightsFor, maxGuestsFor, ROOM_TYPES, roomTypeById, type BookingMode, TAXI_SERVICES,
+     9→  UPI, upiLink,
+    10→} from "@/lib/cottage";
+    11→import AvailabilityCalendar from "../AvailabilityCalendar";
+    12→import { Stars } from "../Stars";
+    13→import { Input } from "@/components/ui/input";
+    14→import { Label } from "@/components/ui/label";
+    15→import { Textarea } from "@/components/ui/textarea";
+    16→import { Checkbox } from "@/components/ui/checkbox";
+    17→import { useToast } from "@/hooks/use-toast";
+    18→import {
+    19→  ArrowLeft, ArrowRight, CalendarDays, Users, Smartphone, CheckCircle2,
+    20→  PartyPopper, MessageCircle, ShieldCheck, Loader2, BedDouble, Home, Coffee,
+    21→  QrCode, Copy, BadgeCheck, Hourglass, Car, X,
+    22→} from "lucide-react";
+    23→import QRCode from "qrcode";
+    24→import { cn } from "@/lib/utils";
+    25→
+    26→type Step = 1 | 2 | 3 | 4;
+    27→
+    28→type Confirmation = {
+    29→  confirmationCode: string;
+    30→  mode: string;
+    31→  roomType?: string | null;
+    32→  checkIn: string;
+    33→  checkOut: string;
+    34→  guests: number;
+    35→  totalAmount: number;
+    36→  nights: number;
+    37→  paymentPlan: string;
+    38→  amountPaid: number;
+    39→  amountDue: number;
+    40→  upiRef?: string | null;
+    41→  paymentStatus?: string;
+    42→  guestName: string;
+    43→  specialRequests?: string | null;
+    44→};
+    45→
+    46→const MODES: {
+    47→  id: BookingMode; icon: typeof Home; title: string; price: string; blurb: string; perks: string[];
+    48→}[] = [
+    49→  {
+    50→    id: "room",
+    51→    icon: BedDouble,
+    52→    title: "A private bedroom",
+    53→    price: `from ${formatINR(PRICING.roomNightFrom)}/night`,
+    54→    blurb: "Pick your room type below — ground floor or first floor",
+    55→    perks: [
+    56→      "3 rate cards · ₹3,000 – ₹4,500 per night",
+    57→      "Sleeps 2 adults + 1 child · extra bed ₹500/night",
+    58→      "Complimentary breakfast included",
+    59→    ],
+    60→  },
+    61→  {
+    62→    id: "villa",
+    63→    icon: Home,
+    64→    title: "The entire villa",
+    65→    price: `${formatINR(PRICING.villaNight)}/night`,
+    66→    blurb: "All 5 bedrooms, bonfire corner & 360° view deck to yourselves",
+    67→    perks: [
+    68→      `Up to ${PRICING.villaMaxGuests} members · extra beds included free`,
+    69→      "Complimentary breakfast + bonfire evenings",
+    70→      "Free separate room for your drivers",
+    71→    ],
+    72→  },
+    73→];
+    74→
+    75→export default function BookingView() {
+    76→  const { draft, setDraft, setView } = useStore();
+    77→  const { toast } = useToast();
+    78→  const [step, setStep] = useState<Step>(1);
+    79→  const [roomUnavail, setRoomUnavail] = useState<Set<string>>(new Set());
+    80→  const [villaUnavail, setVillaUnavail] = useState<Set<string>>(new Set());
+    81→  const [loadingAvail, setLoadingAvail] = useState(true);
+    82→  const [guest, setGuest] = useState({ name: "", email: "", phone: "", requests: "" });
+    83→  const [upiRef, setUpiRef] = useState("");
+    84→  const [qrDataUrl, setQrDataUrl] = useState("");
+    85→  const [copiedUpi, setCopiedUpi] = useState(false);
+    86→  const [payPlan, setPayPlan] = useState<"FULL" | "ADVANCE">("FULL");
+    87→  const [placing, setPlacing] = useState(false);
+    88→  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+    89→  const [taxis, setTaxis] = useState<string[]>([]);
+    90→  const [taxiPopup, setTaxiPopup] = useState<"closed" | "ask" | "choose">("closed");
+    91→  const [upiFallback, setUpiFallback] = useState(false);
+    92→
+    93→  useEffect(() => {
+    94→    let live = true;
+    95→    fetch("/api/availability")
+    96→      .then((r) => r.json())
+    97→      .then((d) => {
+    98→        if (!live) return;
+    99→        setRoomUnavail(new Set(d.roomUnavailable ?? []));
+   100→        setVillaUnavail(new Set(d.villaUnavailable ?? []));
+   101→      })
+   102→      .catch(() => {})
+   103→      .finally(() => live && setLoadingAvail(false));
+   104→    return () => {
+   105→      live = false;
+   106→    };
+   107→  }, []);
+   108→
+   109→  // lock page scroll while the taxi popup is open
+   110→  useEffect(() => {
+   111→    if (taxiPopup === "closed") return;
+   112→    const prev = document.body.style.overflow;
+   113→    document.body.style.overflow = "hidden";
+   114→    const onKey = (e: KeyboardEvent) => {
+   115→      if (e.key === "Escape") setTaxiPopup("closed");
+   116→    };
+   117→    window.addEventListener("keydown", onKey);
+   118→    return () => {
+   119→      document.body.style.overflow = prev;
+   120→      window.removeEventListener("keydown", onKey);
+   121→    };
+   122→  }, [taxiPopup]);
+   123→
+   124→  const mode = draft.mode;
+   125→  const avail = mode === "room" ? roomUnavail : villaUnavail;
+   126→  const gMax = maxGuestsFor(mode);
+   127→
+   128→  // keep guests within bounds when mode changes
+   129→  useEffect(() => {
+   130→    if (draft.guests > maxGuestsFor(draft.mode)) {
+   131→      setDraft({ guests: maxGuestsFor(draft.mode) });
+   132→    }
+   133→  }, [draft.mode]);
+   134→
+   135→  function switchMode(m: BookingMode) {
+   136→    if (m === mode) return;
+   137→    // availability differs per mode — reset picked dates
+   138→    setDraft({ mode: m, checkIn: null, checkOut: null });
+   139→  }
+   140→
+   141→  const quote = useMemo(
+   142→    () =>
+   143→      draft.checkIn && draft.checkOut
+   144→        ? quoteStay(draft.checkIn, draft.checkOut, draft.guests, mode, draft.roomTypeId)
+   145→        : null,
+   146→    [draft.checkIn, draft.checkOut, draft.guests, mode, draft.roomTypeId]
+   147→  );
+   148→
+   149→  const canNext1 = !!quote;
+   150→
+   151→  // Amount the guest pays via UPI right now — full total or 25% advance
+   152→  const payAmount = quote ? (payPlan === "ADVANCE" ? quote.advanceAmount : quote.totalAmount) : 0;
+   153→  const utrValid = /^[a-zA-Z0-9-]{6,40}$/.test(upiRef.trim());
+   154→
+   155→  // QR code — encodes the UPI deep link with the amount pre-filled
+   156→  useEffect(() => {
+   157→    if (!quote) {
+   158→      setQrDataUrl("");
+   159→      return;
+   160→    }
+   161→    QRCode.toDataURL(
+   162→      upiLink(payAmount, payPlan === "ADVANCE" ? "Stay booking advance" : "Stay booking payment"),
+   163→      { margin: 1, width: 480, color: { dark: "#3a2000", light: "#ffffff" } }
+   164→    )
+   165→      .then(setQrDataUrl)
+   166→      .catch(() => setQrDataUrl(""));
+   167→  }, [quote, payPlan, payAmount]);
+   168→
+   169→  function copyUpiId() {
+   170→    navigator.clipboard
+   171→      ?.writeText(UPI.id)
+   172→      .then(() => {
+   173→        setCopiedUpi(true);
+   174→        setTimeout(() => setCopiedUpi(false), 2000);
+   175→      })
+   176→      .catch(() => {});
+   177→  }
+   178→
+   179→  // ── Launch the guest's UPI app with the amount pre-filled ──
+   180→  // Android: intent:// hand-off — Chrome parses it and offers every installed UPI
+   181→  // app (works even where plain upi:// anchors are swallowed by in-app browsers).
+   182→  // iOS: raw upi:// deep link. Desktop: no UPI apps exist — steer to the QR.
+   183→  const upiNote = payPlan === "ADVANCE" ? "Stay booking advance" : "Stay booking payment";
+   184→  function openUpiApp(e: ReactMouseEvent<HTMLAnchorElement>) {
+   185→    if (!quote) {
+   186→      e.preventDefault();
+   187→      return;
+   188→    }
+   189→    const link = upiLink(payAmount, upiNote);
+   190→    const ua = navigator.userAgent;
+   191→    const isAndroid = /android/i.test(ua);
+   192→    const isIOS = /iphone|ipad|ipod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+   193→    if (isAndroid) {
+   194→      e.preventDefault();
+   195→      window.location.href = link.replace(/^upi:\/\//i, "intent://") + "#Intent;scheme=upi;end";
+   196→      setUpiFallback(true);
+   197→    } else if (isIOS) {
+   198→      e.preventDefault();
+   199→      window.location.href = link;
+   200→      setUpiFallback(true);
+   201→    } else {
+   202→      e.preventDefault();
+   203→      toast({
+   204→        title: "Scan the QR with your phone",
+   205→        description:
+   206→          "Tap to pay opens UPI apps (GPay / PhonePe / Paytm) on a phone. On a laptop, scan the QR with your phone's UPI app — or open this page on your mobile.",
+   207→      });
+   208→    }
+   209→  }
+   210→
+   211→  const canNext2 =
+   212→    guest.name.trim().length >= 2 &&
+   213→    /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(guest.email) &&
+   214→    /^[+\d][\d\s-]{8,}$/.test(guest.phone.trim());
+   215→
+   216→  async function placeBooking() {
+   217→    if (!quote || !draft.checkIn || !draft.checkOut) return;
+   218→    setPlacing(true);
+   219→    try {
+   220→      const res = await fetch("/api/bookings", {
+   221→        method: "POST",
+   222→        headers: { "Content-Type": "application/json" },
+   223→        body: JSON.stringify({
+   224→          mode: mode === "room" ? "ROOM" : "VILLA",
+   225→          checkIn: draft.checkIn,
+   226→          checkOut: draft.checkOut,
+   227→          guests: draft.guests,
+   228→          guestName: guest.name.trim(),
+   229→          guestEmail: guest.email.trim(),
+   230→          guestPhone: guest.phone.trim(),
+   231→          specialRequests: [
+   232→            guest.requests.trim(),
+   233→            taxis.length
+   234→              ? `Taxi requested: ${taxis
+   235→                  .map((id) => TAXI_SERVICES.find((t) => t.id === id)?.label)
+   236→                  .filter(Boolean)
+   237→                  .join(" · ")}`
+   238→              : "",
+   239→          ]
+   240→            .filter(Boolean)
+   241→            .join(" | "),
+   242→          paymentPlan: payPlan,
+   243→          upiRef: upiRef.trim(),
+   244→          roomTypeId: mode === "room" ? draft.roomTypeId : undefined,
+   245→        }),
+   246→      });
+   247→      const data = await res.json();
+   248→      if (!res.ok) {
+   249→        toast({
+   250→          title: "Booking failed",
+   251→          description: data.error ?? "Those dates may have just been taken. Please pick again.",
+   252→          variant: "destructive",
+   253→        });
+   254→        setStep(1);
+   255→        return;
+   256→      }
+   257→      setConfirmation(data.booking);
+   258→      setStep(4);
+   259→    } catch {
+   260→      toast({
+   261→        title: "Network error",
+   262→        description: "Please check your connection and try again.",
+   263→        variant: "destructive",
+   264→      });
+   265→    } finally {
+   266→      setPlacing(false);
+   267→    }
+   268→  }
+   269→
+   270→  const STEPS = [
+   271→    { n: 1, label: "Stay & dates", icon: CalendarDays },
+   272→    { n: 2, label: "Your details", icon: Users },
+   273→    { n: 3, label: "Payment", icon: Smartphone },
+   274→    { n: 4, label: "Confirmed", icon: CheckCircle2 },
+   275→  ];
+   276→
+   277→  return (
+   278→    <div className="anim-fade-up mx-auto max-w-5xl px-4 py-12 sm:px-6">
+   279→      <button
+   280→        onClick={() => (step === 1 ? setView("cottage") : setStep((step - 1) as Step))}
+   281→        className="inline-flex items-center gap-1.5 text-sm font-medium text-cocoa transition hover:text-bark"
+   282→      >
+   283→        <ArrowLeft className="h-4 w-4" /> {step === 1 ? "Back to cottage" : "Previous step"}
+   284→      </button>
+   285→
+   286→      <h1 className="mt-4 font-display text-3xl font-semibold text-bark sm:text-4xl">
+   287→        Book VC Cottages
+   288→      </h1>
+   289→
+   290→      {/* Stepper */}
+   291→      <ol className="mt-8 flex items-center gap-0 overflow-x-auto pb-1">
+   292→        {STEPS.map((s, i) => (
+   293→          <li key={s.n} className="flex items-center">
+   294→            <button
+   295→              onClick={() => s.n < step && setStep(s.n as Step)}
+   296→              className={cn(
+   297→                "flex shrink-0 items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium transition",
+   298→                step === s.n
+   299→                  ? "bg-bark text-cream"
+   300→                  : step > s.n
+   301→                    ? "text-pine hover:bg-pine-soft"
+   302→                    : "text-muted-foreground"
+   303→              )}
+   304→            >
+   305→              <span
+   306→                className={cn(
+   307→                  "flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold",
+   308→                  step === s.n ? "bg-ember text-primary-foreground" : step > s.n ? "bg-pine text-cream" : "bg-sand text-cocoa"
+   309→                )}
+   310→              >
+   311→                {step > s.n ? "✓" : s.n}
+   312→              </span>
+   313→              <span className="hidden sm:inline">{s.label}</span>
+   314→            </button>
+   315→            {i < STEPS.length - 1 && <span className="mx-1 h-px w-4 bg-border sm:w-8" />}
+   316→          </li>
+   317→        ))}
+   318→      </ol>
+   319→
+   320→      <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_360px]">
+   321→        <div>
+   322→          {/* ── Step 1: mode, dates & guests ── */}
+   323→          {step === 1 && (
+   324→            <section className="rounded-2xl border border-border bg-card p-5 sm:p-7">
+   325→              <h2 className="font-display text-xl font-semibold text-bark">
+   326→                How would you like to stay?
+   327→              </h2>
+   328→              <p className="mt-1 text-sm text-muted-foreground">
+   329→                Both ways feel like home — pick what suits your crew.
+   330→              </p>
+   331→
+   332→              <div className="mt-5 grid gap-3 sm:grid-cols-2">
+   333→                {MODES.map((m) => {
+   334→                  const Icon = m.icon;
+   335→                  const active = mode === m.id;
+   336→                  return (
+   337→                    <button
+   338→                      key={m.id}
+   339→                      type="button"
+   340→                      onClick={() => switchMode(m.id)}
+   341→                      aria-pressed={active}
+   342→                      className={cn(
+   343→                        "rounded-xl border-2 p-4 text-left transition",
+   344→                        active
+   345→                          ? "border-ember bg-ember-soft/60 shadow-sm"
+   346→                          : "border-border bg-card hover:border-gold/60"
+   347→                      )}
+   348→                    >
+   349→                      <div className="flex items-center justify-between gap-2">
+   350→                        <span className="flex items-center gap-2 font-semibold text-bark">
+   351→                          <Icon className={cn("h-5 w-5", active ? "text-ember" : "text-cocoa")} />
+   352→                          {m.title}
+   353→                        </span>
+   354→                        <span
+   355→                          className={cn(
+   356→                            "h-4 w-4 rounded-full border-2",
+   357→                            active ? "border-ember bg-ember" : "border-border"
+   358→                          )}
+   359→                        />
+   360→                      </div>
+   361→                      <p className="mt-1.5 font-display text-lg font-semibold text-ember">
+   362→                        {m.price}
+   363→                      </p>
+   364→                      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{m.blurb}</p>
+   365→                      <ul className="mt-2.5 space-y-1 text-xs text-cocoa">
+   366→                        {m.perks.map((p) => (
+   367→                          <li key={p} className="flex items-start gap-1.5">
+   368→                            <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-pine" /> {p}
+   369→                          </li>
+   370→                        ))}
+   371→                      </ul>
+   372→                    </button>
+   373→                  );
+   374→                })}
+   375→              </div>
+   376→
+   377→              {/* ── Room type rate cards (room mode only) ── */}
+   378→              {mode === "room" && (
+   379→                <div className="mt-5">
+   380→                  <h3 className="font-display text-lg font-semibold text-bark">
+   381→                    Pick your room type
+   382→                  </h3>
+   383→                  <p className="mt-1 text-xs text-muted-foreground">
+   384→                    Rates range ₹3,000 – ₹4,500 per night · the exact room is assigned at
+   385→                    check-in from your chosen type.
+   386→                  </p>
+   387→                  <div className="mt-3 space-y-2.5">
+   388→                    {ROOM_TYPES.map((rt) => {
+   389→                      const active = draft.roomTypeId === rt.id;
+   390→                      return (
+   391→                        <button
+   392→                          key={rt.id}
+   393→                          type="button"
+   394→                          onClick={() => setDraft({ roomTypeId: rt.id })}
+   395→                          aria-pressed={active}
+   396→                          className={cn(
+   397→                            "block w-full rounded-xl border-2 p-4 text-left transition",
+   398→                            active
+   399→                              ? "border-ember bg-ember-soft/60 shadow-sm"
+   400→                              : "border-border bg-card hover:border-gold/60"
+   401→                          )}
+   402→                        >
+   403→                          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+   404→                            <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-bark">
+   405→                              {rt.label}
+   406→                              <span className="rounded-full bg-sand px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-cocoa">
+   407→                                {rt.count} room{rt.count > 1 ? "s" : ""}
+   408→                              </span>
+   409→                            </span>
+   410→                            <span className="font-display text-base font-semibold text-ember">
+   411→                              {formatINR(rt.rate)}
+   412→                              <span className="ml-0.5 font-sans text-[11px] font-normal text-muted-foreground">/night</span>
+   413→                            </span>
+   414→                          </div>
+   415→                          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{rt.detail}</p>
+   416→                        </button>
+   417→                      );
+   418→                    })}
+   419→                  </div>
+   420→                </div>
+   421→              )}
+   422→
+   423→              <h3 className="mt-7 font-display text-xl font-semibold text-bark">
+   424→                When are you coming?
+   425→              </h3>
+   426→              <p className="mt-1 text-sm text-muted-foreground">
+   427→                Standard check-in {COTTAGE.checkInWindow} · check-out {COTTAGE.checkOutTime}
+   428→              </p>
+   429→              <div className="mt-5">
+   430→                {loadingAvail ? (
+   431→                  <div className="flex h-64 items-center justify-center text-sm text-muted-foreground">
+   432→                    <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading availability…
+   433→                  </div>
+   434→                ) : (
+   435→                  <AvailabilityCalendar
+   436→                    unavailable={avail}
+   437→                    checkIn={draft.checkIn}
+   438→                    checkOut={draft.checkOut}
+   439→                    onPick={(ci, co) => setDraft({ checkIn: ci, checkOut: co })}
+   440→                    months={2}
+   441→                    minNights={minNightsFor(mode)}
+   442→                    maxNights={COTTAGE.maxNights}
+   443→                  />
+   444→                )}
+   445→              </div>
+   446→
+   447→              <div className="mt-6 rounded-xl bg-sand/60 p-4">
+   448→                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+   449→                  <div>
+   450→                    <p className="text-sm font-semibold text-bark">Guests</p>
+   451→                    <p className="text-xs text-muted-foreground">
+   452→                      {mode === "room"
+   453→                        ? `2 adults included · max 2 adults + 1 child (extra bed ${formatINR(PRICING.extraMattressFee)}/night)`
+   454→                        : `Up to ${PRICING.villaMaxGuests} members — extra beds included free · separate driver room free`}
+   455→                    </p>
+   456→                  </div>
+   457→                  <div className="flex items-center justify-end gap-3 sm:justify-start">
+   458→                    <button
+   459→                      onClick={() => setDraft({ guests: Math.max(1, draft.guests - 1) })}
+   460→                      disabled={draft.guests <= 1}
+   461→                      className="h-9 w-9 rounded-full border border-border bg-card text-lg font-semibold text-bark transition hover:bg-sand disabled:opacity-30"
+   462→                      aria-label="Remove guest"
+   463→                    >
+   464→                      −
+   465→                    </button>
+   466→                    <span className="w-6 text-center font-bold text-bark">{draft.guests}</span>
+   467→                    <button
+   468→                      onClick={() => setDraft({ guests: Math.min(gMax, draft.guests + 1) })}
+   469→                      disabled={draft.guests >= gMax}
+   470→                      className="h-9 w-9 rounded-full border border-border bg-card text-lg font-semibold text-bark transition hover:bg-sand disabled:opacity-30"
+   471→                      aria-label="Add guest"
+   472→                    >
+   473→                      +
+   474→                    </button>
+   475→                  </div>
+   476→                </div>
+   477→                {mode === "room" && (
+   478→                  <p className="mt-3 flex items-start gap-1.5 border-t border-border pt-3 text-xs text-cocoa">
+   479→                    <Coffee className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gold-deep" />
+   480→                    Complimentary home-style Nilgiris breakfast is included with your bedroom
+   481→                    too — on the house, every morning.
+   482→                  </p>
+   483→                )}
+   484→                {mode === "villa" && (
+   485→                  <p className="mt-3 flex items-start gap-1.5 border-t border-border pt-3 text-xs text-cocoa">
+   486→                    <Coffee className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gold-deep" />
+   487→                    Complimentary home-style breakfast for everyone · bonfire evenings and a
+   488→                    free separate room for your drivers included.
+   489→                  </p>
+   490→                )}
+   491→              </div>
+   492→
+   493→              <button
+   494→                onClick={() => canNext1 && setStep(2)}
+   495→                disabled={!canNext1}
+   496→                className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-ember py-3.5 text-base font-semibold text-primary-foreground shadow transition hover:bg-ember-dark disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto sm:px-10"
+   497→              >
+   498→                {quote ? "Continue to details" : "Select your dates first"}
+   499→                <ArrowRight className="h-4 w-4" />
+   500→              </button>
+   501→            </section>
+   502→          )}
+   503→
+   504→          {/* ── Step 2: guest details ── */}
+   505→          {step === 2 && (
+   506→            <section className="rounded-2xl border border-border bg-card p-5 sm:p-7">
+   507→              <h2 className="font-display text-xl font-semibold text-bark">Who&apos;s coming?</h2>
+   508→              <p className="mt-1 text-sm text-muted-foreground">
+   509→                We&apos;ll send your confirmation here — no account needed.
+   510→              </p>
+   511→              <form
+   512→                className="mt-6 space-y-4"
+   513→                onSubmit={(e) => {
+   514→                  e.preventDefault();
+   515→                  // “Continue to payment” first asks about taxis in a popup —
+   516→                  // Yes → taxi options · No → straight to the payment step
+   517→                  if (canNext2) setTaxiPopup("ask");
+   518→                }}
+   519→              >
+   520→                <div className="grid gap-4 sm:grid-cols-2">
+   521→                  <div className="space-y-1.5">
+   522→                    <Label htmlFor="bk-name">Full name *</Label>
+   523→                    <Input id="bk-name" required value={guest.name}
+   524→                      onChange={(e) => setGuest({ ...guest, name: e.target.value })}
+   525→                      placeholder="As on your ID" />
+   526→                  </div>
+   527→                  <div className="space-y-1.5">
+   528→                    <Label htmlFor="bk-phone">Phone / WhatsApp *</Label>
+   529→                    <Input id="bk-phone" required value={guest.phone}
+   530→                      onChange={(e) => setGuest({ ...guest, phone: e.target.value })}
+   531→                      placeholder="+91 98XXX XXXXX" />
+   532→                  </div>
+   533→                </div>
+   534→                <div className="space-y-1.5">
+   535→                  <Label htmlFor="bk-email">Email *</Label>
+   536→                  <Input id="bk-email" type="email" required value={guest.email}
+   537→                    onChange={(e) => setGuest({ ...guest, email: e.target.value })}
+   538→                    placeholder="you@example.com" />
+   539→                </div>
+   540→                <div className="space-y-1.5">
+   541→                  <Label htmlFor="bk-req">Anything we should prepare?</Label>
+   542→                  <Textarea id="bk-req" rows={4} value={guest.requests}
+   543→                    onChange={(e) => setGuest({ ...guest, requests: e.target.value })}
+   544→                    placeholder="Anniversary setup, dietary preferences, airport pickup, early check-in…" />
+   545→                </div>
+   546→                <p className="rounded-xl bg-sand/50 px-4 py-3 text-xs leading-relaxed text-cocoa">
+   547→                  <Car className="mr-1.5 -mt-0.5 inline h-3.5 w-3.5 text-gold-deep" />
+   548→                  Need a pickup or a sightseeing taxi? You&apos;ll be asked on the next screen —
+   549→                  fares are always paid directly to the driver, never online.
+   550→                </p>
+   551→                <button
+   552→                  type="submit" disabled={!canNext2}
+   553→                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-ember py-3.5 text-base font-semibold text-primary-foreground shadow transition hover:bg-ember-dark disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto sm:px-10"
+   554→                >
+   555→                  Continue to payment <ArrowRight className="h-4 w-4" />
+   556→                </button>
+   557→              </form>
+   558→            </section>
+   559→          )}
+   560→
+   561→          {/* ── Step 3: UPI payment with manual verification ── */}
+   562→          {step === 3 && (
+   563→            <section className="rounded-2xl border border-border bg-card p-5 sm:p-7">
+   564→              <div className="flex items-center justify-between">
+   565→                <h2 className="font-display text-xl font-semibold text-bark">Payment</h2>
+   566→                <span className="inline-flex items-center gap-1.5 rounded-full bg-gold-soft px-3 py-1 text-xs font-semibold text-gold-deep">
+   567→                  <BadgeCheck className="h-3 w-3" /> UPI · verified by Reception
+   568→                </span>
+   569→              </div>
+   570→              <p className="mt-1 text-sm text-muted-foreground">
+   571→                Pay <span className="font-mono font-semibold text-bark">{UPI.id}</span> from any
+   572→                UPI app — scan the QR or tap to pay, then enter your transaction reference below.
+   573→              </p>
+   574→
+   575→              {/* ── Payment plan: full or 25% advance ── */}
+   576→              <div className="mt-5">
+   577→                <p className="text-sm font-semibold text-bark">How would you like to pay?</p>
+   578→                <div className="mt-2.5 grid gap-3 sm:grid-cols-2">
+   579→                  <button
+   580→                    type="button"
+   581→                    onClick={() => setPayPlan("FULL")}
+   582→                    aria-pressed={payPlan === "FULL"}
+   583→                    className={cn(
+   584→                      "rounded-xl border-2 p-4 text-left transition",
+   585→                      payPlan === "FULL"
+   586→                        ? "border-ember bg-ember-soft/60 shadow-sm"
+   587→                        : "border-border bg-card hover:border-gold/60"
+   588→                    )}
+   589→                  >
+   590→                    <span className="flex items-center justify-between gap-2">
+   591→                      <span className="text-sm font-semibold text-bark">Pay in full</span>
+   592→                      <span className={cn(
+   593→                        "h-4 w-4 rounded-full border-2",
+   594→                        payPlan === "FULL" ? "border-ember bg-ember" : "border-border"
+   595→                      )} />
+   596→                    </span>
+   597→                    <span className="mt-1 block font-display text-lg font-semibold text-ember">
+   598→                      {quote ? formatINR(quote.totalAmount) : "—"}
+   599→                      <span className="ml-1 font-sans text-xs font-normal text-muted-foreground">pay now via UPI</span>
+   600→                    </span>
+   601→                    <span className="mt-1 block text-xs text-muted-foreground">Nothing to settle at check-in</span>
+   602→                  </button>
+   603→                  <button
+   604→                    type="button"
+   605→                    onClick={() => setPayPlan("ADVANCE")}
+   606→                    aria-pressed={payPlan === "ADVANCE"}
+   607→                    className={cn(
+   608→                      "rounded-xl border-2 p-4 text-left transition",
+   609→                      payPlan === "ADVANCE"
+   610→                        ? "border-ember bg-ember-soft/60 shadow-sm"
+   611→                        : "border-border bg-card hover:border-gold/60"
+   612→                    )}
+   613→                  >
+   614→                    <span className="flex items-center justify-between gap-2">
+   615→                      <span className="text-sm font-semibold text-bark">
+   616→                        25% advance
+   617→                        <span className="ml-1.5 rounded-full bg-gold/20 px-1.5 py-0.5 align-middle text-[10px] font-bold uppercase text-gold-deep">popular</span>
+   618→                      </span>
+   619→                      <span className={cn(
+   620→                        "h-4 w-4 rounded-full border-2",
+   621→                        payPlan === "ADVANCE" ? "border-ember bg-ember" : "border-border"
+   622→                      )} />
+   623→                    </span>
+   624→                    <span className="mt-1 block font-display text-lg font-semibold text-ember">
+   625→                      {quote ? formatINR(quote.advanceAmount) : "—"}
+   626→                      <span className="ml-1 font-sans text-xs font-normal text-muted-foreground">pay now via UPI</span>
+   627→                    </span>
+   628→                    <span className="mt-1 block text-xs text-muted-foreground">
+   629→                      Balance {quote ? formatINR(quote.dueAtStay) : "—"} payable at check-in
+   630→                    </span>
+   631→                  </button>
+   632→                </div>
+   633→              </div>
+   634→
+   635→              {/* ── UPI pay panel: QR + tap to pay ── */}
+   636→              <div className="mt-6 rounded-2xl border border-gold/40 bg-gradient-to-br from-gold-soft/40 via-transparent to-transparent p-5">
+   637→                <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-start">
+   638→                  <div className="flex flex-col items-center">
+   639→                    {qrDataUrl ? (
+   640→                      <img
+   641→                        src={qrDataUrl}
+   642→                        alt="UPI QR code — scan to pay"
+   643→                        className="h-44 w-44 rounded-xl border-4 border-card bg-white shadow-sm"
+   644→                      />
+   645→                    ) : (
+   646→                      <div className="flex h-44 w-44 items-center justify-center rounded-xl border border-border bg-sand">
+   647→                        <QrCode className="h-8 w-8 text-muted-foreground" />
+   648→                      </div>
+   649→                    )}
+   650→                    <p className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+   651→                      <QrCode className="h-3 w-3" /> Scan with GPay · PhonePe · Paytm · BHIM
+   652→                    </p>
+   653→                  </div>
+   654→                  <div className="flex-1 text-center sm:text-left">
+   655→                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Amount to pay</p>
+   656→                    <p className="font-display text-3xl font-bold text-bark">
+   657→                      {quote ? formatINR(payAmount) : "—"}
+   658→                    </p>
+   659→                    <div className="mt-2.5 inline-flex items-center gap-2 rounded-lg bg-card px-3 py-1.5 shadow-sm">
+   660→                      <span className="font-mono text-sm font-semibold text-bark">{UPI.id}</span>
+   661→                      <button
+   662→                        type="button"
+   663→                        onClick={copyUpiId}
+   664→                        aria-label="Copy UPI ID"
+   665→                        title="Copy UPI ID"
+   666→                        className="text-muted-foreground transition hover:text-ember"
+   667→                      >
+   668→                        {copiedUpi ? <CheckCircle2 className="h-4 w-4 text-pine" /> : <Copy className="h-4 w-4" />}
+   669→                      </button>
+   670→                    </div>
+   671→                    <div>
+   672→                      <a
+   673→                        href={quote ? upiLink(payAmount, upiNote) : undefined}
+   674→                        onClick={openUpiApp}
+   675→                        className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-ember px-6 py-3.5 text-base font-semibold text-primary-foreground shadow transition hover:bg-ember-dark active:scale-[0.99] sm:w-auto"
+   676→                      >
+   677→                        <Smartphone className="h-5 w-5" />
+   678→                        Tap to pay {quote ? formatINR(payAmount) : ""}
+   679→                      </a>
+   680→                      {upiFallback && (
+   681→                        <div className="mt-3 rounded-xl border border-gold/40 bg-gold-soft/40 p-3 text-left">
+   682→                          <p className="text-xs font-semibold text-bark">No UPI app opened?</p>
+   683→                          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+   684→                            Some in-app browsers (WhatsApp, Instagram, Facebook) block app
+   685→                            switching — open this page in Chrome or Safari, or copy the UPI ID
+   686→                            above and pay manually from your UPI app, then enter the UTR below.
+   687→                          </p>
+   688→                        </div>
+   689→                      )}
+   690→                    </div>
+   691→                    <p className="mt-2 text-xs text-muted-foreground">
+   692→                      Opens your UPI app with the amount ready — on your phone.
+   693→                    </p>
+   694→                  </div>
+   695→                </div>
+   696→              </div>
+   697→
+   698→              {/* ── UTR — manual verification by Reception ── */}
+   699→              <form
+   700→                className="mt-5 space-y-4"
+   701→                onSubmit={(e) => { e.preventDefault(); if (utrValid) placeBooking(); }}
+   702→              >
+   703→                <div className="space-y-1.5">
+   704→                  <Label htmlFor="upi-ref">UPI transaction ID (UTR) *</Label>
+   705→                  <Input
+   706→                    id="upi-ref"
+   707→                    required
+   708→                    value={upiRef}
+   709→                    onChange={(e) => setUpiRef(e.target.value)}
+   710→                    placeholder="e.g. 408952734501"
+   711→                    className="font-mono"
+   712→                    autoComplete="off"
+   713→                  />
+   714→                  <p className="text-xs leading-relaxed text-muted-foreground">
+   715→                    After paying, open the payment in your UPI app and copy the reference / UTR
+   716→                    number (usually 12 digits). Reception checks it against our bank statement —
+   717→                    your booking is confirmed straight away.
+   718→                  </p>
+   719→                </div>
+   720→                <button
+   721→                  type="submit"
+   722→                  disabled={placing || !quote || !utrValid}
+   723→                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-pine py-4 text-base font-semibold text-cream shadow transition hover:bg-pine/90 active:scale-[0.99] disabled:opacity-60"
+   724→                >
+   725→                  {placing ? (
+   726→                    <>
+   727→                      <Loader2 className="h-5 w-5 animate-spin" /> Confirming your stay…
+   728→                    </>
+   729→                  ) : (
+   730→                    <>
+   731→                      <BadgeCheck className="h-5 w-5" /> I&apos;ve paid{" "}
+   732→                      {quote ? formatINR(payAmount) : ""} — confirm my booking
+   733→                    </>
+   734→                  )}
+   735→                </button>
+   736→                <p className="text-center text-xs text-muted-foreground">
+   737→                  Free cancellation until 24 hours before check-in ·{" "}
+   738→                  {payPlan === "ADVANCE" && quote
+   739→                    ? `balance ${formatINR(quote.dueAtStay)} due at check-in`
+   740→                    : "nothing more to pay at check-in"}
+   741→                </p>
+   742→                <p className="text-center text-[11px] text-muted-foreground">
+   743→                  GSTIN {COTTAGE.gstin} · payment verified manually by Reception
+   744→                </p>
+   745→              </form>
+   746→            </section>
+   747→          )}
+   748→
+   749→          {/* ── Step 4: confirmation ── */}
+   750→          {step === 4 && confirmation && (
+   751→            <section className="overflow-hidden rounded-2xl border border-pine/30 bg-card">
+   752→              <div className="bg-pine px-6 py-10 text-center text-cream sm:px-10">
+   753→                <PartyPopper className="mx-auto h-12 w-12 text-gold" />
+   754→                <h2 className="mt-4 font-display text-2xl font-semibold sm:text-3xl">
+   755→                  You&apos;re going to the mountains!
+   756→                </h2>
+   757→                <p className="mt-2 text-sm text-cream/85">
+   758→                  Your dates are blocked — Murugan has the kettle on while Reception verifies
+   759→                  your UPI payment.
+   760→                </p>
+   761→                <p className="mt-5 inline-block rounded-xl bg-cream/15 px-6 py-3 font-mono text-lg font-bold tracking-wider backdrop-blur">
+   762→                  {confirmation.confirmationCode}
+   763→                </p>
+   764→              </div>
+   765→              <div className="grid gap-6 p-6 sm:grid-cols-2 sm:p-8">
+   766→                <div>
+   767→                  <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Your stay</h3>
+   768→                  <ul className="mt-3 space-y-2.5 text-sm text-cocoa">
+   769→                    <li><strong className="text-bark">Guest:</strong> {confirmation.guestName}</li>
+   770→                    <li>
+   771→                      <strong className="text-bark">Stay:</strong>{" "}
+   772→                      {confirmation.mode === "ROOM"
+   773→                        ? confirmation.roomType ?? "Private bedroom"
+   774→                        : "Entire villa (all 5 bedrooms)"}
+   775→                    </li>
+   776→                    <li><strong className="text-bark">Check-in:</strong> {formatDateShort(confirmation.checkIn)}, {COTTAGE.checkInWindow}</li>
+   777→                    <li><strong className="text-bark">Check-out:</strong> {formatDateShort(confirmation.checkOut)}, by {COTTAGE.checkOutTime}</li>
+   778→                    <li><strong className="text-bark">Guests:</strong> {confirmation.guests}</li>
+   779→                    <li><strong className="text-bark">Total:</strong> {formatINR(confirmation.totalAmount)}</li>
+   780→                    <li>
+   781→                      <strong className="text-bark">Paid now:</strong> {formatINR(confirmation.amountPaid)}{" "}
+   782→                      <span className="text-xs text-muted-foreground">({confirmation.paymentPlan === "ADVANCE" ? "25% advance" : "full payment"})</span>
+   783→                    </li>
+   784→                    {confirmation.upiRef && (
+   785→                      <li>
+   786→                        <strong className="text-bark">UPI reference:</strong>{" "}
+   787→                        <span className="font-mono text-xs font-semibold">{confirmation.upiRef}</span>
+   788→                      </li>
+   789→                    )}
+   790→                    <li>
+   791→                      <strong className="text-bark">Payment check:</strong>{" "}
+   792→                      <span
+   793→                        className={cn(
+   794→                          "ml-1 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold",
+   795→                          confirmation.paymentStatus === "VERIFIED"
+   796→                            ? "bg-pine-soft text-pine"
+   797→                            : "bg-gold-soft text-gold-deep"
+   798→                        )}
+   799→                      >
+   800→                        {confirmation.paymentStatus === "VERIFIED" ? (
+   801→                          <>
+   802→                            <BadgeCheck className="h-3 w-3" /> Verified
+   803→                          </>
+   804→                        ) : (
+   805→                          <>
+   806→                            <Hourglass className="h-3 w-3" /> Verification pending
+   807→                          </>
+   808→                        )}
+   809→                      </span>
+   810→                      {confirmation.paymentStatus !== "VERIFIED" && (
+   811→                        <span className="block text-xs text-muted-foreground">
+   812→                          We&apos;ll match your UTR against our bank statement and receipt you on
+   813→                          WhatsApp shortly.
+   814→                        </span>
+   815→                      )}
+   816→                    </li>
+   817→                    <li>
+   818→                      <strong className="text-bark">GSTIN:</strong>{" "}
+   819→                      <span className="font-mono text-xs">{COTTAGE.gstin}</span>
+   820→                    </li>
+   821→                    {confirmation.amountDue > 0 && (
+   822→                      <li>
+   823→                        <strong className="text-bark">Due at check-in:</strong>{" "}
+   824→                        <span className="font-semibold text-gold-deep">{formatINR(confirmation.amountDue)}</span>
+   825→                      </li>
+   826→                    )}
+   827→                    {confirmation.specialRequests?.includes("Taxi requested:") && (
+   828→                      <li>
+   829→                        <strong className="text-bark">Taxi:</strong>{" "}
+   830→                        {confirmation.specialRequests?.split("Taxi requested: ")[1]}
+   831→                        <span className="block text-xs text-muted-foreground">
+   832→                          Paid to the driver · fare confirmed on WhatsApp
+   833→                        </span>
+   834→                      </li>
+   835→                    )}
+   836→                  </ul>
+   837→                </div>
+   838→                <div className="rounded-xl bg-sand/60 p-5">
+   839→                  <h3 className="text-sm font-semibold text-bark">What happens next</h3>
+   840→                  <ol className="mt-2.5 list-decimal space-y-1.5 pl-4 text-sm text-cocoa">
+   841→                    <li>We verify your UPI payment &amp; email the receipt</li>
+   842→                    <li>Reception WhatsApps you within an hour</li>
+   843→                    {confirmation.amountDue > 0 && (
+   844→                      <li>Pay the balance of {formatINR(confirmation.amountDue)} at check-in (cash / card / UPI)</li>
+   845→                    )}
+   846→                    <li>
+   847→                      {confirmation.mode === "ROOM"
+   848→                        ? "Breakfast menu arranged on arrival — it's on the house"
+   849→                        : "Breakfast, bonfire & driver room arranged before arrival"}
+   850→                    </li>
+   851→                    {confirmation.specialRequests?.includes("Taxi requested:") && (
+   852→                      <li>Taxi fare confirmed on WhatsApp — pay the driver directly (cash / UPI)</li>
+   853→                    )}
+   854→                    <li>Free cancellation until 24 hours before check-in</li>
+   855→                  </ol>
+   856→                </div>
+   857→                <div className="sm:col-span-2 flex flex-wrap gap-3">
+   858→                  <a
+   859→                    href={whatsappLink(
+   860→                      `Hi VC Cottages! I just booked the ${confirmation.mode === "ROOM" ? "private bedroom" : "entire villa"} — confirmation ${confirmation.confirmationCode} (${formatDateShort(confirmation.checkIn)} → ${formatDateShort(confirmation.checkOut)}, ${confirmation.guests} guests). See you soon!`
+   861→                    )}
+   862→                    target="_blank" rel="noreferrer"
+   863→                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#25D366] px-6 py-3.5 text-base font-semibold text-white shadow transition hover:brightness-105"
+   864→                  >
+   865→                    <MessageCircle className="h-5 w-5" /> Message Reception
+   866→                  </a>
+   867→                  <button
+   868→                    onClick={() => { setView("home"); }}
+   869→                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-border px-6 py-3.5 text-base font-semibold text-bark transition hover:bg-sand"
+   870→                  >
+   871→                    Back to home
+   872→                  </button>
+   873→                </div>
+   874→              </div>
+   875→            </section>
+   876→          )}
+   877→        </div>
+   878→
+   879→        {/* ── Price breakdown sidebar ── */}
+   880→        <aside className={cn("lg:sticky lg:top-24 lg:self-start", step === 4 && "hidden")}>
+   881→          <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+   882→            <div className="flex items-center gap-4">
+   883→              <span className="text-sm">
+   884→                <Stars rating={COTTAGE.rating} className="mr-1.5 inline-flex [&_svg]:h-3.5 [&_svg]:w-3.5" />
+   885→                <strong>{COTTAGE.rating}</strong>
+   886→                <span className="text-muted-foreground"> · {COTTAGE.reviewCount} reviews</span>
+   887→              </span>
+   888→            </div>
+   889→            <div className="mt-3 rounded-xl bg-sand/60 p-4 text-sm">
+   890→              <p className="font-display text-base font-semibold text-bark">{COTTAGE.name}</p>
+   891→              <p className="text-xs text-muted-foreground">{COTTAGE.location}</p>
+   892→              <div className="mt-3 flex items-center justify-between border-t border-border pt-3">
+   893→                <span className="text-cocoa">
+   894→                  {mode === "room" ? "Private bedroom" : "Entire villa"}
+   895→                </span>
+   896→                <span className="font-medium text-bark">{draft.guests} guest{draft.guests > 1 ? "s" : ""}</span>
+   897→              </div>
+   898→              <div className="mt-1 flex items-center justify-between">
+   899→                <span className="text-cocoa">
+   900→                  {draft.checkIn ? formatDateShort(draft.checkIn) : "—"}
+   901→                  {" → "}
+   902→                  {draft.checkOut ? formatDateShort(draft.checkOut) : "—"}
+   903→                </span>
+   904→              </div>
+   905→              <div className="mt-1.5 flex items-center justify-between text-xs text-muted-foreground">
+   906→                <span>Check-in {COTTAGE.checkInWindow}</span>
+   907→                <span>Check-out {COTTAGE.checkOutTime}</span>
+   908→              </div>
+   909→            </div>
+   910→
+   911→            {quote ? (
+   912→              <div className="mt-4 space-y-2.5 text-sm">
+   913→                <div className="flex justify-between text-cocoa">
+   914→                  <span>
+   915→                    {formatINR(quote.nightRate)} × {quote.nights} night{quote.nights > 1 ? "s" : ""}
+   916→                    <span className="block text-xs text-muted-foreground">
+   917→                      {mode === "room"
+   918→                        ? roomTypeById(draft.roomTypeId).label
+   919→                        : "all 5 bedrooms · breakfast, bonfire & driver room included"}
+   920→                    </span>
+   921→                  </span>
+   922→                  <span>{formatINR(quote.baseAmount)}</span>
+   923→                </div>
+   924→                {quote.extraGuestFee > 0 && (
+   925→                  <div className="flex justify-between text-cocoa">
+   926→                    <span>
+   927→                      {mode === "room"
+   928→                        ? `Extra bed (${quote.extraGuests} × ${quote.nights}n)`
+   929→                        : `Extra guests beyond ${PRICING.villaIncludedGuests} (${quote.extraGuests} × ${quote.nights}n)`}
+   930→                    </span>
+   931→                    <span>{formatINR(quote.extraGuestFee)}</span>
+   932→                  </div>
+   933→                )}
+   934→                <div className="flex justify-between border-t border-border pt-3 text-base font-bold text-bark">
+   935→                  <span>Total</span>
+   936→                  <span>{formatINR(quote.totalAmount)}</span>
+   937→                </div>
+   938→                {step >= 3 ? (
+   939→                  <>
+   940→                    <div className="flex justify-between font-semibold text-cocoa">
+   941→                      <span>Pay via UPI now</span>
+   942→                      <span>{formatINR(payPlan === "ADVANCE" ? quote.advanceAmount : quote.totalAmount)}</span>
+   943→                    </div>
+   944→                    {payPlan === "ADVANCE" && (
+   945→                      <div className="flex justify-between text-cocoa">
+   946→                        <span>Due at check-in</span>
+   947→                        <span>{formatINR(quote.dueAtStay)}</span>
+   948→                      </div>
+   949→                    )}
+   950→                  </>
+   951→                ) : (
+   952→                  <p className="text-xs text-muted-foreground">
+   953→                    At the payment step you scan our UPI QR (or tap to pay) for the full amount or the 25% advance — balance at check-in.
+   954→                  </p>
+   955→                )}
+   956→                <p className="text-xs text-muted-foreground">
+   957→                  Complimentary breakfast included. All prices final — no extra taxes.
+   958→                </p>
+   959→                <p className="flex items-center gap-1.5 pt-1 text-xs text-pine">
+   960→                  <ShieldCheck className="h-3.5 w-3.5" /> Best rate guaranteed — direct booking
+   961→                </p>
+   962→              </div>
+   963→            ) : (
+   964→              <p className="mt-4 text-sm text-muted-foreground">
+   965→                Pick your dates to see the full price breakdown.
+   966→              </p>
+   967→            )}
+   968→          </div>
+   969→        </aside>
+   970→      </div>
+   971→
+   972→      {/* ── Taxi & transfers popup — opened by "Continue to payment" on Step 2 ──
+   973→          Portalled to <body> so position:fixed isn't trapped by the anim-fade-up
+   974→          transform on this view's root (a transformed ancestor would otherwise
+   975→          become the containing block and push the dialog off-viewport). */}
+   976→      {taxiPopup !== "closed" &&
+   977→        createPortal(
+   978→          <div
+   979→            className="fixed inset-0 z-50 flex items-end justify-center bg-[#142a1d]/60 p-3 backdrop-blur-sm sm:items-center sm:p-6"
+   980→            onClick={() => setTaxiPopup("closed")}
+   981→            role="presentation"
+   982→          >
+   983→          <div
+   984→            role="dialog"
+   985→            aria-modal="true"
+   986→            aria-label="Taxi and transfers"
+   987→            className="relative max-h-[88vh] w-full max-w-md overflow-y-auto rounded-2xl border border-border bg-card p-5 shadow-2xl sm:p-6"
+   988→            onClick={(e) => e.stopPropagation()}
+   989→          >
+   990→            <button
+   991→              type="button"
+   992→              onClick={() => setTaxiPopup("closed")}
+   993→              aria-label="Close"
+   994→              className="absolute right-3.5 top-3.5 rounded-full p-1.5 text-muted-foreground transition hover:bg-sand hover:text-bark"
+   995→            >
+   996→              <X className="h-5 w-5" />
+   997→            </button>
+   998→
+   999→            {taxiPopup === "ask" ? (
+  1000→              <div className="text-center">
+  1001→                <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-gold-soft text-gold-deep">
+  1002→                  <Car className="h-6 w-6" />
+  1003→                </span>
+  1004→                <h3 className="mt-3 font-display text-xl font-semibold text-bark">
+  1005→                  Need a taxi or transfer?
+  1006→                </h3>
+  1007→                <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-muted-foreground">
+  1008→                  Reception arranges station &amp; bus-stand pickups, Coimbatore airport
+  1009→                  transfers, sightseeing trips and full-day taxis — fares are paid directly to
+  1010→                  the driver, never online.
+  1011→                </p>
+  1012→                <div className="mt-5 space-y-2.5">
+  1013→                  <button
+  1014→                    type="button"
+  1015→                    onClick={() => setTaxiPopup("choose")}
+  1016→                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-ember py-3 text-base font-semibold text-primary-foreground shadow transition hover:bg-ember-dark"
+  1017→                  >
+  1018→                    <Car className="h-4 w-4" /> Yes — show taxi options
+  1019→                  </button>
+  1020→                  <button
+  1021→                    type="button"
+  1022→                    onClick={() => {
+  1023→                      setTaxis([]);
+  1024→                      setTaxiPopup("closed");
+  1025→                      setStep(3);
+  1026→                    }}
+  1027→                    className="inline-flex w-full items-center justify-center rounded-xl border border-border py-3 text-base font-semibold text-bark transition hover:bg-sand"
+  1028→                  >
+  1029→                    No thanks — take me to payment
+  1030→                  </button>
+  1031→                </div>
+  1032→                <p className="mt-3 text-xs text-muted-foreground">
+  1033→                  You can also arrange taxis later on WhatsApp — nothing is charged online.
+  1034→                </p>
+  1035→              </div>
+  1036→            ) : (
+  1037→              <div>
+  1038→                <h3 className="font-display text-xl font-semibold text-bark">
+  1039→                  Pick your taxi &amp; transfers
+  1040→                </h3>
+  1041→                <p className="mt-1 text-sm text-muted-foreground">
+  1042→                  Tick what you need — Reception confirms each fare on WhatsApp before the trip.
+  1043→                </p>
+  1044→                <div className="mt-4 space-y-2">
+  1045→                  {TAXI_SERVICES.map((t) => {
+  1046→                    const checked = taxis.includes(t.id);
+  1047→                    return (
+  1048→                      <label
+  1049→                        key={t.id}
+  1050→                        className={cn(
+  1051→                          "flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition",
+  1052→                          checked ? "border-ember bg-ember-soft/40" : "border-border bg-card hover:border-gold/50"
+  1053→                        )}
+  1054→                      >
+  1055→                        <Checkbox
+  1056→                          checked={checked}
+  1057→                          onCheckedChange={(v) =>
+  1058→                            setTaxis((prev) =>
+  1059→                              v ? [...prev, t.id] : prev.filter((x) => x !== t.id)
+  1060→                            )
+  1061→                          }
+  1062→                          className="mt-0.5"
+  1063→                          aria-label={t.label}
+  1064→                        />
+  1065→                        <span>
+  1066→                          <span className="flex flex-wrap items-center gap-2 text-sm font-medium text-bark">
+  1067→                            {t.label}
+  1068→                            <span className="rounded-full bg-gold-soft px-2 py-0.5 text-[11px] font-semibold text-gold-deep">
+  1069→                              {t.rate}
+  1070→                            </span>
+  1071→                          </span>
+  1072→                          <span className="mt-0.5 block text-xs text-muted-foreground">{t.detail}</span>
+  1073→                        </span>
+  1074→                      </label>
+  1075→                    );
+  1076→                  })}
+  1077→                </div>
+  1078→                <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+  1079→                  Fares are paid directly to the driver (cash / UPI) at the property — never
+  1080→                  added to your online payment.
+  1081→                </p>
+  1082→                <button
+  1083→                  type="button"
+  1084→                  onClick={() => {
+  1085→                    setTaxiPopup("closed");
+  1086→                    setStep(3);
+  1087→                  }}
+  1088→                  className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-ember py-3 text-base font-semibold text-primary-foreground shadow transition hover:bg-ember-dark"
+  1089→                >
+  1090→                  Continue to payment <ArrowRight className="h-4 w-4" />
+  1091→                  {taxis.length > 0 && (
+  1092→                    <span className="text-sm font-normal opacity-90">· {taxis.length} selected</span>
+  1093→                  )}
+  1094→                </button>
+  1095→              </div>
+  1096→            )}
+  1097→          </div>
+  1098→          </div>,
+  1099→          document.body
+  1100→        )}
+  1101→    </div>
+  1102→  );
+  1103→}
+  1104→

@@ -1,0 +1,769 @@
+     1→"use client";
+     2→
+     3→import { useCallback, useEffect, useState } from "react";
+     4→import { formatINR, formatDateShort, toISODate } from "@/lib/cottage";
+     5→import { useStore } from "@/lib/store";
+     6→import { useToast } from "@/hooks/use-toast";
+     7→import { Input } from "@/components/ui/input";
+     8→import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+     9→import {
+    10→  Lock, Loader2, LogOut, CalendarOff, CalendarCheck2, Inbox, BookOpen,
+    11→  IndianRupee, Users, X, RotateCcw, Ban, ListChecks, Wrench, CheckCheck, BadgeCheck, Hourglass,
+    12→} from "lucide-react";
+    13→import { cn } from "@/lib/utils";
+    14→
+    15→type Booking = {
+    16→  id: string; confirmationCode: string; mode: string; roomType: string | null;
+    17→  guestName: string; guestEmail: string;
+    18→  guestPhone: string; checkIn: string; checkOut: string; nights: number;
+    19→  guests: number; totalAmount: number; paymentPlan: string; amountPaid: number; amountDue: number;
+    20→  upiRef: string | null; paymentStatus: string;
+    21→  status: string; specialRequests: string | null;
+    22→  createdAt: string;
+    23→};
+    24→type Blocked = { id: string; date: string; reason: string | null };
+    25→type Inquiry = {
+    26→  id: string; name: string; email: string; phone: string;
+    27→  message: string; status: string; createdAt: string;
+    28→};
+    29→type ConfigReq = {
+    30→  id: string; itemKey: string; section: string; label: string;
+    31→  currentValue: string; requestedValue: string;
+    32→  clientName: string; clientContact: string; status: string; createdAt: string;
+    33→};
+    34→
+    35→const PASSCODE_KEY = "orm-admin-ok";
+    36→
+    37→export default function AdminView() {
+    38→  const { toast } = useToast();
+    39→  const [authed, setAuthed] = useState(false);
+    40→  const [passcode, setPasscode] = useState("");
+    41→  const [checking, setChecking] = useState(false);
+    42→
+    43→  useEffect(() => {
+    44→    setAuthed(sessionStorage.getItem(PASSCODE_KEY) === "1");
+    45→  }, []);
+    46→
+    47→  async function login(e: React.FormEvent) {
+    48→    e.preventDefault();
+    49→    setChecking(true);
+    50→    try {
+    51→      const res = await fetch("/api/admin/auth", {
+    52→        method: "POST",
+    53→        headers: { "Content-Type": "application/json" },
+    54→        body: JSON.stringify({ passcode }),
+    55→      });
+    56→      if (res.ok) {
+    57→        sessionStorage.setItem(PASSCODE_KEY, "1");
+    58→        setAuthed(true);
+    59→      } else {
+    60→        toast({ title: "Wrong passcode", description: "Hint for the demo: royal2026", variant: "destructive" });
+    61→      }
+    62→    } finally {
+    63→      setChecking(false);
+    64→    }
+    65→  }
+    66→
+    67→  if (!authed) {
+    68→    return (
+    69→      <div className="anim-fade-up mx-auto flex max-w-md flex-col items-center px-4 py-24">
+    70→        <div className="w-full rounded-2xl border border-border bg-card p-8 shadow-sm">
+    71→          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-bark text-cream">
+    72→            <Lock className="h-6 w-6" />
+    73→          </div>
+    74→          <h1 className="mt-5 text-center font-display text-2xl font-semibold text-bark">
+    75→            Host Dashboard
+    76→          </h1>
+    77→          <p className="mt-1.5 text-center text-sm text-muted-foreground">
+    78→            Manage bookings, block dates and read inquiries.
+    79→          </p>
+    80→          <form onSubmit={login} className="mt-6 space-y-4">
+    81→            <Input
+    82→              type="password" value={passcode} onChange={(e) => setPasscode(e.target.value)}
+    83→              placeholder="Host passcode" required aria-label="Host passcode"
+    84→            />
+    85→            <button
+    86→              type="submit" disabled={checking}
+    87→              className="flex w-full items-center justify-center gap-2 rounded-xl bg-ember py-3 text-base font-semibold text-primary-foreground transition hover:bg-ember-dark disabled:opacity-60"
+    88→            >
+    89→              {checking ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}
+    90→              {checking ? "Checking…" : "Unlock dashboard"}
+    91→            </button>
+    92→            <p className="text-center text-xs text-muted-foreground">
+    93→              Demo passcode: <code className="rounded bg-sand px-1.5 py-0.5 font-mono">royal2026</code>
+    94→            </p>
+    95→          </form>
+    96→        </div>
+    97→      </div>
+    98→    );
+    99→  }
+   100→
+   101→  return <AdminDashboard onLogout={() => { sessionStorage.removeItem(PASSCODE_KEY); setAuthed(false); }} />;
+   102→}
+   103→
+   104→function AdminDashboard({ onLogout }: { onLogout: () => void }) {
+   105→  const { toast } = useToast();
+   106→  const setView = useStore((s) => s.setView);
+   107→  const [bookings, setBookings] = useState<Booking[]>([]);
+   108→  const [blocked, setBlocked] = useState<Blocked[]>([]);
+   109→  const [inquiries, setInquiries] = useState<Inquiry[]>([]);
+   110→  const [configReqs, setConfigReqs] = useState<ConfigReq[]>([]);
+   111→  const [loading, setLoading] = useState(true);
+   112→  const [blockDate, setBlockDate] = useState("");
+   113→  const [blockReason, setBlockReason] = useState("");
+   114→
+   115→  const load = useCallback(async () => {
+   116→    setLoading(true);
+   117→    try {
+   118→      const [b, bl, iq, cr] = await Promise.all([
+   119→        fetch("/api/bookings").then((r) => r.json()),
+   120→        fetch("/api/blocked-dates").then((r) => r.json()),
+   121→        fetch("/api/inquiries").then((r) => r.json()),
+   122→        fetch("/api/config-requests").then((r) => r.json()),
+   123→      ]);
+   124→      setBookings(b.bookings ?? []);
+   125→      setBlocked(bl.blocked ?? []);
+   126→      setInquiries(iq.inquiries ?? []);
+   127→      setConfigReqs(cr.requests ?? []);
+   128→    } finally {
+   129→      setLoading(false);
+   130→    }
+   131→  }, []);
+   132→
+   133→  useEffect(() => {
+   134→    load();
+   135→  }, [load]);
+   136→
+   137→  async function cancelBooking(id: string) {
+   138→    const res = await fetch(`/api/bookings/${id}`, {
+   139→      method: "PATCH",
+   140→      headers: { "Content-Type": "application/json" },
+   141→      body: JSON.stringify({ status: "CANCELLED" }),
+   142→    });
+   143→    if (res.ok) {
+   144→      toast({ title: "Booking cancelled", description: "The dates are free again." });
+   145→      load();
+   146→    }
+   147→  }
+   148→
+   149→  async function reinstateBooking(id: string) {
+   150→    const res = await fetch(`/api/bookings/${id}`, {
+   151→      method: "PATCH",
+   152→      headers: { "Content-Type": "application/json" },
+   153→      body: JSON.stringify({ status: "CONFIRMED" }),
+   154→    });
+   155→    if (res.ok) {
+   156→      toast({ title: "Booking reinstated" });
+   157→      load();
+   158→    }
+   159→  }
+   160→
+   161→  async function verifyPayment(id: string) {
+   162→    const res = await fetch(`/api/bookings/${id}`, {
+   163→      method: "PATCH",
+   164→      headers: { "Content-Type": "application/json" },
+   165→      body: JSON.stringify({ paymentStatus: "VERIFIED" }),
+   166→    });
+   167→    if (res.ok) {
+   168→      toast({ title: "Payment verified", description: "The UPI payment is marked as received." });
+   169→      load();
+   170→    }
+   171→  }
+   172→
+   173→  async function addBlock(e: React.FormEvent) {
+   174→    e.preventDefault();
+   175→    if (!blockDate) return;
+   176→    const res = await fetch("/api/blocked-dates", {
+   177→      method: "POST",
+   178→      headers: { "Content-Type": "application/json" },
+   179→      body: JSON.stringify({ date: blockDate, reason: blockReason || "Owner hold" }),
+   180→    });
+   181→    const data = await res.json();
+   182→    if (res.ok) {
+   183→      toast({ title: "Date blocked", description: `${formatDateShort(blockDate)} is now unavailable.` });
+   184→      setBlockDate(""); setBlockReason("");
+   185→      load();
+   186→    } else {
+   187→      toast({ title: "Couldn't block date", description: data.error, variant: "destructive" });
+   188→    }
+   189→  }
+   190→
+   191→  async function removeBlock(date: string) {
+   192→    const res = await fetch(`/api/blocked-dates?date=${date}`, { method: "DELETE" });
+   193→    if (res.ok) {
+   194→      toast({ title: "Date unblocked" });
+   195→      load();
+   196→    }
+   197→  }
+   198→
+   199→  async function markInquiry(id: string, status: string) {
+   200→    const res = await fetch(`/api/inquiries/${id}`, {
+   201→      method: "PATCH",
+   202→      headers: { "Content-Type": "application/json" },
+   203→      body: JSON.stringify({ status }),
+   204→    });
+   205→    if (res.ok) load();
+   206→  }
+   207→
+   208→  async function markConfigReq(id: string, status: string) {
+   209→    const res = await fetch(`/api/config-requests/${id}`, {
+   210→      method: "PATCH",
+   211→      headers: { "Content-Type": "application/json" },
+   212→      body: JSON.stringify({ status }),
+   213→    });
+   214→    if (res.ok) load();
+   215→  }
+   216→
+   217→  async function deleteConfigReq(id: string) {
+   218→    const res = await fetch(`/api/config-requests/${id}`, { method: "DELETE" });
+   219→    if (res.ok) {
+   220→      toast({ title: "Request discarded" });
+   221→      load();
+   222→    }
+   223→  }
+   224→
+   225→  const todayISO = toISODate(new Date());
+   226→  const upcoming = bookings
+   227→    .filter((b) => b.status === "CONFIRMED" && b.checkOut >= todayISO)
+   228→    .sort((a, b) => a.checkIn.localeCompare(b.checkIn));
+   229→  const revenue = bookings.filter((b) => b.status === "CONFIRMED").reduce((s, b) => s + b.totalAmount, 0);
+   230→  const guestNights = bookings
+   231→    .filter((b) => b.status === "CONFIRMED")
+   232→    .reduce((s, b) => s + b.nights, 0);
+   233→  const newInquiries = inquiries.filter((i) => i.status === "NEW").length;
+   234→  const newConfigReqs = configReqs.filter((c) => c.status === "NEW").length;
+   235→  const pendingPayments = bookings.filter(
+   236→    (b) => b.status === "CONFIRMED" && b.paymentStatus !== "VERIFIED"
+   237→  ).length;
+   238→
+   239→  return (
+   240→    <div className="anim-fade-up mx-auto max-w-6xl px-4 py-10 sm:px-6">
+   241→      <div className="flex flex-wrap items-center justify-between gap-3">
+   242→        <div>
+   243→          <h1 className="font-display text-3xl font-semibold text-bark">Host Dashboard</h1>
+   244→          <p className="mt-1 text-sm text-muted-foreground">
+   245→            VC Cottages · {upcoming.length} upcoming stay{upcoming.length !== 1 ? "s" : ""}
+   246→          </p>
+   247→        </div>
+   248→        <button
+   249→          onClick={onLogout}
+   250→          className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-medium text-cocoa transition hover:bg-sand"
+   251→        >
+   252→          <LogOut className="h-4 w-4" /> Log out
+   253→        </button>
+   254→      </div>
+   255→
+   256→      {/* Stats */}
+   257→      <div className="mt-7 grid grid-cols-2 gap-4 lg:grid-cols-4">
+   258→        {[
+   259→          { icon: <BookOpen className="h-5 w-5 text-ember" />, label: "Total bookings", value: bookings.filter((b) => b.status === "CONFIRMED").length },
+   260→          { icon: <IndianRupee className="h-5 w-5 text-pine" />, label: "Confirmed revenue", value: formatINR(revenue) },
+   261→          { icon: <Users className="h-5 w-5 text-gold" />, label: "Guest nights", value: guestNights },
+   262→          { icon: <Inbox className="h-5 w-5 text-cocoa" />, label: "New inquiries", value: newInquiries },
+   263→        ].map((s) => (
+   264→          <div key={s.label} className="rounded-2xl border border-border bg-card p-5">
+   265→            {s.icon}
+   266→            <p className="mt-3 font-display text-2xl font-bold text-bark">{s.value}</p>
+   267→            <p className="text-xs text-muted-foreground">{s.label}</p>
+   268→          </div>
+   269→        ))}
+   270→      </div>
+   271→
+   272→      <Tabs defaultValue="bookings" className="mt-8">
+   273→        <TabsList className="h-auto w-full flex-wrap justify-start gap-x-1 gap-y-1 bg-sand p-1 sm:h-9 sm:w-fit sm:flex-nowrap sm:justify-center sm:gap-0 sm:p-[3px]">
+   274→          <TabsTrigger value="bookings" className="gap-1.5">
+   275→            <BookOpen className="h-4 w-4" /> Bookings
+   276→            {pendingPayments > 0 && (
+   277→              <span
+   278→                className="ml-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-gold px-1 text-[11px] font-bold text-bark"
+   279→                title="UPI payments waiting for verification"
+   280→              >
+   281→                {pendingPayments}
+   282→              </span>
+   283→            )}
+   284→          </TabsTrigger>
+   285→          <TabsTrigger value="calendar" className="gap-1.5">
+   286→            <CalendarOff className="h-4 w-4" /> Block dates
+   287→          </TabsTrigger>
+   288→          <TabsTrigger value="inquiries" className="gap-1.5">
+   289→            <Inbox className="h-4 w-4" /> Inquiries
+   290→            {newInquiries > 0 && (
+   291→              <span className="ml-1 flex h-5 w-5 items-center justify-center rounded-full bg-ember text-[11px] font-bold text-primary-foreground">
+   292→                {newInquiries}
+   293→              </span>
+   294→            )}
+   295→          </TabsTrigger>
+   296→          <TabsTrigger value="requests" className="gap-1.5">
+   297→            <ListChecks className="h-4 w-4" /> Site requests
+   298→            {newConfigReqs > 0 && (
+   299→              <span className="ml-1 flex h-5 w-5 items-center justify-center rounded-full bg-ember text-[11px] font-bold text-primary-foreground">
+   300→                {newConfigReqs}
+   301→              </span>
+   302→            )}
+   303→          </TabsTrigger>
+   304→        </TabsList>
+   305→
+   306→        {/* Bookings tab */}
+   307→        <TabsContent value="bookings" className="mt-4">
+   308→          {loading ? (
+   309→            <div className="flex h-40 items-center justify-center">
+   310→              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+   311→            </div>
+   312→          ) : bookings.length === 0 ? (
+   313→            <EmptyState icon={<BookOpen className="h-8 w-8" />} title="No bookings yet" text="New bookings will appear here instantly." />
+   314→          ) : (
+   315→            <>
+   316→              {/* Mobile: stacked cards */}
+   317→              <div className="nice-scroll max-h-[44rem] space-y-3 overflow-y-auto pr-1 md:hidden">
+   318→                {bookings.map((b) => (
+   319→                  <div
+   320→                    key={b.id}
+   321→                    className={cn("rounded-2xl border border-border bg-card p-4", b.status === "CANCELLED" && "opacity-50")}
+   322→                  >
+   323→                    <div className="flex items-center justify-between gap-2">
+   324→                      <span className="font-mono text-xs font-semibold text-ember">{b.confirmationCode}</span>
+   325→                      <span
+   326→                        className={cn(
+   327→                          "rounded-full px-2.5 py-1 text-[11px] font-semibold",
+   328→                          b.mode === "ROOM" ? "bg-gold/15 text-gold-deep" : "bg-pine-soft text-pine"
+   329→                        )}
+   330→                      >
+   331→                        {b.mode === "ROOM" ? "Room" : "Villa"}
+   332→                      </span>
+   333→                    </div>
+   334→                    <p className="mt-1.5 font-medium text-bark">{b.guestName}</p>
+   335→                    <p className="text-xs text-muted-foreground">{b.guestPhone}</p>
+   336→                    <p className="mt-2 text-sm text-cocoa">
+   337→                      {formatDateShort(b.checkIn)}
+   338→                      <span className="text-muted-foreground"> → </span>
+   339→                      {formatDateShort(b.checkOut)}
+   340→                      <span className="text-muted-foreground"> · {b.nights}N · {b.guests} pax</span>
+   341→                    </p>
+   342→                    {b.mode === "ROOM" && b.roomType && (
+   343→                      <p className="mt-0.5 text-xs text-muted-foreground">{b.roomType}</p>
+   344→                    )}
+   345→                    {b.specialRequests && (
+   346→                      <p className="mt-1.5 rounded-lg bg-sand/60 px-2.5 py-1.5 text-xs text-cocoa">
+   347→                        <span className="font-semibold text-bark">Requests: </span>
+   348→                        {b.specialRequests}
+   349→                      </p>
+   350→                    )}
+   351→                    <p className="mt-2 text-sm font-semibold text-bark">
+   352→                      {formatINR(b.totalAmount)}
+   353→                      <span className="ml-2 text-xs font-normal text-muted-foreground">
+   354→                        {b.paymentPlan === "ADVANCE"
+   355→                          ? `Paid ${formatINR(b.amountPaid)} · due ${formatINR(b.amountDue)}`
+   356→                          : "Paid in full"}
+   357→                      </span>
+   358→                    </p>
+   359→                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+   360→                      {b.upiRef && (
+   361→                        <span
+   362→                          className="rounded-md bg-sand/70 px-2 py-1 font-mono text-[11px] text-cocoa"
+   363→                          title="UPI reference (UTR)"
+   364→                        >
+   365→                          UTR {b.upiRef}
+   366→                        </span>
+   367→                      )}
+   368→                      <span
+   369→                        className={cn(
+   370→                          "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold",
+   371→                          b.paymentStatus === "VERIFIED" ? "bg-pine-soft text-pine" : "bg-gold-soft text-gold-deep"
+   372→                        )}
+   373→                      >
+   374→                        {b.paymentStatus === "VERIFIED" ? (
+   375→                          <>
+   376→                            <BadgeCheck className="h-3 w-3" /> Payment verified
+   377→                          </>
+   378→                        ) : (
+   379→                          <>
+   380→                            <Hourglass className="h-3 w-3" /> Payment pending check
+   381→                          </>
+   382→                        )}
+   383→                      </span>
+   384→                    </div>
+   385→                    <div className="mt-3 flex items-center justify-between gap-2 border-t border-border pt-3">
+   386→                      <span
+   387→                        className={cn(
+   388→                          "rounded-full px-2.5 py-1 text-xs font-semibold",
+   389→                          b.status === "CONFIRMED" ? "bg-pine-soft text-pine" : "bg-destructive/10 text-destructive"
+   390→                        )}
+   391→                      >
+   392→                        {b.status}
+   393→                      </span>
+   394→                      <span className="flex items-center gap-1.5">
+   395→                        {b.status === "CONFIRMED" && b.paymentStatus !== "VERIFIED" && (
+   396→                          <button
+   397→                            onClick={() => verifyPayment(b.id)}
+   398→                            className="inline-flex items-center gap-1 rounded-lg border border-pine/40 px-2.5 py-1.5 text-xs font-medium text-pine transition hover:bg-pine-soft"
+   399→                          >
+   400→                            <BadgeCheck className="h-3 w-3" /> Mark verified
+   401→                          </button>
+   402→                        )}
+   403→                        {b.status === "CONFIRMED" ? (
+   404→                          <button
+   405→                            onClick={() => cancelBooking(b.id)}
+   406→                            className="inline-flex items-center gap-1 rounded-lg border border-destructive/40 px-2.5 py-1.5 text-xs font-medium text-destructive transition hover:bg-destructive/10"
+   407→                          >
+   408→                            <X className="h-3 w-3" /> Cancel
+   409→                          </button>
+   410→                        ) : (
+   411→                          <button
+   412→                            onClick={() => reinstateBooking(b.id)}
+   413→                            className="inline-flex items-center gap-1 rounded-lg border border-pine/40 px-2.5 py-1.5 text-xs font-medium text-pine transition hover:bg-pine-soft"
+   414→                          >
+   415→                            <RotateCcw className="h-3 w-3" /> Reinstate
+   416→                          </button>
+   417→                        )}
+   418→                      </span>
+   419→                    </div>
+   420→                  </div>
+   421→                ))}
+   422→              </div>
+   423→
+   424→              {/* Desktop: table */}
+   425→              <div className="nice-scroll hidden max-h-[36rem] overflow-x-auto overflow-y-auto rounded-2xl border border-border md:block">
+   426→                <table className="w-full min-w-[880px] text-left text-sm">
+   427→                <thead className="sticky top-0 bg-sand text-xs uppercase tracking-wider text-cocoa">
+   428→                  <tr>
+   429→                    <th className="px-4 py-3">Code</th>
+   430→                    <th className="px-4 py-3">Guest</th>
+   431→                    <th className="px-4 py-3">Dates</th>
+   432→                    <th className="px-4 py-3">Nights</th>
+   433→                    <th className="px-4 py-3">Room / Villa</th>
+   434→                    <th className="px-4 py-3">Pax</th>
+   435→                    <th className="px-4 py-3">Amount</th>
+   436→                    <th className="px-4 py-3">Status</th>
+   437→                    <th className="px-4 py-3 text-right">Action</th>
+   438→                  </tr>
+   439→                </thead>
+   440→                <tbody className="divide-y divide-border bg-card">
+   441→                  {bookings.map((b) => (
+   442→                    <tr key={b.id} className={cn(b.status === "CANCELLED" && "opacity-50")}>
+   443→                      <td className="px-4 py-3 font-mono text-xs font-semibold text-ember">{b.confirmationCode}</td>
+   444→                      <td className="px-4 py-3">
+   445→                        <p className="font-medium text-bark">{b.guestName}</p>
+   446→                        <p className="text-xs text-muted-foreground">{b.guestPhone}</p>
+   447→                        {b.specialRequests && (
+   448→                          <p className="mt-1 max-w-[16rem] text-xs text-cocoa" title={b.specialRequests}>
+   449→                            <span className="font-semibold">Req:</span> {b.specialRequests}
+   450→                          </p>
+   451→                        )}
+   452→                      </td>
+   453→                      <td className="px-4 py-3">
+   454→                        {formatDateShort(b.checkIn)}
+   455→                        <span className="text-muted-foreground"> → </span>
+   456→                        {formatDateShort(b.checkOut)}
+   457→                      </td>
+   458→                      <td className="px-4 py-3 font-semibold text-bark">{b.nights}</td>
+   459→                      <td className="px-4 py-3">
+   460→                        <span
+   461→                          className={cn(
+   462→                            "rounded-full px-2.5 py-1 text-xs font-semibold",
+   463→                            b.mode === "ROOM" ? "bg-gold/15 text-gold-deep" : "bg-pine-soft text-pine"
+   464→                          )}
+   465→                        >
+   466→                          {b.mode === "ROOM" ? "Room" : "Villa"}
+   467→                        </span>
+   468→                        {b.mode === "ROOM" && b.roomType && (
+   469→                          <span className="mt-1 block text-[11px] text-muted-foreground">{b.roomType}</span>
+   470→                        )}
+   471→                      </td>
+   472→                      <td className="px-4 py-3">{b.guests}</td>
+   473→                      <td className="px-4 py-3">
+   474→                        <p className="font-semibold">{formatINR(b.totalAmount)}</p>
+   475→                        <p className="text-xs text-muted-foreground">
+   476→                          {b.paymentPlan === "ADVANCE"
+   477→                            ? `Paid ${formatINR(b.amountPaid)} · due ${formatINR(b.amountDue)}`
+   478→                            : "Paid in full"}
+   479→                        </p>
+   480→                        {b.upiRef && (
+   481→                          <p className="mt-0.5 font-mono text-[11px] text-cocoa" title="UPI reference (UTR)">
+   482→                            UTR {b.upiRef}
+   483→                          </p>
+   484→                        )}
+   485→                        <span
+   486→                          className={cn(
+   487→                            "mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold",
+   488→                            b.paymentStatus === "VERIFIED" ? "bg-pine-soft text-pine" : "bg-gold-soft text-gold-deep"
+   489→                          )}
+   490→                        >
+   491→                          {b.paymentStatus === "VERIFIED" ? (
+   492→                            <>
+   493→                              <BadgeCheck className="h-3 w-3" /> Payment verified
+   494→                            </>
+   495→                          ) : (
+   496→                            <>
+   497→                              <Hourglass className="h-3 w-3" /> Pending check
+   498→                            </>
+   499→                          )}
+   500→                        </span>
+   501→                      </td>
+   502→                      <td className="px-4 py-3">
+   503→                        <span
+   504→                          className={cn(
+   505→                            "rounded-full px-2.5 py-1 text-xs font-semibold",
+   506→                            b.status === "CONFIRMED" ? "bg-pine-soft text-pine" : "bg-destructive/10 text-destructive"
+   507→                          )}
+   508→                        >
+   509→                          {b.status}
+   510→                        </span>
+   511→                      </td>
+   512→                      <td className="px-4 py-3 text-right">
+   513→                        <div className="flex items-center justify-end gap-1.5">
+   514→                          {b.status === "CONFIRMED" && b.paymentStatus !== "VERIFIED" && (
+   515→                            <button
+   516→                              onClick={() => verifyPayment(b.id)}
+   517→                              className="inline-flex items-center gap-1 rounded-lg border border-pine/40 px-2.5 py-1.5 text-xs font-medium text-pine transition hover:bg-pine-soft"
+   518→                            >
+   519→                              <BadgeCheck className="h-3 w-3" /> Mark verified
+   520→                            </button>
+   521→                          )}
+   522→                          {b.status === "CONFIRMED" ? (
+   523→                            <button
+   524→                              onClick={() => cancelBooking(b.id)}
+   525→                              className="inline-flex items-center gap-1 rounded-lg border border-destructive/40 px-2.5 py-1.5 text-xs font-medium text-destructive transition hover:bg-destructive/10"
+   526→                            >
+   527→                              <X className="h-3 w-3" /> Cancel
+   528→                            </button>
+   529→                          ) : (
+   530→                            <button
+   531→                              onClick={() => reinstateBooking(b.id)}
+   532→                              className="inline-flex items-center gap-1 rounded-lg border border-pine/40 px-2.5 py-1.5 text-xs font-medium text-pine transition hover:bg-pine-soft"
+   533→                            >
+   534→                              <RotateCcw className="h-3 w-3" /> Reinstate
+   535→                            </button>
+   536→                          )}
+   537→                        </div>
+   538→                      </td>
+   539→                    </tr>
+   540→                  ))}
+   541→                </tbody>
+   542→                </table>
+   543→              </div>
+   544→            </>
+   545→          )}
+   546→        </TabsContent>
+   547→
+   548→        {/* Block dates tab */}
+   549→        <TabsContent value="calendar" className="mt-4">
+   550→          <div className="grid gap-6 lg:grid-cols-2">
+   551→            <div className="rounded-2xl border border-border bg-card p-6">
+   552→              <h3 className="font-display text-lg font-semibold text-bark">Block a date</h3>
+   553→              <p className="mt-1 text-sm text-muted-foreground">
+   554→                Owner stays, maintenance, buffer days — guests can&apos;t book blocked dates.
+   555→              </p>
+   556→              <form onSubmit={addBlock} className="mt-5 space-y-3">
+   557→                <Input
+   558→                  type="date" value={blockDate} required
+   559→                  min={todayISO}
+   560→                  onChange={(e) => setBlockDate(e.target.value)}
+   561→                  aria-label="Date to block"
+   562→                />
+   563→                <Input
+   564→                  value={blockReason} onChange={(e) => setBlockReason(e.target.value)}
+   565→                  placeholder="Reason (optional) — e.g. owner weekend"
+   566→                  aria-label="Reason"
+   567→                />
+   568→                <button
+   569→                  type="submit"
+   570→                  className="inline-flex items-center gap-2 rounded-xl bg-bark px-6 py-2.5 text-sm font-semibold text-cream transition hover:bg-bark/90"
+   571→                >
+   572→                  <Ban className="h-4 w-4" /> Block date
+   573→                </button>
+   574→              </form>
+   575→            </div>
+   576→            <div className="rounded-2xl border border-border bg-card p-6">
+   577→              <h3 className="font-display text-lg font-semibold text-bark">
+   578→                Blocked dates ({blocked.length})
+   579→              </h3>
+   580→              {blocked.length === 0 ? (
+   581→                <p className="mt-3 text-sm text-muted-foreground">Nothing blocked — calendar fully open.</p>
+   582→              ) : (
+   583→                <ul className="nice-scroll mt-4 max-h-64 space-y-2 overflow-y-auto pr-1">
+   584→                  {blocked
+   585→                    .slice()
+   586→                    .sort((a, b) => a.date.localeCompare(b.date))
+   587→                    .map((d) => (
+   588→                      <li
+   589→                        key={d.id}
+   590→                        className="flex items-center justify-between rounded-xl bg-sand/60 px-4 py-2.5"
+   591→                      >
+   592→                        <span className="text-sm">
+   593→                          <span className="font-semibold text-bark">{formatDateShort(d.date)}</span>
+   594→                          <span className="ml-2 text-xs text-muted-foreground">{d.reason ?? "Owner hold"}</span>
+   595→                        </span>
+   596→                        <button
+   597→                          onClick={() => removeBlock(d.date)}
+   598→                          className="rounded-lg p-1.5 text-destructive transition hover:bg-destructive/10"
+   599→                          aria-label={`Unblock ${d.date}`}
+   600→                        >
+   601→                          <X className="h-4 w-4" />
+   602→                        </button>
+   603→                      </li>
+   604→                    ))}
+   605→                </ul>
+   606→              )}
+   607→              <p className="mt-4 flex items-center gap-1.5 text-xs text-muted-foreground">
+   608→                <CalendarCheck2 className="h-3.5 w-3.5" /> Confirmed bookings also block their nights automatically.
+   609→              </p>
+   610→            </div>
+   611→          </div>
+   612→        </TabsContent>
+   613→
+   614→        {/* Inquiries tab */}
+   615→        <TabsContent value="inquiries" className="mt-4">
+   616→          {inquiries.length === 0 ? (
+   617→            <EmptyState icon={<Inbox className="h-8 w-8" />} title="Inbox zero" text="Guest inquiries from the contact form will land here." />
+   618→          ) : (
+   619→            <div className="nice-scroll max-h-[36rem] space-y-3 overflow-y-auto pr-1">
+   620→              {inquiries.map((q) => (
+   621→                <div
+   622→                  key={q.id}
+   623→                  className={cn(
+   624→                    "rounded-2xl border bg-card p-5",
+   625→                    q.status === "NEW" ? "border-ember/40 shadow-sm" : "border-border"
+   626→                  )}
+   627→                >
+   628→                  <div className="flex flex-wrap items-start justify-between gap-2">
+   629→                    <div>
+   630→                      <p className="font-semibold text-bark">
+   631→                        {q.name}
+   632→                        {q.status === "NEW" && (
+   633→                          <span className="ml-2 rounded-full bg-ember px-2 py-0.5 text-[10px] font-bold uppercase text-primary-foreground">
+   634→                            New
+   635→                          </span>
+   636→                        )}
+   637→                      </p>
+   638→                      <p className="text-xs text-muted-foreground">
+   639→                        {q.email} · {q.phone || "no phone"} ·{" "}
+   640→                        {new Date(q.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+   641→                      </p>
+   642→                    </div>
+   643→                    <div className="flex gap-2">
+   644→                      {q.status === "NEW" && (
+   645→                        <button
+   646→                          onClick={() => markInquiry(q.id, "READ")}
+   647→                          className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-cocoa transition hover:bg-sand"
+   648→                        >
+   649→                          Mark read
+   650→                        </button>
+   651→                      )}
+   652→                      {q.status !== "RESOLVED" && (
+   653→                        <button
+   654→                          onClick={() => markInquiry(q.id, "RESOLVED")}
+   655→                          className="rounded-lg border border-pine/40 px-3 py-1.5 text-xs font-medium text-pine transition hover:bg-pine-soft"
+   656→                        >
+   657→                          Resolve
+   658→                        </button>
+   659→                      )}
+   660→                    </div>
+   661→                  </div>
+   662→                  <p className="mt-3 text-sm leading-relaxed text-cocoa">{q.message}</p>
+   663→                </div>
+   664→              ))}
+   665→            </div>
+   666→          )}
+   667→        </TabsContent>
+   668→        {/* Site configuration requests tab */}
+   669→        <TabsContent value="requests" className="mt-4">
+   670→          <p className="mb-4 rounded-xl bg-sand/60 px-4 py-3 text-sm text-cocoa">
+   671→            Changes the owner saved on the{" "}
+   672→            <button onClick={() => setView("config")} className="font-semibold text-ember underline underline-offset-2">
+   673→              Website Configuration
+   674→            </button>{" "}
+   675→            page land here. Mark each one as you start / finish it — nothing on the guest-facing
+   676→            site changes until these are confirmed.
+   677→          </p>
+   678→          {configReqs.length === 0 ? (
+   679→            <EmptyState
+   680→              icon={<ListChecks className="h-8 w-8" />}
+   681→              title="No configuration requests yet"
+   682→              text="When the owner saves changes on the Website Configuration page, they appear here."
+   683→            />
+   684→          ) : (
+   685→            <div className="nice-scroll max-h-[36rem] space-y-3 overflow-y-auto pr-1">
+   686→              {configReqs.map((c) => (
+   687→                <div
+   688→                  key={c.id}
+   689→                  className={cn(
+   690→                    "rounded-2xl border bg-card p-5",
+   691→                    c.status === "NEW" ? "border-ember/40 shadow-sm" : "border-border"
+   692→                  )}
+   693→                >
+   694→                  <div className="flex flex-wrap items-start justify-between gap-2">
+   695→                    <div>
+   696→                      <p className="font-semibold text-bark">
+   697→                        {c.label}
+   698→                        <span className="ml-2 rounded-full bg-sand px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-cocoa">
+   699→                          {c.section}
+   700→                        </span>
+   701→                        {c.status === "NEW" && (
+   702→                          <span className="ml-2 rounded-full bg-ember px-2 py-0.5 text-[10px] font-bold uppercase text-primary-foreground">
+   703→                            New
+   704→                          </span>
+   705→                        )}
+   706→                      </p>
+   707→                      <p className="text-xs text-muted-foreground">
+   708→                        {c.clientName} · {c.clientContact} ·{" "}
+   709→                        {new Date(c.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+   710→                      </p>
+   711→                    </div>
+   712→                    <div className="flex gap-2">
+   713→                      {c.status === "NEW" && (
+   714→                        <button
+   715→                          onClick={() => markConfigReq(c.id, "IN_PROGRESS")}
+   716→                          className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-cocoa transition hover:bg-sand"
+   717→                        >
+   718→                          <Wrench className="h-3 w-3" /> Start
+   719→                        </button>
+   720→                      )}
+   721→                      {c.status !== "DONE" && (
+   722→                        <button
+   723→                          onClick={() => markConfigReq(c.id, "DONE")}
+   724→                          className="inline-flex items-center gap-1 rounded-lg border border-pine/40 px-3 py-1.5 text-xs font-medium text-pine transition hover:bg-pine-soft"
+   725→                        >
+   726→                          <CheckCheck className="h-3 w-3" /> Done
+   727→                        </button>
+   728→                      )}
+   729→                      <button
+   730→                        onClick={() => deleteConfigReq(c.id)}
+   731→                        className="rounded-lg p-1.5 text-destructive transition hover:bg-destructive/10"
+   732→                        aria-label="Discard request"
+   733→                      >
+   734→                        <X className="h-4 w-4" />
+   735→                      </button>
+   736→                    </div>
+   737→                  </div>
+   738→                  <div className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+   739→                    <p className="rounded-lg bg-sand/60 px-3 py-2 text-xs leading-relaxed text-cocoa">
+   740→                      <span className="block text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Currently</span>
+   741→                      {c.currentValue}
+   742→                    </p>
+   743→                    <p className="rounded-lg bg-ember-soft/40 px-3 py-2 text-xs leading-relaxed text-bark">
+   744→                      <span className="block text-[10px] font-bold uppercase tracking-wider text-ember">Change to</span>
+   745→                      {c.requestedValue}
+   746→                    </p>
+   747→                  </div>
+   748→                </div>
+   749→              ))}
+   750→            </div>
+   751→          )}
+   752→        </TabsContent>
+   753→      </Tabs>
+   754→    </div>
+   755→  );
+   756→}
+   757→
+   758→function EmptyState({ icon, title, text }: { icon: React.ReactNode; title: string; text: string }) {
+   759→  return (
+   760→    <div className="flex flex-col items-center rounded-2xl border border-dashed border-border bg-card px-6 py-16 text-center">
+   761→      <span className="flex h-16 w-16 items-center justify-center rounded-full bg-sand text-cocoa">
+   762→        {icon}
+   763→      </span>
+   764→      <h3 className="mt-4 font-display text-lg font-semibold text-bark">{title}</h3>
+   765→      <p className="mt-1 text-sm text-muted-foreground">{text}</p>
+   766→    </div>
+   767→  );
+   768→}
+   769→
