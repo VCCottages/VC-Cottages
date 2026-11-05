@@ -10,6 +10,8 @@ import {
   REVIEWS,
   PRICING,
   formatINR,
+  formatDateShort,
+  nightsBetween,
   quoteStay,
   minNightsFor,
   maxGuestsFor,
@@ -393,15 +395,23 @@ export default function CottageView() {
               <span className="text-xs font-normal text-muted-foreground"> / room · villa {formatINR(PRICING.villaNight)}</span>
             </p>
             <p className="text-xs text-muted-foreground">
-              <Stars rating={COTTAGE.rating} className="mr-1 inline-flex [&_svg]:h-3 [&_svg]:w-3" />
-              {COTTAGE.reviewCount} reviews
+              {draft.checkIn && draft.checkOut ? (
+                <span className="font-semibold text-ember">
+                  {formatDateShort(draft.checkIn)} → {formatDateShort(draft.checkOut)} ({nightsBetween(draft.checkIn, draft.checkOut)}n)
+                </span>
+              ) : (
+                <>
+                  <Stars rating={COTTAGE.rating} className="mr-1 inline-flex [&_svg]:h-3 [&_svg]:w-3" />
+                  {COTTAGE.reviewCount} reviews
+                </>
+              )}
             </p>
           </div>
           <button
             onClick={() => setView("booking")}
             className="rounded-full bg-ember px-7 py-3 text-sm font-semibold text-primary-foreground shadow transition hover:bg-ember-dark active:scale-[0.98]"
           >
-            Reserve
+            {draft.checkIn && draft.checkOut ? "Book stay" : "Reserve"}
           </button>
         </div>
       </div>

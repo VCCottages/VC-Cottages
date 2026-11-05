@@ -22,7 +22,7 @@ import { useToast } from "@/hooks/use-toast";
 import {
   ArrowLeft, ArrowRight, CalendarDays, Users, Smartphone, CheckCircle2,
   PartyPopper, MessageCircle, ShieldCheck, Loader2, BedDouble, Home, Coffee,
-  QrCode, Copy, BadgeCheck, Hourglass, Car, X, Building2, Printer,
+  QrCode, Copy, BadgeCheck, Hourglass, Car, X, Building2, Printer, Moon,
 } from "lucide-react";
 import QRCode from "qrcode";
 import { cn } from "@/lib/utils";
@@ -548,12 +548,19 @@ export default function BookingView() {
                 </div>
               )}
 
-              <h3 className="mt-7 font-display text-xl font-semibold text-bark">
-                When are you coming?
-              </h3>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Standard check-in {COTTAGE.checkInWindow} · check-out {COTTAGE.checkOutTime}
-              </p>
+              <div className="mt-7 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="font-display text-xl font-semibold text-bark">
+                    When are you coming?
+                  </h3>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Standard check-in {COTTAGE.checkInWindow} · check-out {COTTAGE.checkOutTime}
+                  </p>
+                </div>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-sand/80 px-3 py-1 text-xs font-semibold text-cocoa">
+                  <Moon className="h-3.5 w-3.5 text-ember" /> Min {minNightsFor(mode)} nights stay
+                </span>
+              </div>
               <div className="mt-5">
                 {loadingAvail ? (
                   <div className="flex h-64 items-center justify-center text-sm text-muted-foreground">
