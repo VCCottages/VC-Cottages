@@ -3,39 +3,20 @@
 import { useMemo } from "react";
 import { LogIn, LogOut, Users, Phone, MessageSquare, CheckCircle, Home, Bed } from "lucide-react";
 import { formatINR, toISODate } from "@/lib/cottage";
-
-type Booking = {
-  id: string;
-  confirmationCode: string;
-  mode: string;
-  roomType: string | null;
-  guestName: string;
-  guestPhone: string;
-  checkIn: string;
-  checkOut: string;
-  nights: number;
-  guests: number;
-  totalAmount: number;
-  paymentPlan: string;
-  amountPaid: number;
-  amountDue: number;
-  paymentStatus: string;
-  status: string;
-  specialRequests: string | null;
-};
+import type { AdminBooking } from "@/types/admin";
 
 interface TodaysOperationsProps {
-  bookings: Booking[];
-  onSelectBooking?: (b: Booking) => void;
+  bookings: AdminBooking[];
+  onSelectBooking?: (b: AdminBooking) => void;
 }
 
 export function TodaysOperations({ bookings, onSelectBooking }: TodaysOperationsProps) {
   const today = useMemo(() => toISODate(new Date()), []);
 
   const { arrivals, departures, inHouse } = useMemo(() => {
-    const arr: Booking[] = [];
-    const dep: Booking[] = [];
-    const house: Booking[] = [];
+    const arr: AdminBooking[] = [];
+    const dep: AdminBooking[] = [];
+    const house: AdminBooking[] = [];
 
     for (const b of bookings) {
       if (b.status !== "CONFIRMED") continue;
@@ -55,7 +36,7 @@ export function TodaysOperations({ bookings, onSelectBooking }: TodaysOperations
 
   const cleanPhone = (phone: string) => phone.replace(/[^\d+]/g, "");
 
-  const getWhatsAppLink = (b: Booking) => {
+  const getWhatsAppLink = (b: AdminBooking) => {
     const phone = cleanPhone(b.guestPhone);
     const text = encodeURIComponent(
       `Hello ${b.guestName}, greetings from VC Cottages, Coonoor! Looking forward to hosting you for your stay (${b.confirmationCode}). Let us know if you need directions or arrival assistance.`

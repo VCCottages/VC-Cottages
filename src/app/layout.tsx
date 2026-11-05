@@ -59,14 +59,14 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#142a1d",
+  themeColor: "#171106",
   width: "device-width",
   initialScale: 1,
 };
 
 // Sets the brand look before first paint — "royal" (logo gold) is the default,
-// visitors who switch to the classic green look keep their choice on device.
-const brandInit = `try{var b=localStorage.getItem("orm-brand");document.documentElement.dataset.brand=b==="classic"?"classic":"royal";}catch(e){document.documentElement.dataset.brand="royal";}`;
+// and ensures Dark mode + Royal Gold is applied immediately on initial load.
+const brandInit = `try{var b=localStorage.getItem("orm-brand");document.documentElement.dataset.brand=b==="classic"?"classic":"royal";var t=localStorage.getItem("theme");if(t==="light"){document.documentElement.classList.remove("dark");}else{document.documentElement.classList.add("dark");}}catch(e){document.documentElement.dataset.brand="royal";document.documentElement.classList.add("dark");}`;
 
 // Structured data — helps Google show rich results (rating, rooms, location).
 const jsonLd = JSON.stringify({
@@ -102,7 +102,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className="dark" data-brand="royal" suppressHydrationWarning>
       <body className={`${fraunces.variable} ${inter.variable} antialiased bg-background text-foreground`}>
         <script dangerouslySetInnerHTML={{ __html: brandInit }} />
         <script

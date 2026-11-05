@@ -31,21 +31,7 @@ import { PushNotificationCard } from "../admin/PushNotificationCard";
 import { BookingVoucherDialog } from "../admin/BookingVoucherDialog";
 import { usePushNotifications } from "@/hooks/use-push-notifications";
 import { usePwaInstall } from "@/hooks/use-pwa-install";
-
-type Booking = {
-  id: string; confirmationCode: string; mode: string; roomType: string | null;
-  guestName: string; guestEmail: string;
-  guestPhone: string; checkIn: string; checkOut: string; nights: number;
-  guests: number; totalAmount: number; paymentPlan: string; amountPaid: number; amountDue: number;
-  upiRef: string | null; paymentStatus: string;
-  status: string;
-  cancellationReason?: string | null;
-  cancelledAt?: string | null;
-  specialRequests: string | null;
-  reviewEmailSentAt?: string | null;
-  createdAt: string;
-};
-type Blocked = { id: string; date: string; reason: string | null };
+import type { AdminBooking as Booking, BlockedDateRecord as Blocked } from "@/types/admin";
 type Inquiry = {
   id: string; name: string; email: string; phone: string;
   message: string; status: string; createdAt: string;

@@ -13,37 +13,14 @@ import { Phone, MessageSquare, Mail, Printer, CheckCircle2, Clock, XCircle, Shar
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
-
-type Booking = {
-  id: string;
-  confirmationCode: string;
-  mode: string;
-  roomType: string | null;
-  guestName: string;
-  guestEmail: string;
-  guestPhone: string;
-  checkIn: string;
-  checkOut: string;
-  nights: number;
-  guests: number;
-  totalAmount: number;
-  paymentPlan: string;
-  amountPaid: number;
-  amountDue: number;
-  upiRef: string | null;
-  paymentStatus: string;
-  status: string;
-  cancellationReason?: string | null;
-  specialRequests: string | null;
-  createdAt: string;
-};
+import type { AdminBooking } from "@/types/admin";
 
 interface BookingVoucherDialogProps {
-  booking: Booking | null;
+  booking: AdminBooking | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onVerifyPayment?: (id: string) => void;
-  onCancelClick?: (booking: Booking) => void;
+  onCancelClick?: (booking: AdminBooking) => void;
 }
 
 export function BookingVoucherDialog({

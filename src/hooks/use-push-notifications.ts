@@ -113,9 +113,10 @@ export function usePushNotifications() {
       let subscription = await reg.pushManager.getSubscription();
 
       if (!subscription) {
+        const rawKey = urlBase64ToUint8Array(publicKey);
         subscription = await reg.pushManager.subscribe({
           userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(publicKey),
+          applicationServerKey: rawKey as unknown as BufferSource,
         });
       }
 

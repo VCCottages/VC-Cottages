@@ -25,28 +25,10 @@ import {
   Pie,
   Cell,
 } from "recharts";
-
-type Booking = {
-  id: string;
-  confirmationCode: string;
-  mode: string;
-  roomType: string | null;
-  guestName: string;
-  checkIn: string;
-  checkOut: string;
-  nights: number;
-  guests: number;
-  totalAmount: number;
-  paymentPlan: string;
-  amountPaid: number;
-  amountDue: number;
-  paymentStatus: string;
-  status: string;
-  createdAt: string;
-};
+import type { AdminBooking } from "@/types/admin";
 
 interface AnalyticsTabProps {
-  bookings: Booking[];
+  bookings: AdminBooking[];
 }
 
 const COLORS = ["#c88a1b", "#142a1d", "#8c5404", "#059669", "#d97706"];

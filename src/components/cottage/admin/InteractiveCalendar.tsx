@@ -4,35 +4,14 @@ import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Ban, CalendarCheck2, Home, Bed, Plus, Trash2, CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatINR, formatDateShort, eachNight } from "@/lib/cottage";
-
-type Booking = {
-  id: string;
-  confirmationCode: string;
-  mode: string;
-  roomType: string | null;
-  guestName: string;
-  guestPhone: string;
-  checkIn: string;
-  checkOut: string;
-  nights: number;
-  guests: number;
-  totalAmount: number;
-  paymentStatus: string;
-  status: string;
-};
-
-type Blocked = {
-  id: string;
-  date: string;
-  reason: string | null;
-};
+import type { AdminBooking, BlockedDateRecord } from "@/types/admin";
 
 interface InteractiveCalendarProps {
-  bookings: Booking[];
-  blocked: Blocked[];
+  bookings: AdminBooking[];
+  blocked: BlockedDateRecord[];
   onAddBlock: (date: string, reason: string) => Promise<void>;
   onRemoveBlock: (date: string) => Promise<void>;
-  onSelectBooking?: (booking: Booking) => void;
+  onSelectBooking?: (booking: AdminBooking) => void;
 }
 
 export function InteractiveCalendar({
@@ -66,9 +45,9 @@ export function InteractiveCalendar({
     const map = new Map<
       string,
       {
-        villaBooking?: Booking;
-        roomBookings: Booking[];
-        blocked?: Blocked;
+        villaBooking?: AdminBooking;
+        roomBookings: AdminBooking[];
+        blocked?: BlockedDateRecord;
       }
     >();
 

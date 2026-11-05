@@ -42,7 +42,7 @@ function getLogoAttachment() {
   return [];
 }
 
-// ─── Luxury HTML Email Master Template ───
+// ─── Luxury HTML Email Master Template (Dark + Royal Gold Theme) ───
 export function wrapLuxuryEmailTemplate({
   title,
   preheader,
@@ -64,42 +64,166 @@ export function wrapLuxuryEmailTemplate({
   <meta http-equiv="X-UA-Compatible" content="IE=edge" />
   <title>${title}</title>
   <style>
-    body { margin: 0; padding: 0; background-color: #f5f2ea; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; color: #222e26; }
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #0b110d;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      color: #ede5d8;
+    }
     table { border-collapse: collapse; mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
     td { padding: 0; }
     img { border: 0; outline: none; text-decoration: none; display: block; }
-    .container { width: 100%; max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 20px; overflow: hidden; border: 1px solid #e5dcce; box-shadow: 0 4px 20px rgba(0,0,0,0.06); }
-    .header-table { width: 100%; background: linear-gradient(145deg, #0d2217 0%, #153825 60%, #1c4a32 100%); padding: 36px 24px 30px; text-align: center; }
-    .brand-crest { margin: 0 auto 12px auto; width: 110px; max-width: 120px; height: auto; }
-    .brand-name { font-family: 'Georgia', serif; font-size: 24px; font-weight: 700; color: #ffffff; letter-spacing: 1.5px; margin: 0; text-transform: uppercase; }
-    .brand-tagline { color: #d4af37; font-size: 11px; text-transform: uppercase; letter-spacing: 2.5px; margin-top: 6px; font-weight: 600; }
-    .gold-divider { height: 2px; width: 60px; background: linear-gradient(90deg, transparent, #d4af37, transparent); margin: 16px auto 0; }
-    .body-padding { padding: 32px 32px 28px; }
-    .greeting-pill { display: inline-block; background-color: #f7f3e8; border: 1px solid #ebd9b5; color: #8e651e; padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
-    .salutation { font-family: 'Georgia', serif; font-size: 22px; font-weight: 700; color: #142a1d; margin: 0 0 14px; }
-    .lead-paragraph { font-size: 15px; line-height: 1.65; color: #47544a; margin: 0 0 22px; }
-    .card-box { background-color: #faf7f2; border: 1px solid #e8dfce; border-radius: 14px; padding: 22px; margin: 24px 0; }
-    .code-banner { background: #ffffff; border: 1px dashed #c4a24d; border-radius: 10px; padding: 12px 16px; text-align: center; margin-bottom: 18px; }
-    .code-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: #786249; font-weight: 600; margin: 0 0 4px; }
-    .code-value { font-family: 'Courier New', Courier, monospace; font-size: 20px; font-weight: 700; color: #142a1d; letter-spacing: 1px; margin: 0; }
-    .detail-row { width: 100%; border-bottom: 1px solid #ece4d5; padding: 8px 0; font-size: 14px; }
+    .container {
+      width: 100%;
+      max-width: 600px;
+      margin: 0 auto;
+      background-color: #141b16;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1px solid #785a21;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.7), 0 0 1px rgba(212,175,55,0.4);
+    }
+    .header-table {
+      width: 100%;
+      background: linear-gradient(145deg, #070c09 0%, #101913 50%, #1a170e 100%);
+      padding: 38px 24px 30px;
+      text-align: center;
+      border-bottom: 1px solid #3d2f13;
+    }
+    .brand-crest { margin: 0 auto 12px auto; width: 115px; max-width: 120px; height: auto; }
+    .brand-name {
+      font-family: 'Georgia', serif;
+      font-size: 25px;
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: 2px;
+      margin: 0;
+      text-transform: uppercase;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+    }
+    .brand-tagline {
+      color: #d4af37;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 2.5px;
+      margin-top: 7px;
+      font-weight: 600;
+    }
+    .gold-divider {
+      height: 2px;
+      width: 80px;
+      background: linear-gradient(90deg, transparent, #d4af37, #fae29c, #d4af37, transparent);
+      margin: 18px auto 0;
+    }
+    .body-padding { padding: 34px 32px 30px; }
+    .greeting-pill {
+      display: inline-block;
+      background-color: #211c11;
+      border: 1px solid #6e501b;
+      color: #f5c862;
+      padding: 4px 14px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      margin-bottom: 12px;
+    }
+    .salutation {
+      font-family: 'Georgia', serif;
+      font-size: 23px;
+      font-weight: 700;
+      color: #f7eedb;
+      margin: 0 0 14px;
+    }
+    .lead-paragraph {
+      font-size: 15px;
+      line-height: 1.7;
+      color: #d6ded8;
+      margin: 0 0 22px;
+    }
+    .card-box {
+      background-color: #1a231d;
+      border: 1px solid #3d3118;
+      border-radius: 14px;
+      padding: 22px;
+      margin: 24px 0;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.03);
+    }
+    .code-banner {
+      background: #101612;
+      border: 1px dashed #d4af37;
+      border-radius: 10px;
+      padding: 12px 16px;
+      text-align: center;
+      margin-bottom: 18px;
+    }
+    .code-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1.8px;
+      color: #caa23c;
+      font-weight: 600;
+      margin: 0 0 4px;
+    }
+    .code-value {
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 21px;
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: 1.5px;
+      margin: 0;
+    }
+    .detail-row {
+      width: 100%;
+      border-bottom: 1px solid #2b362f;
+      padding: 9px 0;
+      font-size: 14px;
+    }
     .detail-row:last-child { border-bottom: none; }
-    .detail-label { color: #647167; width: 40%; vertical-align: top; }
-    .detail-value { font-weight: 600; color: #142a1d; text-align: right; width: 60%; vertical-align: top; }
+    .detail-label { color: #9aa89f; width: 40%; vertical-align: top; }
+    .detail-value { font-weight: 600; color: #fdf6e2; text-align: right; width: 60%; vertical-align: top; }
     .badge-status { display: inline-block; padding: 5px 14px; border-radius: 20px; font-size: 12px; font-weight: 700; }
-    .badge-confirmed { background-color: #d1fae5; color: #065f46; }
-    .badge-pending { background-color: #fef3c7; color: #92400e; }
-    .badge-cancelled { background-color: #fee2e2; color: #991b1b; }
-    .reason-card { background-color: #fef2f2; border: 1px solid #fecaca; border-radius: 12px; padding: 18px; margin: 22px 0; }
-    .perks-grid { background-color: #ffffff; border: 1px solid #e8dfce; border-radius: 12px; padding: 18px; margin: 24px 0; }
-    .perk-item { font-size: 13px; color: #374151; padding: 4px 0; line-height: 1.5; }
-    .btn-primary { display: inline-block; background: #b54728; color: #ffffff !important; padding: 13px 30px; border-radius: 30px; text-decoration: none; font-size: 14px; font-weight: 600; box-shadow: 0 2px 8px rgba(181, 71, 40, 0.25); text-align: center; }
-    .btn-secondary { display: inline-block; background: #ffffff; color: #142a1d !important; border: 1px solid #d4af37; padding: 12px 24px; border-radius: 30px; text-decoration: none; font-size: 13px; font-weight: 600; text-align: center; margin-left: 8px; }
-    .signoff-box { margin-top: 32px; border-top: 1px solid #e8dfce; padding-top: 20px; }
-    .quote-text { font-family: 'Georgia', serif; font-style: italic; color: #69786d; font-size: 14px; line-height: 1.5; margin: 0 0 10px; }
-    .signoff-author { font-size: 14px; font-weight: 700; color: #142a1d; margin: 0; }
-    .signoff-role { font-size: 12px; color: #87693d; margin: 2px 0 0; }
-    .footer-table { width: 100%; background-color: #0d2217; padding: 28px 24px; text-align: center; color: #9ab0a2; font-size: 12px; line-height: 1.7; }
+    .badge-confirmed { background-color: #0f2b1d; border: 1px solid #165b38; color: #6ee7b7; }
+    .badge-pending { background-color: #2b1d06; border: 1px solid #6e4c10; color: #fcd34d; }
+    .badge-cancelled { background-color: #2e0f0f; border: 1px solid #6b1e1e; color: #fca5a5; }
+    .reason-card { background-color: #241111; border: 1px solid #5c1e1e; border-radius: 12px; padding: 18px; margin: 22px 0; }
+    .perks-grid { background-color: #18201a; border: 1px solid #3d3118; border-radius: 12px; padding: 18px; margin: 24px 0; }
+    .perk-item { font-size: 13.5px; color: #ced7d0; padding: 5px 0; line-height: 1.6; }
+    .btn-primary {
+      display: inline-block;
+      background: linear-gradient(135deg, #d4af37 0%, #b8860b 50%, #946508 100%);
+      color: #120e06 !important;
+      padding: 13px 32px;
+      border-radius: 30px;
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: 0 4px 16px rgba(212,175,55,0.35);
+      text-align: center;
+      border: 1px solid #f6d274;
+      letter-spacing: 0.3px;
+    }
+    .btn-secondary {
+      display: inline-block;
+      background: #18221b;
+      color: #f3cf7a !important;
+      border: 1px solid #694f1c;
+      padding: 12px 26px;
+      border-radius: 30px;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+      margin-left: 8px;
+    }
+    .signoff-box { margin-top: 32px; border-top: 1px solid #2d2412; padding-top: 22px; }
+    .quote-text { font-family: 'Georgia', serif; font-style: italic; color: #a4977f; font-size: 14px; line-height: 1.6; margin: 0 0 10px; }
+    .signoff-author { font-size: 14px; font-weight: 700; color: #fdf6e2; margin: 0; }
+    .signoff-role { font-size: 12px; color: #d4af37; margin: 2px 0 0; }
+    .footer-table { width: 100%; background-color: #0b0f0c; border-top: 1px solid #2d2412; padding: 30px 24px; text-align: center; color: #9aa89f; font-size: 12px; line-height: 1.7; }
     .footer-link { color: #d4af37; text-decoration: none; }
   </style>
 </head>
@@ -109,7 +233,7 @@ export function wrapLuxuryEmailTemplate({
     ${preheader}
   </div>
 
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding: 24px 10px;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding: 28px 10px;">
     <tr>
       <td align="center">
         <div class="container">
@@ -141,7 +265,7 @@ export function wrapLuxuryEmailTemplate({
           <table class="footer-table" role="presentation" width="100%" cellspacing="0" cellpadding="0">
             <tr>
               <td align="center">
-                <p style="margin: 0 0 6px 0; color: #ffffff; font-weight: 600;">VC Cottages</p>
+                <p style="margin: 0 0 6px 0; color: #ffffff; font-weight: 600; letter-spacing: 0.5px;">VC Cottages</p>
                 <p style="margin: 0 0 10px 0;">${COTTAGE.address}</p>
                 <p style="margin: 0 0 12px 0;">
                   Phone: <a href="tel:+919489392414" class="footer-link">+91 94893 92414</a> &nbsp;·&nbsp;
@@ -208,7 +332,7 @@ export async function sendBookingConfirmationEmail({
     <h2 class="salutation">Dear ${guestName},</h2>
 
     <p class="lead-paragraph">
-      We are delighted to receive your booking for <strong>${stayType}</strong>. Your mountain escape is in good hands — our team at Bengal 7 Acre is already preparing for your stay.
+      We are delighted to receive your booking for <strong>${stayType}</strong>. Your mountain escape is in good hands — our team at Bengal 7 Acre is already preparing for your arrival.
     </p>
 
     <!-- Reservation Card -->
@@ -225,11 +349,11 @@ export async function sendBookingConfirmationEmail({
         </tr>
         <tr>
           <td class="detail-row detail-label">Check-in</td>
-          <td class="detail-row detail-value">${formatDateShort(checkIn)} <span style="font-size:12px;font-weight:normal;color:#647167;">(from 1:00 PM)</span></td>
+          <td class="detail-row detail-value">${formatDateShort(checkIn)} <span style="font-size:12px;font-weight:normal;color:#9aa89f;">(from 1:00 PM)</span></td>
         </tr>
         <tr>
           <td class="detail-row detail-label">Check-out</td>
-          <td class="detail-row detail-value">${formatDateShort(checkOut)} <span style="font-size:12px;font-weight:normal;color:#647167;">(by 11:00 AM)</span></td>
+          <td class="detail-row detail-value">${formatDateShort(checkOut)} <span style="font-size:12px;font-weight:normal;color:#9aa89f;">(by 11:00 AM)</span></td>
         </tr>
         <tr>
           <td class="detail-row detail-label">Duration &amp; Party</td>
@@ -237,16 +361,16 @@ export async function sendBookingConfirmationEmail({
         </tr>
         <tr>
           <td class="detail-row detail-label">Total Amount</td>
-          <td class="detail-row detail-value" style="font-size: 15px;">${formatINR(totalAmount)}</td>
+          <td class="detail-row detail-value" style="font-size: 15px; color: #fdf6e2;">${formatINR(totalAmount)}</td>
         </tr>
         <tr>
           <td class="detail-row detail-label">Amount Paid (${paymentPlan === "ADVANCE" ? "25% Advance" : "Full"})</td>
-          <td class="detail-row detail-value" style="color: #065f46;">${formatINR(amountPaid)}</td>
+          <td class="detail-row detail-value" style="color: #4ade80;">${formatINR(amountPaid)}</td>
         </tr>
         ${amountDue > 0 ? `
         <tr>
           <td class="detail-row detail-label">Balance Payable at Check-in</td>
-          <td class="detail-row detail-value" style="color: #b54728; font-size: 15px;">${formatINR(amountDue)}</td>
+          <td class="detail-row detail-value" style="color: #f87171; font-size: 15px;">${formatINR(amountDue)}</td>
         </tr>
         ` : ""}
         <tr>
@@ -261,14 +385,14 @@ export async function sendBookingConfirmationEmail({
     </div>
 
     ${isPending ? `
-    <div style="background-color: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 14px 16px; margin: 18px 0; font-size: 13px; color: #854d0e; line-height: 1.5;">
+    <div style="background-color: #261c0c; border: 1px solid #694a15; border-radius: 10px; padding: 14px 16px; margin: 18px 0; font-size: 13px; color: #fcd34d; line-height: 1.5;">
       <strong>UPI Payment Verification:</strong> Our reception checks UPI transfers manually. Once verified, you will receive an updated confirmation receipt.
     </div>
     ` : ""}
 
     <!-- Complimentary Amenities Card -->
     <div class="perks-grid">
-      <p style="margin: 0 0 10px 0; font-weight: 700; color: #142a1d; font-size: 13px; text-transform: uppercase; letter-spacing: 0.8px;">
+      <p style="margin: 0 0 10px 0; font-weight: 700; color: #d4af37; font-size: 13px; text-transform: uppercase; letter-spacing: 0.8px;">
         Included With Your Stay:
       </p>
       <div class="perk-item">☕ <strong>Hot Nilgiris Breakfast</strong> — Fresh homemade breakfast served every morning.</div>
@@ -328,7 +452,7 @@ export async function sendPaymentVerifiedEmail({
 
   const contentHtml = `
     <div style="margin-bottom: 6px;">
-      <span class="greeting-pill" style="background-color: #d1fae5; border-color: #a7f3d0; color: #065f46;">Payment Verified &amp; Confirmed</span>
+      <span class="greeting-pill" style="background-color: #0f2b1d; border-color: #165b38; color: #6ee7b7;">Payment Verified &amp; Confirmed</span>
     </div>
     <h2 class="salutation">Dear ${guestName},</h2>
 
@@ -338,9 +462,9 @@ export async function sendPaymentVerifiedEmail({
 
     <!-- Verified Payment Card -->
     <div class="card-box">
-      <div class="code-banner" style="border-color: #10b981; background-color: #f0fdf4;">
-        <p class="code-label" style="color: #065f46;">Booking Reference</p>
-        <p class="code-value" style="color: #047857;">${confirmationCode}</p>
+      <div class="code-banner" style="border-color: #059669; background-color: #0f241a;">
+        <p class="code-label" style="color: #34d399;">Booking Reference</p>
+        <p class="code-value" style="color: #6ee7b7;">${confirmationCode}</p>
       </div>
 
       <table width="100%" cellspacing="0" cellpadding="0">
@@ -350,26 +474,26 @@ export async function sendPaymentVerifiedEmail({
         </tr>
         <tr>
           <td class="detail-row detail-label">Check-in</td>
-          <td class="detail-row detail-value">${formatDateShort(checkIn)} <span style="font-size:12px;font-weight:normal;color:#647167;">(1:00 PM)</span></td>
+          <td class="detail-row detail-value">${formatDateShort(checkIn)} <span style="font-size:12px;font-weight:normal;color:#9aa89f;">(1:00 PM)</span></td>
         </tr>
         <tr>
           <td class="detail-row detail-label">Check-out</td>
-          <td class="detail-row detail-value">${formatDateShort(checkOut)} <span style="font-size:12px;font-weight:normal;color:#647167;">(11:00 AM)</span></td>
+          <td class="detail-row detail-value">${formatDateShort(checkOut)} <span style="font-size:12px;font-weight:normal;color:#9aa89f;">(11:00 AM)</span></td>
         </tr>
         <tr>
           <td class="detail-row detail-label">Amount Paid</td>
-          <td class="detail-row detail-value" style="color: #065f46; font-size: 15px;">${formatINR(amountPaid)} (Verified)</td>
+          <td class="detail-row detail-value" style="color: #4ade80; font-size: 15px;">${formatINR(amountPaid)} (Verified)</td>
         </tr>
         <tr>
           <td class="detail-row detail-label">Balance Due at Check-in</td>
-          <td class="detail-row detail-value" style="${amountDue > 0 ? "color: #b54728;" : "color: #065f46;"}">
+          <td class="detail-row detail-value" style="${amountDue > 0 ? "color: #f87171;" : "color: #4ade80;"}">
             ${amountDue > 0 ? formatINR(amountDue) : "₹0 (Paid in Full)"}
           </td>
         </tr>
       </table>
     </div>
 
-    <p style="font-size: 14px; line-height: 1.6; color: #47544a;">
+    <p style="font-size: 14.5px; line-height: 1.65; color: #d6ded8;">
       The kettle will be on and the fireplace ready when you arrive in the hills. If you need assistance with transportation, early check-in, or food preferences, message our team anytime.
     </p>
 
@@ -423,7 +547,7 @@ export async function sendCancellationEmail({
 
   const contentHtml = `
     <div style="margin-bottom: 6px;">
-      <span class="greeting-pill" style="background-color: #fee2e2; border-color: #fca5a5; color: #991b1b;">Reservation Cancelled</span>
+      <span class="greeting-pill" style="background-color: #2e0f0f; border-color: #6b1e1e; color: #fca5a5;">Reservation Cancelled</span>
     </div>
     <h2 class="salutation">Dear ${guestName},</h2>
 
@@ -433,10 +557,10 @@ export async function sendCancellationEmail({
 
     <!-- Reason Box -->
     <div class="reason-card">
-      <div style="font-size: 11px; font-weight: 700; color: #991b1b; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px;">
+      <div style="font-size: 11px; font-weight: 700; color: #f87171; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 5px;">
         Reason for Cancellation:
       </div>
-      <p style="font-size: 14px; font-weight: 600; color: #7f1d1d; margin: 0; line-height: 1.5;">
+      <p style="font-size: 14.5px; font-weight: 600; color: #fca5a5; margin: 0; line-height: 1.5;">
         ${reasonText}
       </p>
     </div>
@@ -463,19 +587,19 @@ export async function sendCancellationEmail({
         ${amountPaid > 0 ? `
         <tr>
           <td class="detail-row detail-label">Amount Paid Online</td>
-          <td class="detail-row detail-value" style="color: #b54728; font-weight: 700;">${formatINR(amountPaid)}</td>
+          <td class="detail-row detail-value" style="color: #f87171; font-weight: 700;">${formatINR(amountPaid)}</td>
         </tr>
         ` : ""}
       </table>
     </div>
 
     ${amountPaid > 0 ? `
-    <div style="background-color: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 14px 16px; margin: 18px 0; font-size: 13px; color: #854d0e; line-height: 1.5;">
+    <div style="background-color: #261c0c; border: 1px solid #694a15; border-radius: 10px; padding: 14px 16px; margin: 18px 0; font-size: 13px; color: #fcd34d; line-height: 1.5;">
       <strong>Advance Payment Refund:</strong> If you made an online advance payment of <strong>${formatINR(amountPaid)}</strong>, our management team is processing your refund according to our policy. Please tap below to share your UPI / account details with Reception.
     </div>
     ` : ""}
 
-    <p style="font-size: 14px; line-height: 1.6; color: #47544a;">
+    <p style="font-size: 14.5px; line-height: 1.65; color: #d6ded8;">
       If you did not request this cancellation, or if you would like to reschedule for different dates in Coonoor, our host is available to assist you.
     </p>
 
@@ -521,14 +645,14 @@ export async function sendHostPersonalMessageEmail({
     </div>
     <h2 class="salutation">Dear ${guestName},</h2>
 
-    <div style="font-size: 15px; line-height: 1.7; color: #374151; margin: 16px 0 24px; white-space: pre-wrap;">
+    <div style="font-size: 15px; line-height: 1.7; color: #ede5d8; margin: 16px 0 24px; white-space: pre-wrap;">
       ${message}
     </div>
 
     ${bookingCode ? `
     <div class="card-box" style="padding: 14px 18px; margin: 18px 0;">
-      <span style="font-size: 12px; color: #647167;">Regarding Reservation Code: </span>
-      <strong style="font-family: monospace; font-size: 14px; color: #142a1d;">${bookingCode}</strong>
+      <span style="font-size: 12px; color: #9aa89f;">Regarding Reservation Code: </span>
+      <strong style="font-family: monospace; font-size: 14px; color: #fdf6e2;">${bookingCode}</strong>
     </div>
     ` : ""}
 
@@ -598,7 +722,7 @@ export async function sendHostNewBookingAlertEmail({
 
   const contentHtml = `
     <div style="margin-bottom: 6px;">
-      <span class="greeting-pill" style="background-color: #d1fae5; border-color: #a7f3d0; color: #065f46;">🛎️ Host Alert: New Booking Placed</span>
+      <span class="greeting-pill" style="background-color: #0f2b1d; border-color: #165b38; color: #6ee7b7;">🛎️ Host Alert: New Booking Placed</span>
     </div>
     <h2 class="salutation">New Reservation: ${confirmationCode}</h2>
 
@@ -620,11 +744,11 @@ export async function sendHostNewBookingAlertEmail({
         </tr>
         <tr>
           <td class="detail-row detail-label">Phone</td>
-          <td class="detail-row detail-value"><a href="tel:${guestPhone}" style="color: #142a1d; text-decoration: none; font-weight: bold;">${guestPhone}</a></td>
+          <td class="detail-row detail-value"><a href="tel:${guestPhone}" style="color: #f3cf7a; text-decoration: none; font-weight: bold;">${guestPhone}</a></td>
         </tr>
         <tr>
           <td class="detail-row detail-label">Email</td>
-          <td class="detail-row detail-value"><a href="mailto:${guestEmail}" style="color: #647167; text-decoration: none;">${guestEmail}</a></td>
+          <td class="detail-row detail-value"><a href="mailto:${guestEmail}" style="color: #ced7d0; text-decoration: none;">${guestEmail}</a></td>
         </tr>
         <tr>
           <td class="detail-row detail-label">Stay Type</td>
@@ -640,28 +764,28 @@ export async function sendHostNewBookingAlertEmail({
         </tr>
         <tr>
           <td class="detail-row detail-label">Total Amount</td>
-          <td class="detail-row detail-value" style="font-size: 15px;">${formatINR(totalAmount)}</td>
+          <td class="detail-row detail-value" style="font-size: 15px; color: #fdf6e2;">${formatINR(totalAmount)}</td>
         </tr>
         <tr>
           <td class="detail-row detail-label">Paid Online (${paymentPlan === "ADVANCE" ? "25% Advance" : "Full"})</td>
-          <td class="detail-row detail-value" style="color: #065f46; font-size: 15px;">${formatINR(amountPaid)}</td>
+          <td class="detail-row detail-value" style="color: #4ade80; font-size: 15px;">${formatINR(amountPaid)}</td>
         </tr>
         ${amountDue > 0 ? `
         <tr>
           <td class="detail-row detail-label">Balance Due at Check-in</td>
-          <td class="detail-row detail-value" style="color: #b54728;">${formatINR(amountDue)}</td>
+          <td class="detail-row detail-value" style="color: #f87171;">${formatINR(amountDue)}</td>
         </tr>
         ` : ""}
         ${upiRef ? `
         <tr>
           <td class="detail-row detail-label">UPI Reference (UTR)</td>
-          <td class="detail-row detail-value" style="font-family: monospace; font-weight: bold; color: #142a1d;">${upiRef}</td>
+          <td class="detail-row detail-value" style="font-family: monospace; font-weight: bold; color: #f3cf7a;">${upiRef}</td>
         </tr>
         ` : ""}
         ${specialRequests ? `
         <tr>
           <td class="detail-row detail-label">Special Requests</td>
-          <td class="detail-row detail-value" style="font-size: 13px; font-weight: normal;">${specialRequests}</td>
+          <td class="detail-row detail-value" style="font-size: 13px; font-weight: normal; color: #ced7d0;">${specialRequests}</td>
         </tr>
         ` : ""}
       </table>
@@ -711,7 +835,7 @@ export async function sendHostInquiryAlertEmail({
 
   const contentHtml = `
     <div style="margin-bottom: 6px;">
-      <span class="greeting-pill" style="background-color: #fef3c7; border-color: #fde68a; color: #92400e;">📬 Host Alert: New Website Inquiry</span>
+      <span class="greeting-pill" style="background-color: #2b1d06; border-color: #6e4c10; color: #fcd34d;">📬 Host Alert: New Website Inquiry</span>
     </div>
     <h2 class="salutation">New Inquiry from ${name}</h2>
 
@@ -728,17 +852,17 @@ export async function sendHostInquiryAlertEmail({
         </tr>
         <tr>
           <td class="detail-row detail-label">Phone</td>
-          <td class="detail-row detail-value"><a href="tel:${phone}" style="color: #142a1d; text-decoration: none; font-weight: bold;">${phone}</a></td>
+          <td class="detail-row detail-value"><a href="tel:${phone}" style="color: #f3cf7a; text-decoration: none; font-weight: bold;">${phone}</a></td>
         </tr>
         <tr>
           <td class="detail-row detail-label">Email</td>
-          <td class="detail-row detail-value"><a href="mailto:${email}" style="color: #647167; text-decoration: none;">${email}</a></td>
+          <td class="detail-row detail-value"><a href="mailto:${email}" style="color: #ced7d0; text-decoration: none;">${email}</a></td>
         </tr>
       </table>
 
-      <div style="margin-top: 16px; padding: 14px; background-color: #ffffff; border-radius: 8px; border: 1px solid #e8dfce;">
-        <p style="margin: 0 0 6px 0; font-size: 11px; font-weight: 700; text-transform: uppercase; color: #786249;">Message:</p>
-        <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #222e26; white-space: pre-wrap;">${message}</p>
+      <div style="margin-top: 16px; padding: 14px; background-color: #121814; border-radius: 8px; border: 1px solid #3d3118;">
+        <p style="margin: 0 0 6px 0; font-size: 11px; font-weight: 700; text-transform: uppercase; color: #caa23c; letter-spacing: 1px;">Message:</p>
+        <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #ede5d8; white-space: pre-wrap;">${message}</p>
       </div>
     </div>
 
@@ -799,7 +923,7 @@ export async function sendCheckoutReviewEmail({
 
   const contentHtml = `
     <div style="margin-bottom: 6px;">
-      <span class="greeting-pill" style="background-color: #ecfdf5; border-color: #a7f3d0; color: #047857;">🌿 Thank You For Visiting VC Cottages</span>
+      <span class="greeting-pill" style="background-color: #211c11; border-color: #6e501b; color: #f5c862;">🌿 Thank You For Visiting VC Cottages</span>
     </div>
     <h2 class="salutation">Vanakkam ${guestName},</h2>
 
@@ -807,52 +931,52 @@ export async function sendCheckoutReviewEmail({
       We want to extend our heartfelt gratitude for choosing <strong>VC Cottages</strong> for your Nilgiris getaway. It was an absolute pleasure hosting you and your group.
     </p>
 
-    <p style="font-size: 14.5px; line-height: 1.65; color: #374151; margin-bottom: 20px;">
+    <p style="font-size: 14.5px; line-height: 1.65; color: #d6ded8; margin-bottom: 20px;">
       We hope you returned home safely with wonderful memories of the crisp mountain air, rolling evening mist over the tea gardens, hot homemade breakfasts, and peaceful nights by the campfire.
     </p>
 
     <!-- Stay Summary Mini Card -->
-    <div class="card-box" style="padding: 16px 20px; margin: 18px 0; background-color: #fbf9f4; border: 1px solid #ebd9b5;">
-      <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px; color: #8e651e; font-weight: 700; margin-bottom: 8px;">
+    <div class="card-box" style="padding: 16px 20px; margin: 18px 0; background-color: #1a231d; border: 1px solid #3d3118;">
+      <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: #d4af37; font-weight: 700; margin-bottom: 8px;">
         Your Stay Reference
       </div>
       <table width="100%" cellspacing="0" cellpadding="0">
         <tr>
-          <td style="font-size: 13.5px; color: #647167; padding: 4px 0;">Booking Code</td>
-          <td style="font-size: 13.5px; font-weight: 700; color: #142a1d; text-align: right; font-family: monospace;">${confirmationCode}</td>
+          <td style="font-size: 13.5px; color: #9aa89f; padding: 4px 0;">Booking Code</td>
+          <td style="font-size: 13.5px; font-weight: 700; color: #fdf6e2; text-align: right; font-family: monospace;">${confirmationCode}</td>
         </tr>
         <tr>
-          <td style="font-size: 13.5px; color: #647167; padding: 4px 0;">Accommodation</td>
-          <td style="font-size: 13.5px; font-weight: 600; color: #142a1d; text-align: right;">${stayType}</td>
+          <td style="font-size: 13.5px; color: #9aa89f; padding: 4px 0;">Accommodation</td>
+          <td style="font-size: 13.5px; font-weight: 600; color: #fdf6e2; text-align: right;">${stayType}</td>
         </tr>
         <tr>
-          <td style="font-size: 13.5px; color: #647167; padding: 4px 0;">Dates</td>
-          <td style="font-size: 13.5px; font-weight: 600; color: #142a1d; text-align: right;">${formatDateShort(checkIn)} &rarr; ${formatDateShort(checkOut)}</td>
+          <td style="font-size: 13.5px; color: #9aa89f; padding: 4px 0;">Dates</td>
+          <td style="font-size: 13.5px; font-weight: 600; color: #fdf6e2; text-align: right;">${formatDateShort(checkIn)} &rarr; ${formatDateShort(checkOut)}</td>
         </tr>
       </table>
     </div>
 
-    <!-- Review Request Showcase Card -->
-    <div style="background: linear-gradient(145deg, #0d2217 0%, #153825 100%); border-radius: 14px; padding: 26px 22px; text-align: center; color: #ffffff; margin: 26px 0; box-shadow: 0 4px 14px rgba(13,34,23,0.18);">
-      <div style="font-size: 26px; margin-bottom: 6px;">⭐⭐⭐⭐⭐</div>
-      <h3 style="font-family: 'Georgia', serif; font-size: 20px; font-weight: 700; margin: 0 0 8px; color: #ffffff;">
+    <!-- Review Request Showcase Card (Dark + Royal Gold) -->
+    <div style="background: linear-gradient(145deg, #090e0b 0%, #151e18 55%, #241c0e 100%); border: 1px solid #5e461b; border-radius: 16px; padding: 28px 22px; text-align: center; color: #ffffff; margin: 26px 0; box-shadow: 0 8px 24px rgba(0,0,0,0.5);">
+      <div style="font-size: 26px; margin-bottom: 8px;">⭐⭐⭐⭐⭐</div>
+      <h3 style="font-family: 'Georgia', serif; font-size: 21px; font-weight: 700; margin: 0 0 10px; color: #ffffff; letter-spacing: 0.5px;">
         Could you share a quick review on Google?
       </h3>
-      <p style="font-size: 13.5px; line-height: 1.6; color: #d6e2d9; max-width: 440px; margin: 0 auto 20px;">
+      <p style="font-size: 14px; line-height: 1.65; color: #d6ded8; max-width: 440px; margin: 0 auto 22px;">
         As a small family-run homestay in the Nilgiris, your review makes an incredible difference in helping future travelers discover our peaceful cottage. It takes less than 60 seconds!
       </p>
 
-      <a href="${googleReviewLink}" target="_blank" rel="noopener noreferrer" style="display: inline-block; background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: #ffffff !important; font-weight: 700; font-size: 14px; padding: 13px 32px; border-radius: 30px; text-decoration: none; box-shadow: 0 3px 10px rgba(217, 119, 6, 0.4); letter-spacing: 0.3px;">
+      <a href="${googleReviewLink}" target="_blank" rel="noopener noreferrer" style="display: inline-block; background: linear-gradient(135deg, #d4af37 0%, #b8860b 50%, #946508 100%); color: #120e06 !important; font-weight: 700; font-size: 14px; padding: 13px 34px; border-radius: 30px; text-decoration: none; box-shadow: 0 4px 16px rgba(212,175,55,0.35); letter-spacing: 0.3px; border: 1px solid #f6d274;">
         ⭐ Write a 5-Star Review on Google
       </a>
     </div>
 
     <!-- Return Guest Privilege Perk -->
-    <div style="background-color: #faf7f2; border: 1px dashed #d4af37; border-radius: 12px; padding: 18px 20px; margin: 24px 0;">
-      <p style="margin: 0 0 6px 0; font-size: 13.5px; font-weight: 700; color: #142a1d;">
+    <div style="background-color: #1a201a; border: 1px dashed #947128; border-radius: 12px; padding: 18px 20px; margin: 24px 0;">
+      <p style="margin: 0 0 6px 0; font-size: 13.5px; font-weight: 700; color: #d4af37;">
         🎁 Return Guest Privilege
       </p>
-      <p style="margin: 0; font-size: 13px; line-height: 1.6; color: #526056;">
+      <p style="margin: 0; font-size: 13px; line-height: 1.6; color: #ced7d0;">
         Planning your next trip to Coonoor or Ooty? Message us directly on WhatsApp before booking to enjoy returning guest discounts and a complimentary evening bonfire!
       </p>
     </div>

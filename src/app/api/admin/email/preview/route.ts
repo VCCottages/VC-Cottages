@@ -1,15 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   wrapLuxuryEmailTemplate,
-  sendBookingConfirmationEmail,
-  sendPaymentVerifiedEmail,
-  sendCancellationEmail,
 } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
 
-// GET /api/admin/email/preview?type=booking|payment|cancellation
-// Renders the exact luxury HTML email template directly in the browser for instant preview
+// GET /api/admin/email/preview?type=booking|payment|cancellation|review
+// Renders the exact luxury Dark + Royal Gold HTML email template directly in the browser for instant preview
 export async function GET(req: NextRequest) {
   const searchParams = req.nextUrl.searchParams;
   const type = searchParams.get("type") || "booking";
@@ -23,7 +20,7 @@ export async function GET(req: NextRequest) {
     preheader = "Your booking VC-SAMPLE at VC Cottages has been cancelled.";
     contentHtml = `
       <div style="margin-bottom: 6px;">
-        <span class="greeting-pill" style="background-color: #fee2e2; border-color: #fca5a5; color: #991b1b;">Reservation Cancelled</span>
+        <span class="greeting-pill" style="background-color: #2e0f0f; border-color: #6b1e1e; color: #fca5a5;">Reservation Cancelled</span>
       </div>
       <h2 class="salutation">Dear Rasa,</h2>
 
@@ -32,10 +29,10 @@ export async function GET(req: NextRequest) {
       </p>
 
       <div class="reason-card">
-        <div style="font-size: 11px; font-weight: 700; color: #991b1b; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px;">
+        <div style="font-size: 11px; font-weight: 700; color: #f87171; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 5px;">
           Reason for Cancellation:
         </div>
-        <p style="font-size: 14px; font-weight: 600; color: #7f1d1d; margin: 0; line-height: 1.5;">
+        <p style="font-size: 14.5px; font-weight: 600; color: #fca5a5; margin: 0; line-height: 1.5;">
           Scheduled annual cottage maintenance on the ground floor.
         </p>
       </div>
@@ -46,11 +43,11 @@ export async function GET(req: NextRequest) {
           <tr><td class="detail-row detail-label">Stay Type</td><td class="detail-row detail-value">Deluxe Double Room</td></tr>
           <tr><td class="detail-row detail-label">Original Dates</td><td class="detail-row detail-value">20 Dec &rarr; 22 Dec 2026</td></tr>
           <tr><td class="detail-row detail-label">Total Amount</td><td class="detail-row detail-value">₹6,000</td></tr>
-          <tr><td class="detail-row detail-label">Amount Paid Online</td><td class="detail-row detail-value" style="color: #b54728; font-weight: 700;">₹1,500</td></tr>
+          <tr><td class="detail-row detail-label">Amount Paid Online</td><td class="detail-row detail-value" style="color: #f87171; font-weight: 700;">₹1,500</td></tr>
         </table>
       </div>
 
-      <div style="background-color: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 14px 16px; margin: 18px 0; font-size: 13px; color: #854d0e; line-height: 1.5;">
+      <div style="background-color: #261c0c; border: 1px solid #694a15; border-radius: 10px; padding: 14px 16px; margin: 18px 0; font-size: 13px; color: #fcd34d; line-height: 1.5;">
         <strong>Advance Payment Refund:</strong> If you made an online advance payment of <strong>₹1,500</strong>, our reception is processing your refund as per policy.
       </div>
 
@@ -65,7 +62,7 @@ export async function GET(req: NextRequest) {
     preheader = "Your payment of ₹1,500 for booking VC-SAMPLE is verified and confirmed.";
     contentHtml = `
       <div style="margin-bottom: 6px;">
-        <span class="greeting-pill" style="background-color: #d1fae5; border-color: #a7f3d0; color: #065f46;">Payment Verified &amp; Confirmed</span>
+        <span class="greeting-pill" style="background-color: #0f2b1d; border-color: #165b38; color: #6ee7b7;">Payment Verified &amp; Confirmed</span>
       </div>
       <h2 class="salutation">Dear Rasa,</h2>
 
@@ -74,17 +71,17 @@ export async function GET(req: NextRequest) {
       </p>
 
       <div class="card-box">
-        <div class="code-banner" style="border-color: #10b981; background-color: #f0fdf4;">
-          <p class="code-label" style="color: #065f46;">Booking Reference</p>
-          <p class="code-value" style="color: #047857;">VC-SAMPLE</p>
+        <div class="code-banner" style="border-color: #059669; background-color: #0f241a;">
+          <p class="code-label" style="color: #34d399;">Booking Reference</p>
+          <p class="code-value" style="color: #6ee7b7;">VC-SAMPLE</p>
         </div>
 
         <table width="100%" cellspacing="0" cellpadding="0">
           <tr><td class="detail-row detail-label">Stay Type</td><td class="detail-row detail-value">Super Deluxe Balcony Room</td></tr>
           <tr><td class="detail-row detail-label">Check-in</td><td class="detail-row detail-value">20 Dec 2026 (1:00 PM)</td></tr>
           <tr><td class="detail-row detail-label">Check-out</td><td class="detail-row detail-value">22 Dec 2026 (11:00 AM)</td></tr>
-          <tr><td class="detail-row detail-label">Amount Paid</td><td class="detail-row detail-value" style="color: #065f46;">₹1,500 (Verified)</td></tr>
-          <tr><td class="detail-row detail-label">Balance Due at Check-in</td><td class="detail-row detail-value" style="color: #b54728;">₹4,500</td></tr>
+          <tr><td class="detail-row detail-label">Amount Paid</td><td class="detail-row detail-value" style="color: #4ade80;">₹1,500 (Verified)</td></tr>
+          <tr><td class="detail-row detail-label">Balance Due at Check-in</td><td class="detail-row detail-value" style="color: #f87171;">₹4,500</td></tr>
         </table>
       </div>
 
@@ -99,7 +96,7 @@ export async function GET(req: NextRequest) {
     preheader = "Vanakkam Rasa! Thank you for staying at VC Cottages on Bengal 7 Acre, Coonoor. We would love your review!";
     contentHtml = `
       <div style="margin-bottom: 6px;">
-        <span class="greeting-pill" style="background-color: #ecfdf5; border-color: #a7f3d0; color: #047857;">🌿 Thank You For Visiting VC Cottages</span>
+        <span class="greeting-pill" style="background-color: #211c11; border-color: #6e501b; color: #f5c862;">🌿 Thank You For Visiting VC Cottages</span>
       </div>
       <h2 class="salutation">Vanakkam Rasa,</h2>
 
@@ -107,52 +104,52 @@ export async function GET(req: NextRequest) {
         We want to extend our heartfelt gratitude for choosing <strong>VC Cottages</strong> for your Nilgiris getaway. It was an absolute pleasure hosting you and your group.
       </p>
 
-      <p style="font-size: 14.5px; line-height: 1.65; color: #374151; margin-bottom: 20px;">
+      <p style="font-size: 14.5px; line-height: 1.65; color: #d6ded8; margin-bottom: 20px;">
         We hope you returned home safely with wonderful memories of the crisp mountain air, rolling evening mist over the tea gardens, hot homemade breakfasts, and peaceful nights by the campfire.
       </p>
 
       <!-- Stay Summary Mini Card -->
-      <div class="card-box" style="padding: 16px 20px; margin: 18px 0; background-color: #fbf9f4; border: 1px solid #ebd9b5;">
-        <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px; color: #8e651e; font-weight: 700; margin-bottom: 8px;">
+      <div class="card-box" style="padding: 16px 20px; margin: 18px 0; background-color: #1a231d; border: 1px solid #3d3118;">
+        <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: #d4af37; font-weight: 700; margin-bottom: 8px;">
           Your Stay Reference
         </div>
         <table width="100%" cellspacing="0" cellpadding="0">
           <tr>
-            <td style="font-size: 13.5px; color: #647167; padding: 4px 0;">Booking Code</td>
-            <td style="font-size: 13.5px; font-weight: 700; color: #142a1d; text-align: right; font-family: monospace;">VC-SAMPLE</td>
+            <td style="font-size: 13.5px; color: #9aa89f; padding: 4px 0;">Booking Code</td>
+            <td style="font-size: 13.5px; font-weight: 700; color: #fdf6e2; text-align: right; font-family: monospace;">VC-SAMPLE</td>
           </tr>
           <tr>
-            <td style="font-size: 13.5px; color: #647167; padding: 4px 0;">Accommodation</td>
-            <td style="font-size: 13.5px; font-weight: 600; color: #142a1d; text-align: right;">The Entire Villa (5 Bedrooms)</td>
+            <td style="font-size: 13.5px; color: #9aa89f; padding: 4px 0;">Accommodation</td>
+            <td style="font-size: 13.5px; font-weight: 600; color: #fdf6e2; text-align: right;">The Entire Villa (5 Bedrooms)</td>
           </tr>
           <tr>
-            <td style="font-size: 13.5px; color: #647167; padding: 4px 0;">Dates</td>
-            <td style="font-size: 13.5px; font-weight: 600; color: #142a1d; text-align: right;">20 Dec &rarr; 22 Dec 2026</td>
+            <td style="font-size: 13.5px; color: #9aa89f; padding: 4px 0;">Dates</td>
+            <td style="font-size: 13.5px; font-weight: 600; color: #fdf6e2; text-align: right;">20 Dec &rarr; 22 Dec 2026</td>
           </tr>
         </table>
       </div>
 
-      <!-- Review Request Showcase Card -->
-      <div style="background: linear-gradient(145deg, #0d2217 0%, #153825 100%); border-radius: 14px; padding: 26px 22px; text-align: center; color: #ffffff; margin: 26px 0; box-shadow: 0 4px 14px rgba(13,34,23,0.18);">
-        <div style="font-size: 26px; margin-bottom: 6px;">⭐⭐⭐⭐⭐</div>
-        <h3 style="font-family: 'Georgia', serif; font-size: 20px; font-weight: 700; margin: 0 0 8px; color: #ffffff;">
+      <!-- Review Request Showcase Card (Dark + Royal Gold) -->
+      <div style="background: linear-gradient(145deg, #090e0b 0%, #151e18 55%, #241c0e 100%); border: 1px solid #5e461b; border-radius: 16px; padding: 28px 22px; text-align: center; color: #ffffff; margin: 26px 0; box-shadow: 0 8px 24px rgba(0,0,0,0.5);">
+        <div style="font-size: 26px; margin-bottom: 8px;">⭐⭐⭐⭐⭐</div>
+        <h3 style="font-family: 'Georgia', serif; font-size: 21px; font-weight: 700; margin: 0 0 10px; color: #ffffff; letter-spacing: 0.5px;">
           Could you share a quick review on Google?
         </h3>
-        <p style="font-size: 13.5px; line-height: 1.6; color: #d6e2d9; max-width: 440px; margin: 0 auto 20px;">
+        <p style="font-size: 14px; line-height: 1.65; color: #d6ded8; max-width: 440px; margin: 0 auto 22px;">
           As a small family-run homestay in the Nilgiris, your review makes an incredible difference in helping future travelers discover our peaceful cottage. It takes less than 60 seconds!
         </p>
 
-        <a href="https://www.google.com/maps/search/?api=1&query=VC+Cottages+Bengal+7+Acre+Coonoor" target="_blank" rel="noopener noreferrer" style="display: inline-block; background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: #ffffff !important; font-weight: 700; font-size: 14px; padding: 13px 32px; border-radius: 30px; text-decoration: none; box-shadow: 0 3px 10px rgba(217, 119, 6, 0.4); letter-spacing: 0.3px;">
+        <a href="https://www.google.com/maps/search/?api=1&query=VC+Cottages+Bengal+7+Acre+Coonoor" target="_blank" rel="noopener noreferrer" style="display: inline-block; background: linear-gradient(135deg, #d4af37 0%, #b8860b 50%, #946508 100%); color: #120e06 !important; font-weight: 700; font-size: 14px; padding: 13px 34px; border-radius: 30px; text-decoration: none; box-shadow: 0 4px 16px rgba(212,175,55,0.35); letter-spacing: 0.3px; border: 1px solid #f6d274;">
           ⭐ Write a 5-Star Review on Google
         </a>
       </div>
 
       <!-- Return Guest Privilege Perk -->
-      <div style="background-color: #faf7f2; border: 1px dashed #d4af37; border-radius: 12px; padding: 18px 20px; margin: 24px 0;">
-        <p style="margin: 0 0 6px 0; font-size: 13.5px; font-weight: 700; color: #142a1d;">
+      <div style="background-color: #1a201a; border: 1px dashed #947128; border-radius: 12px; padding: 18px 20px; margin: 24px 0;">
+        <p style="margin: 0 0 6px 0; font-size: 13.5px; font-weight: 700; color: #d4af37;">
           🎁 Return Guest Privilege
         </p>
-        <p style="margin: 0; font-size: 13px; line-height: 1.6; color: #526056;">
+        <p style="margin: 0; font-size: 13px; line-height: 1.6; color: #ced7d0;">
           Planning your next trip to Coonoor or Ooty? Message us directly on WhatsApp before booking to enjoy returning guest discounts and a complimentary evening bonfire!
         </p>
       </div>
@@ -184,12 +181,12 @@ export async function GET(req: NextRequest) {
 
         <table width="100%" cellspacing="0" cellpadding="0">
           <tr><td class="detail-row detail-label">Stay Type</td><td class="detail-row detail-value">The Entire Villa (5 Bedrooms)</td></tr>
-          <tr><td class="detail-row detail-label">Check-in</td><td class="detail-row detail-value">20 Dec 2026 <span style="font-size:12px;font-weight:normal;color:#647167;">(from 1:00 PM)</span></td></tr>
-          <tr><td class="detail-row detail-label">Check-out</td><td class="detail-row detail-value">22 Dec 2026 <span style="font-size:12px;font-weight:normal;color:#647167;">(by 11:00 AM)</span></td></tr>
+          <tr><td class="detail-row detail-label">Check-in</td><td class="detail-row detail-value">20 Dec 2026 <span style="font-size:12px;font-weight:normal;color:#9aa89f;">(from 1:00 PM)</span></td></tr>
+          <tr><td class="detail-row detail-label">Check-out</td><td class="detail-row detail-value">22 Dec 2026 <span style="font-size:12px;font-weight:normal;color:#9aa89f;">(by 11:00 AM)</span></td></tr>
           <tr><td class="detail-row detail-label">Duration &amp; Party</td><td class="detail-row detail-value">2 Nights &nbsp;·&nbsp; 10 Guests</td></tr>
-          <tr><td class="detail-row detail-label">Total Amount</td><td class="detail-row detail-value" style="font-size: 15px;">₹50,000</td></tr>
-          <tr><td class="detail-row detail-label">Amount Paid (Full)</td><td class="detail-row detail-value" style="color: #065f46;">₹50,000</td></tr>
-          <tr><td class="detail-row detail-label">Balance Payable</td><td class="detail-row detail-value" style="color: #065f46;">₹0 (Paid in Full)</td></tr>
+          <tr><td class="detail-row detail-label">Total Amount</td><td class="detail-row detail-value" style="font-size: 15px; color: #fdf6e2;">₹50,000</td></tr>
+          <tr><td class="detail-row detail-label">Amount Paid (Full)</td><td class="detail-row detail-value" style="color: #4ade80;">₹50,000</td></tr>
+          <tr><td class="detail-row detail-label">Balance Payable</td><td class="detail-row detail-value" style="color: #4ade80;">₹0 (Paid in Full)</td></tr>
           <tr>
             <td class="detail-row detail-label">Status</td>
             <td class="detail-row detail-value">
@@ -200,7 +197,7 @@ export async function GET(req: NextRequest) {
       </div>
 
       <div class="perks-grid">
-        <p style="margin: 0 0 10px 0; font-weight: 700; color: #142a1d; font-size: 13px; text-transform: uppercase; letter-spacing: 0.8px;">
+        <p style="margin: 0 0 10px 0; font-weight: 700; color: #d4af37; font-size: 13px; text-transform: uppercase; letter-spacing: 0.8px;">
           Included With Your Stay:
         </p>
         <div class="perk-item">☕ <strong>Hot Nilgiris Breakfast</strong> — Fresh homemade breakfast served every morning.</div>
@@ -233,4 +230,3 @@ export async function GET(req: NextRequest) {
     },
   });
 }
-
