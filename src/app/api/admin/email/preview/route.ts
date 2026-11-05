@@ -94,6 +94,76 @@ export async function GET(req: NextRequest) {
         </a>
       </div>
     `;
+  } else if (type === "review" || type === "checkout") {
+    title = "Thank You For Visiting VC Cottages (VC-SAMPLE)";
+    preheader = "Vanakkam Rasa! Thank you for staying at VC Cottages on Bengal 7 Acre, Coonoor. We would love your review!";
+    contentHtml = `
+      <div style="margin-bottom: 6px;">
+        <span class="greeting-pill" style="background-color: #ecfdf5; border-color: #a7f3d0; color: #047857;">🌿 Thank You For Visiting VC Cottages</span>
+      </div>
+      <h2 class="salutation">Vanakkam Rasa,</h2>
+
+      <p class="lead-paragraph">
+        We want to extend our heartfelt gratitude for choosing <strong>VC Cottages</strong> for your Nilgiris getaway. It was an absolute pleasure hosting you and your group.
+      </p>
+
+      <p style="font-size: 14.5px; line-height: 1.65; color: #374151; margin-bottom: 20px;">
+        We hope you returned home safely with wonderful memories of the crisp mountain air, rolling evening mist over the tea gardens, hot homemade breakfasts, and peaceful nights by the campfire.
+      </p>
+
+      <!-- Stay Summary Mini Card -->
+      <div class="card-box" style="padding: 16px 20px; margin: 18px 0; background-color: #fbf9f4; border: 1px solid #ebd9b5;">
+        <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px; color: #8e651e; font-weight: 700; margin-bottom: 8px;">
+          Your Stay Reference
+        </div>
+        <table width="100%" cellspacing="0" cellpadding="0">
+          <tr>
+            <td style="font-size: 13.5px; color: #647167; padding: 4px 0;">Booking Code</td>
+            <td style="font-size: 13.5px; font-weight: 700; color: #142a1d; text-align: right; font-family: monospace;">VC-SAMPLE</td>
+          </tr>
+          <tr>
+            <td style="font-size: 13.5px; color: #647167; padding: 4px 0;">Accommodation</td>
+            <td style="font-size: 13.5px; font-weight: 600; color: #142a1d; text-align: right;">The Entire Villa (5 Bedrooms)</td>
+          </tr>
+          <tr>
+            <td style="font-size: 13.5px; color: #647167; padding: 4px 0;">Dates</td>
+            <td style="font-size: 13.5px; font-weight: 600; color: #142a1d; text-align: right;">20 Dec &rarr; 22 Dec 2026</td>
+          </tr>
+        </table>
+      </div>
+
+      <!-- Review Request Showcase Card -->
+      <div style="background: linear-gradient(145deg, #0d2217 0%, #153825 100%); border-radius: 14px; padding: 26px 22px; text-align: center; color: #ffffff; margin: 26px 0; box-shadow: 0 4px 14px rgba(13,34,23,0.18);">
+        <div style="font-size: 26px; margin-bottom: 6px;">⭐⭐⭐⭐⭐</div>
+        <h3 style="font-family: 'Georgia', serif; font-size: 20px; font-weight: 700; margin: 0 0 8px; color: #ffffff;">
+          Could you share a quick review on Google?
+        </h3>
+        <p style="font-size: 13.5px; line-height: 1.6; color: #d6e2d9; max-width: 440px; margin: 0 auto 20px;">
+          As a small family-run homestay in the Nilgiris, your review makes an incredible difference in helping future travelers discover our peaceful cottage. It takes less than 60 seconds!
+        </p>
+
+        <a href="https://www.google.com/maps/search/?api=1&query=VC+Cottages+Bengal+7+Acre+Coonoor" target="_blank" rel="noopener noreferrer" style="display: inline-block; background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: #ffffff !important; font-weight: 700; font-size: 14px; padding: 13px 32px; border-radius: 30px; text-decoration: none; box-shadow: 0 3px 10px rgba(217, 119, 6, 0.4); letter-spacing: 0.3px;">
+          ⭐ Write a 5-Star Review on Google
+        </a>
+      </div>
+
+      <!-- Return Guest Privilege Perk -->
+      <div style="background-color: #faf7f2; border: 1px dashed #d4af37; border-radius: 12px; padding: 18px 20px; margin: 24px 0;">
+        <p style="margin: 0 0 6px 0; font-size: 13.5px; font-weight: 700; color: #142a1d;">
+          🎁 Return Guest Privilege
+        </p>
+        <p style="margin: 0; font-size: 13px; line-height: 1.6; color: #526056;">
+          Planning your next trip to Coonoor or Ooty? Message us directly on WhatsApp before booking to enjoy returning guest discounts and a complimentary evening bonfire!
+        </p>
+      </div>
+
+      <!-- Direct WhatsApp Feedback Button -->
+      <div style="text-align: center; margin: 26px 0 10px;">
+        <a href="https://wa.me/919489392414" class="btn-secondary" style="margin-left: 0;">
+          💬 Have Suggestions? Message Host on WhatsApp
+        </a>
+      </div>
+    `;
   } else {
     // Default: booking confirmation
     contentHtml = `

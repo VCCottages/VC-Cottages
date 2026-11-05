@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { isHost, hostUnauthorized } from "@/lib/hostAuth";
 import { sendHostInquiryAlertEmail } from "@/lib/email";
+import { sendPushNotificationToAdmins } from "@/lib/push";
 
 export const dynamic = "force-dynamic";
 
@@ -47,6 +48,15 @@ export async function POST(req: NextRequest) {
       phone,
       message,
     }).catch((err) => console.error("Host inquiry alert email error:", err));
+
+    // Instant web push alert to host PWA
+    sendPushNotificationToAdmins({
+      title: "New Guest Inquiry 💬",
+      body: `${name}: "${message.slice(0, 90)}${message.length > 90 ? "…" : ""}"`,
+      url: "/admin#inquiries",
+      tag: `inquiry-${inquiry.id}`,
+      data: { inquiryId: inquiry.id, name, phone },
+    }).catch((err) => console.error("Host inquiry push error:", err));
 
     return NextResponse.json({ inquiry: { id: inquiry.id } });
   } catch (e) {

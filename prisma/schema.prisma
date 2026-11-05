@@ -35,6 +35,7 @@ model Booking {
   cancellationReason String?
   cancelledAt        DateTime?
   specialRequests    String?
+  reviewEmailSentAt  DateTime?
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 }
@@ -79,4 +80,14 @@ model VisitorUpload {
   mimeType  String?
   status    String   @default("APPROVED") // PENDING | APPROVED | REJECTED
   createdAt DateTime @default(now())
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  userAgent String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { formatINR, formatDateShort, toISODate } from "@/lib/cottage";
 import { useStore } from "@/lib/store";
 import { useToast } from "@/hooks/use-toast";
@@ -19,9 +19,18 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Lock, Loader2, LogOut, CalendarOff, CalendarCheck2, Inbox, BookOpen,
   IndianRupee, Users, X, RotateCcw, Ban, ListChecks, Wrench, CheckCheck, BadgeCheck, Hourglass,
-  Camera, ExternalLink, Mail, Send, Eye, ShieldCheck,
+  Camera, ExternalLink, Mail, Send, Eye, ShieldCheck, Download, Search, Filter,
+  Phone, MessageSquare, RefreshCw, Smartphone, Bell, BellRing, Wifi, WifiOff, BarChart3,
+  Calendar, EyeIcon
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { TodaysOperations } from "../admin/TodaysOperations";
+import { InteractiveCalendar } from "../admin/InteractiveCalendar";
+import { AnalyticsTab } from "../admin/AnalyticsTab";
+import { PushNotificationCard } from "../admin/PushNotificationCard";
+import { BookingVoucherDialog } from "../admin/BookingVoucherDialog";
+import { usePushNotifications } from "@/hooks/use-push-notifications";
+import { usePwaInstall } from "@/hooks/use-pwa-install";
 
 type Booking = {
   id: string; confirmationCode: string; mode: string; roomType: string | null;
@@ -33,6 +42,7 @@ type Booking = {
   cancellationReason?: string | null;
   cancelledAt?: string | null;
   specialRequests: string | null;
+  reviewEmailSentAt?: string | null;
   createdAt: string;
 };
 type Blocked = { id: string; date: string; reason: string | null };
@@ -52,8 +62,6 @@ type UploadItem = {
 
 const PASSCODE_KEY = "orm-admin-passcode";
 
-// Host API calls carry the passcode in a header — checked server-side on every
-// admin endpoint (timing-safe compare). Kept in sessionStorage for the tab only.
 function hostHeaders(): HeadersInit {
   return {
     "Content-Type": "application/json",
@@ -101,16 +109,16 @@ export default function AdminView() {
 
   if (!authed) {
     return (
-      <div className="anim-fade-up mx-auto flex max-w-md flex-col items-center px-4 py-24">
+      <div className="anim-fade-up mx-auto flex max-w-md flex-col items-center px-4 py-20 sm:py-24">
         <div className="w-full rounded-2xl border border-border bg-card p-8 shadow-sm">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-bark text-cream">
             <Lock className="h-6 w-6" />
           </div>
           <h1 className="mt-5 text-center font-display text-2xl font-semibold text-bark">
-            Host Dashboard
+            Host Dashboard PWA
           </h1>
           <p className="mt-1.5 text-center text-sm text-muted-foreground">
-            Manage bookings, block dates and read inquiries.
+            Manage bookings, live push alerts, calendar holds and guest inquiries.
           </p>
           <form onSubmit={login} className="mt-6 space-y-4">
             <Input
@@ -125,7 +133,7 @@ export default function AdminView() {
               {checking ? "Checking…" : "Unlock dashboard"}
             </button>
             <p className="text-center text-xs text-muted-foreground">
-              For the cottage host only · protected by rate limiting
+              For VC Cottages host only · Protected by rate limiting &amp; session security
             </p>
           </form>
         </div>
@@ -145,17 +153,51 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
   const [configReqs, setConfigReqs] = useState<ConfigReq[]>([]);
   const [uploads, setUploads] = useState<UploadItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [blockDate, setBlockDate] = useState("");
-  const [blockReason, setBlockReason] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastRefreshed, setLastRefreshed] = useState<Date>(new Date());
+  const [isOnline, setIsOnline] = useState(true);
+
+  // Search & Filtering state
+  const [searchQuery, setSearchQuery] = useState("");
+  const [modeFilter, setModeFilter] = useState<"ALL" | "VILLA" | "ROOM">("ALL");
+  const [statusFilter, setStatusFilter] = useState<"ALL" | "CONFIRMED" | "CANCELLED">("ALL");
+  const [paymentFilter, setPaymentFilter] = useState<"ALL" | "VERIFIED" | "PENDING">("ALL");
+  const [timeFilter, setTimeFilter] = useState<"ALL" | "UPCOMING" | "PAST">("ALL");
+
+  // Selected Booking for Voucher Modal
+  const [selectedVoucher, setSelectedVoucher] = useState<Booking | null>(null);
+
+  // Cancellation Modal State
   const [cancelTarget, setCancelTarget] = useState<Booking | null>(null);
   const [cancelReason, setCancelReason] = useState("Guest requested cancellation");
   const [cancelling, setCancelling] = useState(false);
+
+  // Test Email State
   const [testEmailTarget, setTestEmailTarget] = useState("vccottageooty@gmail.com");
   const [testEmailType, setTestEmailType] = useState<"booking" | "payment" | "cancellation">("booking");
   const [sendingTestEmail, setSendingTestEmail] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  // PWA and Push state
+  const { isSubscribed, deviceCount } = usePushNotifications();
+  const { canInstall, isStandalone, promptInstall } = usePwaInstall();
+
+  // Network state listeners
+  useEffect(() => {
+    setIsOnline(navigator.onLine);
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, []);
+
+  const load = useCallback(async (isSilent = false) => {
+    if (!isSilent) setLoading(true);
+    setRefreshing(true);
     try {
       const [b, bl, iq, cr, up] = await Promise.all([
         fetch("/api/bookings", { headers: hostHeaders() }),
@@ -185,8 +227,10 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
       setInquiries(iqd.inquiries ?? []);
       setConfigReqs(crd.requests ?? []);
       setUploads(upd.uploads ?? []);
+      setLastRefreshed(new Date());
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, [onLogout, toast]);
 
@@ -213,7 +257,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
         });
         setCancelTarget(null);
         setCancelReason("Guest requested cancellation");
-        load();
+        load(true);
       } else {
         toast({ title: "Failed to cancel booking", variant: "destructive" });
       }
@@ -231,7 +275,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
     });
     if (res.ok) {
       toast({ title: "Booking reinstated" });
-      load();
+      load(true);
     }
   }
 
@@ -242,22 +286,19 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
     });
     if (res.ok) {
       toast({ title: "Payment verified", description: "The UPI payment is marked as received." });
-      load();
+      load(true);
     }
   }
 
-  async function addBlock(e: React.FormEvent) {
-    e.preventDefault();
-    if (!blockDate) return;
+  async function addBlock(date: string, reason: string) {
     const res = await fetch("/api/blocked-dates", {
       method: "POST", headers: hostHeaders(),
-      body: JSON.stringify({ date: blockDate, reason: blockReason || "Owner hold" }),
+      body: JSON.stringify({ date, reason: reason || "Owner hold" }),
     });
     const data = await res.json();
     if (res.ok) {
-      toast({ title: "Date blocked", description: `${formatDateShort(blockDate)} is now unavailable.` });
-      setBlockDate(""); setBlockReason("");
-      load();
+      toast({ title: "Date blocked", description: `${formatDateShort(date)} is now unavailable.` });
+      load(true);
     } else {
       toast({ title: "Couldn't block date", description: data.error, variant: "destructive" });
     }
@@ -269,7 +310,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
     });
     if (res.ok) {
       toast({ title: "Date unblocked" });
-      load();
+      load(true);
     }
   }
 
@@ -278,7 +319,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
       method: "PATCH", headers: hostHeaders(),
       body: JSON.stringify({ status }),
     });
-    if (res.ok) load();
+    if (res.ok) load(true);
   }
 
   async function markConfigReq(id: string, status: string) {
@@ -286,7 +327,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
       method: "PATCH", headers: hostHeaders(),
       body: JSON.stringify({ status }),
     });
-    if (res.ok) load();
+    if (res.ok) load(true);
   }
 
   async function deleteConfigReq(id: string) {
@@ -295,7 +336,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
     });
     if (res.ok) {
       toast({ title: "Request discarded" });
-      load();
+      load(true);
     }
   }
 
@@ -336,7 +377,110 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
     }
   }
 
+  // Export Bookings to CSV
+  function exportCSV() {
+    const headers = [
+      "Confirmation Code",
+      "Guest Name",
+      "Phone",
+      "Email",
+      "Mode",
+      "Room Type",
+      "Check In",
+      "Check Out",
+      "Nights",
+      "Guests",
+      "Total Amount",
+      "Amount Paid",
+      "Amount Due",
+      "Payment Plan",
+      "Payment Status",
+      "UPI UTR",
+      "Booking Status",
+      "Special Requests",
+      "Created Date",
+    ];
+
+    const rows = filteredBookings.map((b) => [
+      b.confirmationCode,
+      `"${b.guestName.replace(/"/g, '""')}"`,
+      `"${b.guestPhone}"`,
+      `"${b.guestEmail}"`,
+      b.mode,
+      `"${b.roomType || ""}"`,
+      b.checkIn,
+      b.checkOut,
+      b.nights,
+      b.guests,
+      b.totalAmount,
+      b.amountPaid,
+      b.amountDue,
+      b.paymentPlan,
+      b.paymentStatus,
+      `"${b.upiRef || ""}"`,
+      b.status,
+      `"${(b.specialRequests || "").replace(/"/g, '""')}"`,
+      b.createdAt,
+    ]);
+
+    const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", `vc-cottages-bookings-${toISODate(new Date())}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast({ title: "Exported CSV", description: `${filteredBookings.length} booking records exported.` });
+  }
+
   const todayISO = toISODate(new Date());
+
+  // Filtered Bookings for the search / filter bar
+  const filteredBookings = useMemo(() => {
+    return bookings.filter((b) => {
+      // Query filter
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase().trim();
+        const matchesName = b.guestName.toLowerCase().includes(q);
+        const matchesCode = b.confirmationCode.toLowerCase().includes(q);
+        const matchesPhone = b.guestPhone.includes(q);
+        const matchesEmail = b.guestEmail.toLowerCase().includes(q);
+        const matchesUtr = (b.upiRef ?? "").toLowerCase().includes(q);
+        if (!matchesName && !matchesCode && !matchesPhone && !matchesEmail && !matchesUtr) {
+          return false;
+        }
+      }
+
+      // Mode filter
+      if (modeFilter !== "ALL") {
+        if (modeFilter === "VILLA" && b.mode !== "VILLA" && b.mode !== "villa") return false;
+        if (modeFilter === "ROOM" && b.mode !== "ROOM" && b.mode !== "room") return false;
+      }
+
+      // Status filter
+      if (statusFilter !== "ALL") {
+        if (b.status !== statusFilter) return false;
+      }
+
+      // Payment filter
+      if (paymentFilter !== "ALL") {
+        if (paymentFilter === "VERIFIED" && b.paymentStatus !== "VERIFIED") return false;
+        if (paymentFilter === "PENDING" && b.paymentStatus === "VERIFIED") return false;
+      }
+
+      // Timeframe filter
+      if (timeFilter === "UPCOMING") {
+        if (b.checkOut < todayISO || b.status !== "CONFIRMED") return false;
+      } else if (timeFilter === "PAST") {
+        if (b.checkOut >= todayISO) return false;
+      }
+
+      return true;
+    });
+  }, [bookings, searchQuery, modeFilter, statusFilter, paymentFilter, timeFilter, todayISO]);
+
   const upcoming = bookings
     .filter((b) => b.status === "CONFIRMED" && b.checkOut >= todayISO)
     .sort((a, b) => a.checkIn.localeCompare(b.checkIn));
@@ -351,31 +495,74 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
   ).length;
 
   return (
-    <div className="anim-fade-up mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="anim-fade-up mx-auto max-w-6xl px-4 py-8 sm:px-6 space-y-6">
+      {/* Top Bar: Title, PWA & Sync Status, Actions */}
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-5">
         <div>
-          <h1 className="font-display text-3xl font-semibold text-bark">Host Dashboard</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            VC Cottages · {upcoming.length} upcoming stay{upcoming.length !== 1 ? "s" : ""}
+          <div className="flex items-center gap-2.5">
+            <h1 className="font-display text-2xl sm:text-3xl font-semibold text-bark">Host Dashboard</h1>
+            {isStandalone && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800 dark:text-emerald-300">
+                <Smartphone className="h-3 w-3" /> PWA App
+              </span>
+            )}
+            <span
+              className={cn(
+                "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold",
+                isOnline ? "bg-emerald-500/15 text-emerald-700" : "bg-rose-500/15 text-rose-700"
+              )}
+            >
+              {isOnline ? <Wifi className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />}
+              {isOnline ? "Online" : "Offline"}
+            </span>
+          </div>
+          <p className="mt-1 text-xs sm:text-sm text-muted-foreground">
+            VC Cottages Coonoor · {upcoming.length} upcoming stay{upcoming.length !== 1 ? "s" : ""} · Synced {lastRefreshed.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
           </p>
         </div>
-        <button
-          onClick={onLogout}
-          className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-medium text-cocoa transition hover:bg-sand"
-        >
-          <LogOut className="h-4 w-4" /> Log out
-        </button>
+
+        {/* Action Controls */}
+        <div className="flex flex-wrap items-center gap-2">
+          {canInstall && !isStandalone && (
+            <button
+              onClick={promptInstall}
+              className="inline-flex items-center gap-1.5 rounded-full bg-pine px-3.5 py-1.5 text-xs font-semibold text-cream shadow-xs transition hover:bg-pine/90"
+            >
+              <Download className="h-3.5 w-3.5" /> Install App
+            </button>
+          )}
+
+          <button
+            onClick={() => load(true)}
+            disabled={refreshing}
+            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-cocoa transition hover:bg-sand"
+            title="Refresh dashboard data"
+          >
+            <RefreshCw className={cn("h-3.5 w-3.5", refreshing && "animate-spin text-ember")} />
+            <span className="hidden sm:inline">Refresh</span>
+          </button>
+
+          <button
+            onClick={onLogout}
+            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-medium text-cocoa transition hover:bg-sand"
+          >
+            <LogOut className="h-3.5 w-3.5" /> Log out
+          </button>
+        </div>
       </div>
 
-      {/* Stats */}
-      <div className="mt-7 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      {/* Front Desk Live Operations Bar (Arrivals, Departures, In-House) */}
+      <TodaysOperations bookings={bookings} onSelectBooking={(b) => setSelectedVoucher(b)} />
+
+      {/* Stats Cards */}
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {[
-          { icon: <BookOpen className="h-5 w-5 text-ember" />, label: "Total bookings", value: bookings.filter((b) => b.status === "CONFIRMED").length },
+          { icon: <BookOpen className="h-5 w-5 text-ember" />, label: "Total confirmed stays", value: bookings.filter((b) => b.status === "CONFIRMED").length },
           { icon: <IndianRupee className="h-5 w-5 text-pine" />, label: "Confirmed revenue", value: formatINR(revenue) },
-          { icon: <Users className="h-5 w-5 text-gold" />, label: "Guest nights", value: guestNights },
-          { icon: <Inbox className="h-5 w-5 text-cocoa" />, label: "New inquiries", value: newInquiries },
+          { icon: <Users className="h-5 w-5 text-gold-deep" />, label: "Guest nights hosted", value: guestNights },
+          { icon: <Inbox className="h-5 w-5 text-cocoa" />, label: "Pending inquiries", value: newInquiries },
         ].map((s) => (
-          <div key={s.label} className="rounded-2xl border border-border bg-card p-5">
+          <div key={s.label} className="rounded-2xl border border-border bg-card p-5 shadow-2xs">
             {s.icon}
             <p className="mt-3 font-display text-2xl font-bold text-bark">{s.value}</p>
             <p className="text-xs text-muted-foreground">{s.label}</p>
@@ -383,379 +570,452 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
         ))}
       </div>
 
-      <Tabs defaultValue="bookings" className="mt-8">
-        <TabsList className="h-auto w-full flex-wrap justify-start gap-x-1 gap-y-1 bg-sand p-1 sm:h-9 sm:w-fit sm:flex-nowrap sm:justify-center sm:gap-0 sm:p-[3px]">
-          <TabsTrigger value="bookings" className="gap-1.5">
-            <BookOpen className="h-4 w-4" /> Bookings
+      {/* Main Tabs Navigation */}
+      <Tabs defaultValue="bookings" className="mt-4">
+        <TabsList className="h-auto w-full flex-wrap justify-start gap-1 bg-sand/80 p-1 sm:h-10 sm:w-fit sm:justify-center">
+          <TabsTrigger value="bookings" className="gap-1.5 text-xs sm:text-sm">
+            <BookOpen className="h-4 w-4" /> Bookings ({bookings.length})
             {pendingPayments > 0 && (
               <span
-                className="ml-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-gold px-1 text-[11px] font-bold text-bark"
+                className="ml-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold px-1 text-[10px] font-bold text-bark"
                 title="UPI payments waiting for verification"
               >
                 {pendingPayments}
               </span>
             )}
           </TabsTrigger>
-          <TabsTrigger value="calendar" className="gap-1.5">
-            <CalendarOff className="h-4 w-4" /> Block dates
+
+          <TabsTrigger value="calendar" className="gap-1.5 text-xs sm:text-sm">
+            <Calendar className="h-4 w-4" /> Visual Calendar
           </TabsTrigger>
-          <TabsTrigger value="inquiries" className="gap-1.5">
+
+          <TabsTrigger value="analytics" className="gap-1.5 text-xs sm:text-sm">
+            <BarChart3 className="h-4 w-4" /> Analytics &amp; Revenue
+          </TabsTrigger>
+
+          <TabsTrigger value="push" className="gap-1.5 text-xs sm:text-sm">
+            {isSubscribed ? <BellRing className="h-4 w-4 text-emerald-600" /> : <Bell className="h-4 w-4" />}
+            PWA &amp; Push
+            {deviceCount > 0 && (
+              <span className="ml-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-sand px-1 text-[10px] font-bold text-bark">
+                {deviceCount}
+              </span>
+            )}
+          </TabsTrigger>
+
+          <TabsTrigger value="inquiries" className="gap-1.5 text-xs sm:text-sm">
             <Inbox className="h-4 w-4" /> Inquiries
             {newInquiries > 0 && (
-              <span className="ml-1 flex h-5 w-5 items-center justify-center rounded-full bg-ember text-[11px] font-bold text-primary-foreground">
+              <span className="ml-1 flex h-4 w-4 items-center justify-center rounded-full bg-ember text-[10px] font-bold text-primary-foreground">
                 {newInquiries}
               </span>
             )}
           </TabsTrigger>
-          <TabsTrigger value="requests" className="gap-1.5">
-            <ListChecks className="h-4 w-4" /> Site requests
+
+          <TabsTrigger value="requests" className="gap-1.5 text-xs sm:text-sm">
+            <ListChecks className="h-4 w-4" /> Site Requests
             {newConfigReqs > 0 && (
-              <span className="ml-1 flex h-5 w-5 items-center justify-center rounded-full bg-ember text-[11px] font-bold text-primary-foreground">
+              <span className="ml-1 flex h-4 w-4 items-center justify-center rounded-full bg-ember text-[10px] font-bold text-primary-foreground">
                 {newConfigReqs}
               </span>
             )}
           </TabsTrigger>
-          <TabsTrigger value="uploads" className="gap-1.5">
+
+          <TabsTrigger value="uploads" className="gap-1.5 text-xs sm:text-sm">
             <Camera className="h-4 w-4" /> Guest Photos
             {uploads.length > 0 && (
-              <span className="ml-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-sand px-1.5 text-[11px] font-bold text-bark">
+              <span className="ml-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-sand px-1 text-[10px] font-bold text-bark">
                 {uploads.length}
               </span>
             )}
           </TabsTrigger>
-          <TabsTrigger value="email" className="gap-1.5">
+
+          <TabsTrigger value="email" className="gap-1.5 text-xs sm:text-sm">
             <Mail className="h-4 w-4" /> Email &amp; Auto-mail
           </TabsTrigger>
         </TabsList>
 
-        {/* Bookings tab */}
-        <TabsContent value="bookings" className="mt-4">
+        {/* ── TAB 1: BOOKINGS ── */}
+        <TabsContent value="bookings" className="mt-4 space-y-4">
+          {/* Search and Filters Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4">
+            <div className="flex flex-1 flex-wrap items-center gap-2.5 min-w-[280px]">
+              <div className="relative flex-1 min-w-[200px] max-w-sm">
+                <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                  type="text"
+                  placeholder="Search guest, code, phone, UTR..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-9 h-9 text-xs"
+                />
+                {searchQuery && (
+                  <button
+                    onClick={() => setSearchQuery("")}
+                    className="absolute right-2.5 top-2.5 text-muted-foreground hover:text-bark"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+
+              {/* Filter pills */}
+              <select
+                value={timeFilter}
+                onChange={(e) => setTimeFilter(e.target.value as any)}
+                className="h-9 rounded-lg border border-input bg-background px-2.5 text-xs shadow-2xs"
+              >
+                <option value="ALL">All Dates</option>
+                <option value="UPCOMING">Upcoming Only</option>
+                <option value="PAST">Past Stays</option>
+              </select>
+
+              <select
+                value={modeFilter}
+                onChange={(e) => setModeFilter(e.target.value as any)}
+                className="h-9 rounded-lg border border-input bg-background px-2.5 text-xs shadow-2xs"
+              >
+                <option value="ALL">All Modes</option>
+                <option value="VILLA">Entire Villa</option>
+                <option value="ROOM">Private Rooms</option>
+              </select>
+
+              <select
+                value={paymentFilter}
+                onChange={(e) => setPaymentFilter(e.target.value as any)}
+                className="h-9 rounded-lg border border-input bg-background px-2.5 text-xs shadow-2xs"
+              >
+                <option value="ALL">All Payments</option>
+                <option value="VERIFIED">Verified Only</option>
+                <option value="PENDING">Pending Check</option>
+              </select>
+            </div>
+
+            {/* Export CSV Button */}
+            <button
+              onClick={exportCSV}
+              disabled={filteredBookings.length === 0}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-sand/60 px-3 py-2 text-xs font-semibold text-bark hover:bg-sand transition disabled:opacity-50"
+            >
+              <Download className="h-3.5 w-3.5" /> Export CSV ({filteredBookings.length})
+            </button>
+          </div>
+
           {loading ? (
             <div className="flex h-40 items-center justify-center">
               <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
             </div>
-          ) : bookings.length === 0 ? (
-            <EmptyState icon={<BookOpen className="h-8 w-8" />} title="No bookings yet" text="New bookings will appear here instantly." />
+          ) : filteredBookings.length === 0 ? (
+            <EmptyState
+              icon={<BookOpen className="h-8 w-8" />}
+              title="No bookings match your filters"
+              text="Try adjusting your search query or reset filter options."
+            />
           ) : (
             <>
-              {/* Mobile: stacked cards */}
+              {/* Mobile View: Enhanced Booking Cards */}
               <div className="nice-scroll max-h-[44rem] space-y-3 overflow-y-auto pr-1 md:hidden">
-                {bookings.map((b) => (
+                {filteredBookings.map((b) => (
                   <div
                     key={b.id}
-                    className={cn("rounded-2xl border border-border bg-card p-4", b.status === "CANCELLED" && "opacity-50")}
+                    className={cn(
+                      "rounded-2xl border border-border bg-card p-4 transition shadow-2xs",
+                      b.status === "CANCELLED" && "opacity-55 bg-muted/20"
+                    )}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-semibold text-ember">{b.confirmationCode}</span>
+                      <button
+                        onClick={() => setSelectedVoucher(b)}
+                        className="font-mono text-xs font-bold text-ember underline underline-offset-2"
+                      >
+                        {b.confirmationCode}
+                      </button>
                       <span
                         className={cn(
-                          "rounded-full px-2.5 py-1 text-[11px] font-semibold",
+                          "rounded-full px-2.5 py-0.5 text-[11px] font-semibold",
                           b.mode === "ROOM" ? "bg-gold/15 text-gold-deep" : "bg-pine-soft text-pine"
                         )}
                       >
-                        {b.mode === "ROOM" ? "Room" : "Villa"}
+                        {b.mode === "ROOM" ? "Room" : "Entire Villa"}
                       </span>
                     </div>
-                    <p className="mt-1.5 font-medium text-bark">{b.guestName}</p>
-                    <p className="text-xs text-muted-foreground">{b.guestPhone}</p>
-                    <p className="mt-2 text-sm text-cocoa">
+
+                    <div className="mt-2 flex items-start justify-between">
+                      <div>
+                        <p className="font-semibold text-bark text-sm">{b.guestName}</p>
+                        <p className="text-xs text-muted-foreground">{b.guestPhone}</p>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <a
+                          href={`tel:${b.guestPhone.replace(/[^\d+]/g, "")}`}
+                          className="rounded-lg p-1.5 text-muted-foreground hover:bg-sand"
+                          title="Call guest"
+                        >
+                          <Phone className="h-3.5 w-3.5" />
+                        </a>
+                        <a
+                          href={`https://wa.me/${b.guestPhone.replace(/[^\d+]/g, "")}?text=${encodeURIComponent(`Hello ${b.guestName}, regarding your booking at VC Cottages (${b.confirmationCode}):`)}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="rounded-lg p-1.5 text-emerald-600 hover:bg-emerald-50"
+                          title="WhatsApp guest"
+                        >
+                          <MessageSquare className="h-3.5 w-3.5" />
+                        </a>
+                      </div>
+                    </div>
+
+                    <p className="mt-2 text-xs text-cocoa">
                       {formatDateShort(b.checkIn)}
                       <span className="text-muted-foreground"> → </span>
                       {formatDateShort(b.checkOut)}
                       <span className="text-muted-foreground"> · {b.nights}N · {b.guests} pax</span>
                     </p>
+
                     {b.mode === "ROOM" && b.roomType && (
                       <p className="mt-0.5 text-xs text-muted-foreground">{b.roomType}</p>
                     )}
-                    {b.specialRequests && (
-                      <p className="mt-1.5 rounded-lg bg-sand/60 px-2.5 py-1.5 text-xs text-cocoa">
-                        <span className="font-semibold text-bark">Requests: </span>
-                        {b.specialRequests}
-                      </p>
-                    )}
-                    <p className="mt-2 text-sm font-semibold text-bark">
-                      {formatINR(b.totalAmount)}
-                      <span className="ml-2 text-xs font-normal text-muted-foreground">
-                        {b.paymentPlan === "ADVANCE"
-                          ? `Paid ${formatINR(b.amountPaid)} · due ${formatINR(b.amountDue)}`
-                          : "Paid in full"}
-                      </span>
-                    </p>
-                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                      {b.upiRef && (
-                        <span
-                          className="rounded-md bg-sand/70 px-2 py-1 font-mono text-[11px] text-cocoa"
-                          title="UPI reference (UTR)"
-                        >
-                          UTR {b.upiRef}
-                        </span>
-                      )}
+
+                    <div className="mt-2 flex items-center justify-between border-t border-border pt-2">
+                      <div>
+                        <p className="text-xs font-bold text-bark">{formatINR(b.totalAmount)}</p>
+                        <p className="text-[10px] text-muted-foreground">
+                          {b.paymentPlan === "ADVANCE" ? `Paid ${formatINR(b.amountPaid)} · due ${formatINR(b.amountDue)}` : "Paid in full"}
+                        </p>
+                      </div>
+
                       <span
                         className={cn(
-                          "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold",
+                          "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold",
                           b.paymentStatus === "VERIFIED" ? "bg-pine-soft text-pine" : "bg-gold-soft text-gold-deep"
                         )}
                       >
-                        {b.paymentStatus === "VERIFIED" ? (
-                          <>
-                            <BadgeCheck className="h-3 w-3" /> Payment verified
-                          </>
-                        ) : (
-                          <>
-                            <Hourglass className="h-3 w-3" /> Payment pending check
-                          </>
-                        )}
+                        {b.paymentStatus === "VERIFIED" ? <BadgeCheck className="h-3 w-3" /> : <Hourglass className="h-3 w-3" />}
+                        {b.paymentStatus === "VERIFIED" ? "Verified" : "Pending check"}
                       </span>
                     </div>
-                    {b.status === "CANCELLED" && b.cancellationReason && (
-                      <div className="mt-2 rounded-lg bg-destructive/10 p-2 text-xs text-destructive">
-                        <strong>Reason:</strong> {b.cancellationReason}
-                      </div>
+
+                    {b.upiRef && (
+                      <p className="mt-1.5 font-mono text-[10px] text-muted-foreground">
+                        UTR: <strong className="text-bark">{b.upiRef}</strong>
+                      </p>
                     )}
-                    <div className="mt-3 flex items-center justify-between gap-2 border-t border-border pt-3">
-                      <span
-                        className={cn(
-                          "rounded-full px-2.5 py-1 text-xs font-semibold",
-                          b.status === "CONFIRMED" ? "bg-pine-soft text-pine" : "bg-destructive/10 text-destructive"
-                        )}
+
+                    <div className="mt-3 flex items-center justify-between gap-2 border-t border-border pt-2.5">
+                      <button
+                        onClick={() => setSelectedVoucher(b)}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-bark hover:underline"
                       >
-                        {b.status}
-                      </span>
-                      <span className="flex items-center gap-1.5">
+                        <EyeIcon className="h-3.5 w-3.5" /> Voucher
+                      </button>
+
+                      <div className="flex items-center gap-1.5">
                         {b.status === "CONFIRMED" && b.paymentStatus !== "VERIFIED" && (
                           <button
                             onClick={() => verifyPayment(b.id)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-pine/40 px-2.5 py-1.5 text-xs font-medium text-pine transition hover:bg-pine-soft"
+                            className="rounded-lg border border-pine/40 px-2 py-1 text-xs font-medium text-pine hover:bg-pine-soft"
                           >
-                            <BadgeCheck className="h-3 w-3" /> Mark verified
+                            Verify
                           </button>
                         )}
+
                         {b.status === "CONFIRMED" ? (
                           <button
                             onClick={() => {
                               setCancelTarget(b);
                               setCancelReason("Guest requested cancellation");
                             }}
-                            className="inline-flex items-center gap-1 rounded-lg border border-destructive/40 px-2.5 py-1.5 text-xs font-medium text-destructive transition hover:bg-destructive/10"
+                            className="rounded-lg border border-destructive/40 px-2 py-1 text-xs font-medium text-destructive hover:bg-destructive/10"
                           >
-                            <X className="h-3 w-3" /> Cancel
+                            Cancel
                           </button>
                         ) : (
                           <button
                             onClick={() => reinstateBooking(b.id)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-pine/40 px-2.5 py-1.5 text-xs font-medium text-pine transition hover:bg-pine-soft"
+                            className="rounded-lg border border-pine/40 px-2 py-1 text-xs font-medium text-pine hover:bg-pine-soft"
                           >
-                            <RotateCcw className="h-3 w-3" /> Reinstate
+                            Reinstate
                           </button>
                         )}
-                      </span>
+                      </div>
                     </div>
                   </div>
                 ))}
               </div>
 
-              {/* Desktop: table */}
-              <div className="nice-scroll hidden max-h-[36rem] overflow-x-auto overflow-y-auto rounded-2xl border border-border md:block">
-                <table className="w-full min-w-[880px] text-left text-sm">
-                <thead className="sticky top-0 bg-sand text-xs uppercase tracking-wider text-cocoa">
-                  <tr>
-                    <th className="px-4 py-3">Code</th>
-                    <th className="px-4 py-3">Guest</th>
-                    <th className="px-4 py-3">Dates</th>
-                    <th className="px-4 py-3">Nights</th>
-                    <th className="px-4 py-3">Room / Villa</th>
-                    <th className="px-4 py-3">Pax</th>
-                    <th className="px-4 py-3">Amount</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border bg-card">
-                  {bookings.map((b) => (
-                    <tr key={b.id} className={cn(b.status === "CANCELLED" && "opacity-50")}>
-                      <td className="px-4 py-3 font-mono text-xs font-semibold text-ember">{b.confirmationCode}</td>
-                      <td className="px-4 py-3">
-                        <p className="font-medium text-bark">{b.guestName}</p>
-                        <p className="text-xs text-muted-foreground">{b.guestPhone}</p>
-                        {b.specialRequests && (
-                          <p className="mt-1 max-w-[16rem] text-xs text-cocoa" title={b.specialRequests}>
-                            <span className="font-semibold">Req:</span> {b.specialRequests}
-                          </p>
-                        )}
-                      </td>
-                      <td className="px-4 py-3">
-                        {formatDateShort(b.checkIn)}
-                        <span className="text-muted-foreground"> → </span>
-                        {formatDateShort(b.checkOut)}
-                      </td>
-                      <td className="px-4 py-3 font-semibold text-bark">{b.nights}</td>
-                      <td className="px-4 py-3">
-                        <span
-                          className={cn(
-                            "rounded-full px-2.5 py-1 text-xs font-semibold",
-                            b.mode === "ROOM" ? "bg-gold/15 text-gold-deep" : "bg-pine-soft text-pine"
-                          )}
-                        >
-                          {b.mode === "ROOM" ? "Room" : "Villa"}
-                        </span>
-                        {b.mode === "ROOM" && b.roomType && (
-                          <span className="mt-1 block text-[11px] text-muted-foreground">{b.roomType}</span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3">{b.guests}</td>
-                      <td className="px-4 py-3">
-                        <p className="font-semibold">{formatINR(b.totalAmount)}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {b.paymentPlan === "ADVANCE"
-                            ? `Paid ${formatINR(b.amountPaid)} · due ${formatINR(b.amountDue)}`
-                            : "Paid in full"}
-                        </p>
-                        {b.upiRef && (
-                          <p className="mt-0.5 font-mono text-[11px] text-cocoa" title="UPI reference (UTR)">
-                            UTR {b.upiRef}
-                          </p>
-                        )}
-                        <span
-                          className={cn(
-                            "mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold",
-                            b.paymentStatus === "VERIFIED" ? "bg-pine-soft text-pine" : "bg-gold-soft text-gold-deep"
-                          )}
-                        >
-                          {b.paymentStatus === "VERIFIED" ? (
-                            <>
-                              <BadgeCheck className="h-3 w-3" /> Payment verified
-                            </>
-                          ) : (
-                            <>
-                              <Hourglass className="h-3 w-3" /> Pending check
-                            </>
-                          )}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span
-                          className={cn(
-                            "rounded-full px-2.5 py-1 text-xs font-semibold",
-                            b.status === "CONFIRMED" ? "bg-pine-soft text-pine" : "bg-destructive/10 text-destructive"
-                          )}
-                        >
-                          {b.status}
-                        </span>
-                        {b.status === "CANCELLED" && b.cancellationReason && (
-                          <span
-                            className="mt-1 block max-w-[140px] truncate text-[11px] text-destructive italic"
-                            title={b.cancellationReason}
-                          >
-                            Reason: {b.cancellationReason}
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          {b.status === "CONFIRMED" && b.paymentStatus !== "VERIFIED" && (
-                            <button
-                              onClick={() => verifyPayment(b.id)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-pine/40 px-2.5 py-1.5 text-xs font-medium text-pine transition hover:bg-pine-soft"
-                            >
-                              <BadgeCheck className="h-3 w-3" /> Mark verified
-                            </button>
-                          )}
-                          {b.status === "CONFIRMED" ? (
-                            <button
-                              onClick={() => {
-                                setCancelTarget(b);
-                                setCancelReason("Guest requested cancellation");
-                              }}
-                              className="inline-flex items-center gap-1 rounded-lg border border-destructive/40 px-2.5 py-1.5 text-xs font-medium text-destructive transition hover:bg-destructive/10"
-                            >
-                              <X className="h-3 w-3" /> Cancel
-                            </button>
-                          ) : (
-                            <button
-                              onClick={() => reinstateBooking(b.id)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-pine/40 px-2.5 py-1.5 text-xs font-medium text-pine transition hover:bg-pine-soft"
-                            >
-                              <RotateCcw className="h-3 w-3" /> Reinstate
-                            </button>
-                          )}
-                        </div>
-                      </td>
+              {/* Desktop Table View */}
+              <div className="nice-scroll hidden max-h-[38rem] overflow-x-auto overflow-y-auto rounded-2xl border border-border md:block shadow-2xs">
+                <table className="w-full min-w-[920px] text-left text-sm">
+                  <thead className="sticky top-0 bg-sand text-xs uppercase tracking-wider text-cocoa z-10">
+                    <tr>
+                      <th className="px-4 py-3">Code</th>
+                      <th className="px-4 py-3">Guest &amp; Contact</th>
+                      <th className="px-4 py-3">Dates</th>
+                      <th className="px-4 py-3">Stay</th>
+                      <th className="px-4 py-3">Billing</th>
+                      <th className="px-4 py-3">Status</th>
+                      <th className="px-4 py-3 text-right">Actions</th>
                     </tr>
-                  ))}
-                </tbody>
+                  </thead>
+                  <tbody className="divide-y divide-border bg-card">
+                    {filteredBookings.map((b) => (
+                      <tr key={b.id} className={cn("hover:bg-sand/20 transition", b.status === "CANCELLED" && "opacity-50 bg-muted/20")}>
+                        <td className="px-4 py-3">
+                          <button
+                            onClick={() => setSelectedVoucher(b)}
+                            className="font-mono text-xs font-bold text-ember hover:underline"
+                            title="Inspect full voucher"
+                          >
+                            {b.confirmationCode}
+                          </button>
+                        </td>
+
+                        <td className="px-4 py-3">
+                          <p className="font-semibold text-bark">{b.guestName}</p>
+                          <div className="flex items-center gap-2 mt-0.5 text-xs text-muted-foreground">
+                            <span>{b.guestPhone}</span>
+                            <a
+                              href={`https://wa.me/${b.guestPhone.replace(/[^\d+]/g, "")}?text=${encodeURIComponent(`Hello ${b.guestName}, greetings from VC Cottages Coonoor!`)}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-emerald-600 hover:text-emerald-700"
+                              title="Chat on WhatsApp"
+                            >
+                              <MessageSquare className="h-3 w-3" />
+                            </a>
+                            <a
+                              href={`tel:${b.guestPhone.replace(/[^\d+]/g, "")}`}
+                              className="text-bark hover:text-ember"
+                              title="Call"
+                            >
+                              <Phone className="h-3 w-3" />
+                            </a>
+                          </div>
+                        </td>
+
+                        <td className="px-4 py-3">
+                          <p className="font-medium text-bark">
+                            {formatDateShort(b.checkIn)} → {formatDateShort(b.checkOut)}
+                          </p>
+                          <p className="text-xs text-muted-foreground">{b.nights}N · {b.guests} Guests</p>
+                        </td>
+
+                        <td className="px-4 py-3">
+                          <span
+                            className={cn(
+                              "rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                              b.mode === "ROOM" ? "bg-gold/15 text-gold-deep" : "bg-pine-soft text-pine"
+                            )}
+                          >
+                            {b.mode === "ROOM" ? "Room" : "Entire Villa"}
+                          </span>
+                          {b.mode === "ROOM" && b.roomType && (
+                            <span className="mt-1 block text-[11px] text-muted-foreground truncate max-w-[150px]">
+                              {b.roomType}
+                            </span>
+                          )}
+                        </td>
+
+                        <td className="px-4 py-3">
+                          <p className="font-bold text-bark">{formatINR(b.totalAmount)}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {b.paymentPlan === "ADVANCE" ? `Paid ${formatINR(b.amountPaid)} · due ${formatINR(b.amountDue)}` : "Paid in full"}
+                          </p>
+                          {b.upiRef && (
+                            <p className="font-mono text-[10px] text-cocoa">UTR {b.upiRef}</p>
+                          )}
+                          <span
+                            className={cn(
+                              "mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold",
+                              b.paymentStatus === "VERIFIED" ? "bg-pine-soft text-pine" : "bg-gold-soft text-gold-deep"
+                            )}
+                          >
+                            {b.paymentStatus === "VERIFIED" ? <BadgeCheck className="h-3 w-3" /> : <Hourglass className="h-3 w-3" />}
+                            {b.paymentStatus === "VERIFIED" ? "Verified" : "Pending check"}
+                          </span>
+                        </td>
+
+                        <td className="px-4 py-3">
+                          <span
+                            className={cn(
+                              "rounded-full px-2.5 py-1 text-xs font-semibold",
+                              b.status === "CONFIRMED" ? "bg-pine-soft text-pine" : "bg-destructive/10 text-destructive"
+                            )}
+                          >
+                            {b.status}
+                          </span>
+                        </td>
+
+                        <td className="px-4 py-3 text-right">
+                          <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              onClick={() => setSelectedVoucher(b)}
+                              className="rounded-lg border border-border px-2 py-1 text-xs font-medium text-bark hover:bg-sand transition"
+                              title="View voucher"
+                            >
+                              <EyeIcon className="h-3.5 w-3.5" />
+                            </button>
+
+                            {b.status === "CONFIRMED" && b.paymentStatus !== "VERIFIED" && (
+                              <button
+                                onClick={() => verifyPayment(b.id)}
+                                className="inline-flex items-center gap-1 rounded-lg border border-pine/40 px-2 py-1 text-xs font-medium text-pine hover:bg-pine-soft transition"
+                              >
+                                <BadgeCheck className="h-3 w-3" /> Verify
+                              </button>
+                            )}
+
+                            {b.status === "CONFIRMED" ? (
+                              <button
+                                onClick={() => {
+                                  setCancelTarget(b);
+                                  setCancelReason("Guest requested cancellation");
+                                }}
+                                className="inline-flex items-center gap-1 rounded-lg border border-destructive/40 px-2 py-1 text-xs font-medium text-destructive hover:bg-destructive/10 transition"
+                              >
+                                <X className="h-3 w-3" /> Cancel
+                              </button>
+                            ) : (
+                              <button
+                                onClick={() => reinstateBooking(b.id)}
+                                className="inline-flex items-center gap-1 rounded-lg border border-pine/40 px-2 py-1 text-xs font-medium text-pine hover:bg-pine-soft transition"
+                              >
+                                <RotateCcw className="h-3 w-3" /> Reinstate
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
                 </table>
               </div>
             </>
           )}
         </TabsContent>
 
-        {/* Block dates tab */}
+        {/* ── TAB 2: VISUAL CALENDAR ── */}
         <TabsContent value="calendar" className="mt-4">
-          <div className="grid gap-6 lg:grid-cols-2">
-            <div className="rounded-2xl border border-border bg-card p-6">
-              <h3 className="font-display text-lg font-semibold text-bark">Block a date</h3>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Owner stays, maintenance, buffer days — guests can&apos;t book blocked dates.
-              </p>
-              <form onSubmit={addBlock} className="mt-5 space-y-3">
-                <Input
-                  type="date" value={blockDate} required
-                  min={todayISO}
-                  onChange={(e) => setBlockDate(e.target.value)}
-                  aria-label="Date to block"
-                />
-                <Input
-                  value={blockReason} onChange={(e) => setBlockReason(e.target.value)}
-                  placeholder="Reason (optional) — e.g. owner weekend"
-                  aria-label="Reason"
-                />
-                <button
-                  type="submit"
-                  className="inline-flex items-center gap-2 rounded-xl bg-bark px-6 py-2.5 text-sm font-semibold text-cream transition hover:bg-bark/90"
-                >
-                  <Ban className="h-4 w-4" /> Block date
-                </button>
-              </form>
-            </div>
-            <div className="rounded-2xl border border-border bg-card p-6">
-              <h3 className="font-display text-lg font-semibold text-bark">
-                Blocked dates ({blocked.length})
-              </h3>
-              {blocked.length === 0 ? (
-                <p className="mt-3 text-sm text-muted-foreground">Nothing blocked — calendar fully open.</p>
-              ) : (
-                <ul className="nice-scroll mt-4 max-h-64 space-y-2 overflow-y-auto pr-1">
-                  {blocked
-                    .slice()
-                    .sort((a, b) => a.date.localeCompare(b.date))
-                    .map((d) => (
-                      <li
-                        key={d.id}
-                        className="flex items-center justify-between rounded-xl bg-sand/60 px-4 py-2.5"
-                      >
-                        <span className="text-sm">
-                          <span className="font-semibold text-bark">{formatDateShort(d.date)}</span>
-                          <span className="ml-2 text-xs text-muted-foreground">{d.reason ?? "Owner hold"}</span>
-                        </span>
-                        <button
-                          onClick={() => removeBlock(d.date)}
-                          className="rounded-lg p-1.5 text-destructive transition hover:bg-destructive/10"
-                          aria-label={`Unblock ${d.date}`}
-                        >
-                          <X className="h-4 w-4" />
-                        </button>
-                      </li>
-                    ))}
-                </ul>
-              )}
-              <p className="mt-4 flex items-center gap-1.5 text-xs text-muted-foreground">
-                <CalendarCheck2 className="h-3.5 w-3.5" /> Confirmed bookings also block their nights automatically.
-              </p>
-            </div>
-          </div>
+          <InteractiveCalendar
+            bookings={bookings}
+            blocked={blocked}
+            onAddBlock={addBlock}
+            onRemoveBlock={removeBlock}
+            onSelectBooking={(b) => setSelectedVoucher(b)}
+          />
         </TabsContent>
 
-        {/* Inquiries tab */}
+        {/* ── TAB 3: ANALYTICS & REVENUE ── */}
+        <TabsContent value="analytics" className="mt-4">
+          <AnalyticsTab bookings={bookings} />
+        </TabsContent>
+
+        {/* ── TAB 4: PWA & PUSH NOTIFICATIONS ── */}
+        <TabsContent value="push" className="mt-4">
+          <PushNotificationCard />
+        </TabsContent>
+
+        {/* ── TAB 5: INQUIRIES ── */}
         <TabsContent value="inquiries" className="mt-4">
           {inquiries.length === 0 ? (
             <EmptyState icon={<Inbox className="h-8 w-8" />} title="Inbox zero" text="Guest inquiries from the contact form will land here." />
@@ -765,7 +1025,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
                 <div
                   key={q.id}
                   className={cn(
-                    "rounded-2xl border bg-card p-5",
+                    "rounded-2xl border bg-card p-5 shadow-2xs",
                     q.status === "NEW" ? "border-ember/40 shadow-sm" : "border-border"
                   )}
                 >
@@ -779,12 +1039,20 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
                           </span>
                         )}
                       </p>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-xs text-muted-foreground mt-0.5">
                         {q.email} · {q.phone || "no phone"} ·{" "}
                         {new Date(q.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
                       </p>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex items-center gap-2">
+                      <a
+                        href={`https://wa.me/${q.phone.replace(/[^\d+]/g, "")}?text=${encodeURIComponent(`Hello ${q.name}, thanks for reaching out to VC Cottages:`)}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-emerald-700 hover:bg-sand"
+                      >
+                        <MessageSquare className="h-3 w-3" /> WhatsApp
+                      </a>
                       {q.status === "NEW" && (
                         <button
                           onClick={() => markInquiry(q.id, "READ")}
@@ -809,15 +1077,15 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
             </div>
           )}
         </TabsContent>
-        {/* Site configuration requests tab */}
+
+        {/* ── TAB 6: SITE CONFIG REQUESTS ── */}
         <TabsContent value="requests" className="mt-4">
           <p className="mb-4 rounded-xl bg-sand/60 px-4 py-3 text-sm text-cocoa">
             Changes the owner saved on the{" "}
             <button onClick={() => setView("config")} className="font-semibold text-ember underline underline-offset-2">
               Website Configuration
             </button>{" "}
-            page land here. Mark each one as you start / finish it — nothing on the guest-facing
-            site changes until these are confirmed.
+            page land here. Mark each one as you start / finish it.
           </p>
           {configReqs.length === 0 ? (
             <EmptyState
@@ -831,7 +1099,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
                 <div
                   key={c.id}
                   className={cn(
-                    "rounded-2xl border bg-card p-5",
+                    "rounded-2xl border bg-card p-5 shadow-2xs",
                     c.status === "NEW" ? "border-ember/40 shadow-sm" : "border-border"
                   )}
                 >
@@ -848,7 +1116,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
                           </span>
                         )}
                       </p>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-xs text-muted-foreground mt-0.5">
                         {c.clientName} · {c.clientContact} ·{" "}
                         {new Date(c.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
                       </p>
@@ -895,7 +1163,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
           )}
         </TabsContent>
 
-        {/* Guest Photos tab (Cloudflare R2) */}
+        {/* ── TAB 7: GUEST PHOTOS (Cloudflare R2) ── */}
         <TabsContent value="uploads" className="mt-4">
           {loading ? (
             <div className="flex h-40 items-center justify-center">
@@ -924,9 +1192,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
                   </div>
                   <div className="p-4">
                     <div className="flex items-start justify-between gap-2">
-                      <p className="font-semibold text-bark">
-                        {u.guestName || "Anonymous Guest"}
-                      </p>
+                      <p className="font-semibold text-bark">{u.guestName || "Anonymous Guest"}</p>
                       <a
                         href={u.url}
                         target="_blank"
@@ -942,9 +1208,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
                     )}
                     <p className="mt-2 text-[11px] text-muted-foreground">
                       {new Date(u.createdAt).toLocaleDateString("en-IN", {
-                        day: "numeric",
-                        month: "short",
-                        year: "numeric",
+                        day: "numeric", month: "short", year: "numeric",
                       })}
                     </p>
                   </div>
@@ -954,9 +1218,8 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
           )}
         </TabsContent>
 
-        {/* Email & Auto-mail tab */}
+        {/* ── TAB 8: EMAIL & AUTO-MAIL ── */}
         <TabsContent value="email" className="mt-4 space-y-6">
-          {/* Status banner */}
           <div className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-3">
@@ -979,7 +1242,6 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
             </p>
           </div>
 
-          {/* Template Previews Grid */}
           <div>
             <h4 className="font-display text-base font-semibold text-bark mb-3">Live Template Previews</h4>
             <div className="grid gap-4 sm:grid-cols-3">
@@ -1045,11 +1307,11 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
             </div>
           </div>
 
-          {/* Test Email Dispatcher */}
+          {/* Test Email Form */}
           <div className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-sm">
             <h4 className="font-display text-base font-semibold text-bark">Send a Live Test Email</h4>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Verify your SMTP connection and test how the luxury design renders in your personal inbox (Gmail, Apple Mail, Outlook).
+              Verify your SMTP connection and test how the luxury design renders in your personal inbox.
             </p>
 
             <form onSubmit={handleSendTestEmail} className="mt-4 grid gap-4 sm:grid-cols-3">
@@ -1061,7 +1323,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
                   id="testEmailType"
                   value={testEmailType}
                   onChange={(e) => setTestEmailType(e.target.value as any)}
-                  className="mt-1.5 h-10 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus:outline-none focus:ring-1 focus:ring-ring"
+                  className="mt-1.5 h-10 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus:outline-none"
                 >
                   <option value="booking">Reservation Confirmed</option>
                   <option value="payment">Payment Verified Receipt</option>
@@ -1106,7 +1368,19 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
         </TabsContent>
       </Tabs>
 
-      {/* ── Host Cancellation Dialog with Reason ── */}
+      {/* Booking Voucher Dialog */}
+      <BookingVoucherDialog
+        booking={selectedVoucher}
+        open={!!selectedVoucher}
+        onOpenChange={(open) => !open && setSelectedVoucher(null)}
+        onVerifyPayment={(id) => verifyPayment(id)}
+        onCancelClick={(b) => {
+          setCancelTarget(b);
+          setCancelReason("Guest requested cancellation");
+        }}
+      />
+
+      {/* Host Cancellation Dialog with Reason */}
       <Dialog open={!!cancelTarget} onOpenChange={(open) => !open && setCancelTarget(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>

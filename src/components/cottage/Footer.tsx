@@ -2,7 +2,7 @@
 
 import { useStore } from "@/lib/store";
 import { COTTAGE, whatsappLink } from "@/lib/cottage";
-import { Heart, ShieldCheck, Star } from "lucide-react";
+import { Heart, Lock, ShieldCheck, Star } from "lucide-react";
 
 export default function Footer() {
   const setView = useStore((s) => s.setView);
@@ -41,6 +41,7 @@ export default function Footer() {
                 { v: "booking" as const, l: "Book Your Stay" },
                 { v: "about" as const, l: "About & Contact" },
                 { v: "policies" as const, l: "Privacy & Policies" },
+                { v: "admin" as const, l: "Host Dashboard (PWA)" },
               ].map((i) => (
                 <li key={i.v}>
                   <button onClick={() => setView(i.v)} className="transition-colors hover:text-gold-soft">
@@ -95,7 +96,14 @@ export default function Footer() {
               className="underline underline-offset-2 transition-colors hover:text-gold-soft"
             >
               Privacy &amp; Policies
-            </button>
+            </button>{" "}
+            ·{" "}
+            <a
+              href="/admin"
+              className="inline-flex items-center gap-1 underline underline-offset-2 transition-colors hover:text-gold-soft"
+            >
+              <Lock className="h-3 w-3" /> Host Portal (PWA)
+            </a>
           </p>
           <p className="flex items-center gap-4">
             <span className="inline-flex items-center gap-1.5">

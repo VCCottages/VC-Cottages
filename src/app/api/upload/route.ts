@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getPresignedUploadUrl } from "@/lib/r2";
 import { db } from "@/lib/db";
+import { sendPushNotificationToAdmins } from "@/lib/push";
 import { v4 as uuidv4 } from "uuid";
 
 export const dynamic = "force-dynamic";
@@ -59,6 +60,13 @@ export async function POST(req: NextRequest) {
         status: "APPROVED",
       },
     });
+
+    sendPushNotificationToAdmins({
+      title: "New Guest Photo Uploaded 📸",
+      body: `${guestName || "A guest"} added a new photo to the gallery!`,
+      url: "/admin#uploads",
+      tag: `upload-${record.id}`,
+    }).catch(() => {});
 
     return NextResponse.json({
       uploadUrl,

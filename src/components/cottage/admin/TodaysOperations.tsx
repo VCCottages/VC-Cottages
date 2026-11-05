@@ -1,0 +1,231 @@
+"use client";
+
+import { useMemo } from "react";
+import { LogIn, LogOut, Users, Phone, MessageSquare, CheckCircle, Home, Bed } from "lucide-react";
+import { formatINR, toISODate } from "@/lib/cottage";
+
+type Booking = {
+  id: string;
+  confirmationCode: string;
+  mode: string;
+  roomType: string | null;
+  guestName: string;
+  guestPhone: string;
+  checkIn: string;
+  checkOut: string;
+  nights: number;
+  guests: number;
+  totalAmount: number;
+  paymentPlan: string;
+  amountPaid: number;
+  amountDue: number;
+  paymentStatus: string;
+  status: string;
+  specialRequests: string | null;
+};
+
+interface TodaysOperationsProps {
+  bookings: Booking[];
+  onSelectBooking?: (b: Booking) => void;
+}
+
+export function TodaysOperations({ bookings, onSelectBooking }: TodaysOperationsProps) {
+  const today = useMemo(() => toISODate(new Date()), []);
+
+  const { arrivals, departures, inHouse } = useMemo(() => {
+    const arr: Booking[] = [];
+    const dep: Booking[] = [];
+    const house: Booking[] = [];
+
+    for (const b of bookings) {
+      if (b.status !== "CONFIRMED") continue;
+      if (b.checkIn === today) {
+        arr.push(b);
+      }
+      if (b.checkOut === today) {
+        dep.push(b);
+      }
+      if (b.checkIn < today && b.checkOut > today) {
+        house.push(b);
+      }
+    }
+
+    return { arrivals: arr, departures: dep, inHouse: house };
+  }, [bookings, today]);
+
+  const cleanPhone = (phone: string) => phone.replace(/[^\d+]/g, "");
+
+  const getWhatsAppLink = (b: Booking) => {
+    const phone = cleanPhone(b.guestPhone);
+    const text = encodeURIComponent(
+      `Hello ${b.guestName}, greetings from VC Cottages, Coonoor! Looking forward to hosting you for your stay (${b.confirmationCode}). Let us know if you need directions or arrival assistance.`
+    );
+    return `https://wa.me/${phone}?text=${text}`;
+  };
+
+  return (
+    <div className="rounded-2xl border border-border bg-card p-5 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+        <div className="flex items-center gap-2">
+          <span className="flex h-3 w-3 relative">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+            <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+          </span>
+          <h3 className="font-display text-lg font-semibold text-bark">Today&apos;s Front Desk Operations</h3>
+        </div>
+        <span className="font-mono text-xs text-muted-foreground font-semibold">
+          {new Date().toLocaleDateString("en-IN", {
+            weekday: "long",
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+          })}
+        </span>
+      </div>
+
+      <div className="mt-4 grid gap-4 md:grid-cols-3">
+        {/* Arrivals Card */}
+        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                <LogIn className="h-4 w-4" /> Expected Arrivals
+              </span>
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-xs font-bold text-white">
+                {arrivals.length}
+              </span>
+            </div>
+
+            {arrivals.length === 0 ? (
+              <p className="mt-3 text-xs text-muted-foreground">No arrivals scheduled for today.</p>
+            ) : (
+              <div className="mt-3 space-y-2.5">
+                {arrivals.map((b) => (
+                  <div key={b.id} className="rounded-lg border border-border bg-background p-2.5 shadow-2xs">
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <p className="font-semibold text-xs text-bark">{b.guestName}</p>
+                        <p className="text-[11px] text-muted-foreground">
+                          {b.mode === "VILLA" ? "Entire Villa" : b.roomType || "Room"} · {b.guests} pax
+                        </p>
+                      </div>
+                      <span className="font-mono text-[10px] font-bold text-ember">{b.confirmationCode}</span>
+                    </div>
+
+                    {b.amountDue > 0 && (
+                      <p className="mt-1 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                        Collect balance at check-in: <strong>{formatINR(b.amountDue)}</strong>
+                      </p>
+                    )}
+
+                    <div className="mt-2 flex items-center gap-2">
+                      <a
+                        href={`tel:${cleanPhone(b.guestPhone)}`}
+                        className="inline-flex items-center gap-1 rounded bg-sand/80 px-2 py-1 text-[10px] font-semibold text-bark hover:bg-sand"
+                        title="Call guest"
+                      >
+                        <Phone className="h-2.5 w-2.5" /> Call
+                      </a>
+                      <a
+                        href={getWhatsAppLink(b)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 rounded bg-emerald-600 px-2 py-1 text-[10px] font-semibold text-white hover:bg-emerald-700"
+                        title="WhatsApp guest"
+                      >
+                        <MessageSquare className="h-2.5 w-2.5" /> WhatsApp
+                      </a>
+                      {onSelectBooking && (
+                        <button
+                          onClick={() => onSelectBooking(b)}
+                          className="ml-auto text-[10px] font-semibold text-muted-foreground hover:text-bark"
+                        >
+                          View
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Departures Card */}
+        <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-800 dark:text-amber-300">
+                <LogOut className="h-4 w-4" /> Check-Outs Today
+              </span>
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-amber-600 text-xs font-bold text-white">
+                {departures.length}
+              </span>
+            </div>
+
+            {departures.length === 0 ? (
+              <p className="mt-3 text-xs text-muted-foreground">No check-outs scheduled for today.</p>
+            ) : (
+              <div className="mt-3 space-y-2.5">
+                {departures.map((b) => (
+                  <div key={b.id} className="rounded-lg border border-border bg-background p-2.5 shadow-2xs">
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <p className="font-semibold text-xs text-bark">{b.guestName}</p>
+                        <p className="text-[11px] text-muted-foreground">
+                          {b.mode === "VILLA" ? "Entire Villa" : b.roomType || "Room"} · {b.nights}N stay
+                        </p>
+                      </div>
+                      <span className="font-mono text-[10px] font-bold text-ember">{b.confirmationCode}</span>
+                    </div>
+
+                    <div className="mt-2 flex items-center justify-between text-[11px]">
+                      <span className="text-muted-foreground">11:00 AM check-out</span>
+                      {onSelectBooking && (
+                        <button
+                          onClick={() => onSelectBooking(b)}
+                          className="text-[10px] font-semibold text-bark underline"
+                        >
+                          Details
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Currently In-House */}
+        <div className="rounded-xl border border-border bg-sand/30 p-4 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-bark">
+                <Users className="h-4 w-4 text-gold-deep" /> In-House Guests
+              </span>
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-bark text-xs font-bold text-cream">
+                {inHouse.length}
+              </span>
+            </div>
+
+            {inHouse.length === 0 ? (
+              <p className="mt-3 text-xs text-muted-foreground">No current multi-night stays in house.</p>
+            ) : (
+              <div className="mt-3 space-y-2">
+                {inHouse.map((b) => (
+                  <div key={b.id} className="rounded-lg border border-border bg-background p-2.5">
+                    <p className="text-xs font-semibold text-bark">{b.guestName}</p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {b.mode === "VILLA" ? "Villa" : b.roomType || "Room"} · Departs {b.checkOut} ({b.guests} guests)
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

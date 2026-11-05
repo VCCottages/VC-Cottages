@@ -6,6 +6,7 @@ import {
 } from "@/lib/cottage";
 import { isHost, hostUnauthorized } from "@/lib/hostAuth";
 import { sendBookingConfirmationEmail, sendHostNewBookingAlertEmail } from "@/lib/email";
+import { sendPushNotificationToAdmins } from "@/lib/push";
 
 export const dynamic = "force-dynamic";
 
@@ -213,6 +214,15 @@ export async function POST(req: NextRequest) {
       upiRef: booking.upiRef,
       specialRequests: booking.specialRequests,
     }).catch((err) => console.error("Host booking alert email error:", err));
+
+    // Instant web push alert to host PWA
+    sendPushNotificationToAdmins({
+      title: "New Booking Received! 🏡",
+      body: `${booking.guestName} booked ${booking.mode === "ROOM" ? (booking.roomType || "Room") : "Entire Villa"} · ${booking.nights}N (₹${booking.totalAmount.toLocaleString("en-IN")})`,
+      url: "/admin#bookings",
+      tag: `booking-${booking.id}`,
+      data: { bookingId: booking.id, code: booking.confirmationCode },
+    }).catch((err) => console.error("Host push notification error:", err));
 
     return NextResponse.json({
       booking: {

@@ -5,6 +5,7 @@ import {
   sendPaymentVerifiedEmail,
   sendCancellationEmail,
   sendHostPersonalMessageEmail,
+  sendCheckoutReviewEmail,
 } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
@@ -41,6 +42,16 @@ export async function POST(req: NextRequest) {
         checkOut: "2026-12-26",
         amountPaid: 1500,
         amountDue: 4500,
+      });
+    } else if (type === "review") {
+      await sendCheckoutReviewEmail({
+        guestName: name,
+        guestEmail: targetEmail,
+        confirmationCode: "VC-TEST-99",
+        mode: "villa",
+        roomType: null,
+        checkIn: "2026-12-24",
+        checkOut: "2026-12-26",
       });
     } else {
       await sendBookingConfirmationEmail({

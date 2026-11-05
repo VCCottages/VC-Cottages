@@ -7,7 +7,7 @@ import { useStore } from "@/lib/store";
 import GoogleIcon from "../GoogleIcon";
 import { triggerGoogleSignIn } from "@/lib/googleAuthHelper";
 import {
-  MessageCircle, Phone, Mail, MapPin, Clock, ChevronDown, Send, Heart,
+  MessageCircle, Phone, Mail, MapPin, Clock, ChevronDown, Send, Heart, ArrowRight,
 } from "lucide-react";
 import {
   Accordion, AccordionContent, AccordionItem, AccordionTrigger,
@@ -105,63 +105,129 @@ export default function AboutView() {
             </figcaption>
           </figure>
         </div>
-        <div className="rounded-3xl bg-bark p-8 text-cream sm:p-10">
-          <div className="flex items-center gap-4">
-            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-gold font-display text-2xl font-bold text-bark">
-              {COTTAGE.host.initials}
-            </span>
-            <div>
-              <p className="font-display text-xl font-semibold">{COTTAGE.host.name}</p>
-              <p className="text-sm text-cream/70">
-                <Clock className="mr-1 inline h-3.5 w-3.5" /> Responds {COTTAGE.responseTime}
+        <div className="relative overflow-hidden rounded-3xl border border-border/80 bg-card p-6 text-card-foreground shadow-xl transition-all sm:p-8">
+          {/* Ambient subtle glow */}
+          <div className="pointer-events-none absolute -right-14 -top-14 h-48 w-48 rounded-full bg-gold/10 blur-3xl" />
+
+          {/* Header */}
+          <div className="relative flex items-center gap-4">
+            <div className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-gold/40 bg-gold/15 p-2 shadow-xs">
+              <img
+                src="/images/vc-logo.svg"
+                alt="VC Cottages crest"
+                className="h-full w-auto object-contain"
+              />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <h3 className="font-display text-xl font-bold tracking-tight text-bark">
+                  VC Cottages Reception
+                </h3>
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  Online
+                </span>
+              </div>
+              <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+                <Clock className="h-3.5 w-3.5 text-gold-deep dark:text-gold shrink-0" />
+                <span>Responds {COTTAGE.responseTime} · Direct Host Desk</span>
               </p>
             </div>
           </div>
-          <ul className="mt-8 space-y-4 text-sm">
+
+          {/* Contact options */}
+          <ul className="relative mt-7 space-y-3 text-sm">
+            {/* WhatsApp */}
             <li>
               <a
                 href={whatsappLink("Hi! I found you on the VC Cottages website and have a question.")}
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center gap-3 rounded-xl bg-cream/[0.08] p-4 transition hover:bg-cream/[0.15]"
+                className="group flex items-center justify-between gap-3 rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.06] p-3.5 transition-all hover:border-emerald-500/50 hover:bg-emerald-500/[0.12] hover:shadow-xs sm:p-4"
               >
-                <MessageCircle className="h-5 w-5 text-[#25D366]" />
-                <span>
-                  <span className="block font-semibold">WhatsApp — fastest</span>
-                  <span className="text-cream/70">{COTTAGE.phone}</span>
-                </span>
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#25D366]/15 text-[#25D366] transition group-hover:scale-105">
+                    <MessageCircle className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-semibold text-bark">WhatsApp</span>
+                      <span className="rounded-full bg-[#25D366]/15 px-2 py-0.5 text-[10px] font-bold text-[#25D366]">
+                        Fastest
+                      </span>
+                    </div>
+                    <span className="block truncate text-xs text-muted-foreground mt-0.5">
+                      {COTTAGE.phone}
+                    </span>
+                  </div>
+                </div>
+                <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition group-hover:translate-x-1 group-hover:text-bark" />
               </a>
             </li>
+
+            {/* Direct Phone Call */}
             <li>
               <a
                 href={`tel:${COTTAGE.phone.replace(/\s/g, "")}`}
-                className="flex items-center gap-3 rounded-xl bg-cream/[0.08] p-4 transition hover:bg-cream/[0.15]"
+                className="group flex items-center justify-between gap-3 rounded-2xl border border-border/80 bg-secondary/40 p-3.5 transition-all hover:border-gold/50 hover:bg-secondary/70 hover:shadow-xs sm:p-4"
               >
-                <Phone className="h-5 w-5 text-gold-soft" />
-                <span>
-                  <span className="block font-semibold">Call us</span>
-                  <span className="text-cream/70">8 AM – 10 PM IST · {COTTAGE.altPhone}</span>
-                </span>
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gold/15 text-gold-deep dark:text-gold transition group-hover:scale-105">
+                    <Phone className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="block text-sm font-semibold text-bark">Call Us</span>
+                    <span className="block truncate text-xs text-muted-foreground mt-0.5">
+                      8 AM – 10 PM IST · {COTTAGE.phone}
+                    </span>
+                  </div>
+                </div>
+                <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition group-hover:translate-x-1 group-hover:text-bark" />
               </a>
             </li>
+
+            {/* Official Email */}
             <li>
               <a
                 href={`mailto:${COTTAGE.email}`}
-                className="flex items-center gap-3 rounded-xl bg-cream/[0.08] p-4 transition hover:bg-cream/[0.15]"
+                className="group flex items-center justify-between gap-3 rounded-2xl border border-border/80 bg-secondary/40 p-3.5 transition-all hover:border-gold/50 hover:bg-secondary/70 hover:shadow-xs sm:p-4"
               >
-                <Mail className="h-5 w-5 text-gold-soft" />
-                <span>
-                  <span className="block font-semibold">Email</span>
-                  <span className="block break-all text-cream/70">{COTTAGE.email}</span>
-                </span>
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary transition group-hover:scale-105">
+                    <Mail className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="block text-sm font-semibold text-bark">Email</span>
+                    <span className="block truncate text-xs text-muted-foreground mt-0.5">
+                      {COTTAGE.email}
+                    </span>
+                  </div>
+                </div>
+                <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition group-hover:translate-x-1 group-hover:text-bark" />
               </a>
             </li>
-            <li className="flex items-center gap-3 rounded-xl bg-cream/[0.08] p-4">
-              <MapPin className="h-5 w-5 text-gold-soft" />
-              <span>
-                <span className="block font-semibold">Find us</span>
-                <span className="text-cream/70">{COTTAGE.address}</span>
-              </span>
+
+            {/* Location / Google Maps */}
+            <li>
+              <a
+                href="https://www.google.com/maps/search/?api=1&query=11.342329,76.761467"
+                target="_blank"
+                rel="noreferrer"
+                className="group flex items-center justify-between gap-3 rounded-2xl border border-border/80 bg-secondary/40 p-3.5 transition-all hover:border-gold/50 hover:bg-secondary/70 hover:shadow-xs sm:p-4"
+              >
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 transition group-hover:scale-105">
+                    <MapPin className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="block text-sm font-semibold text-bark">Find Us</span>
+                    <span className="block text-xs text-muted-foreground leading-relaxed mt-0.5">
+                      {COTTAGE.address}
+                    </span>
+                  </div>
+                </div>
+                <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition group-hover:translate-x-1 group-hover:text-bark" />
+              </a>
             </li>
           </ul>
         </div>
@@ -274,21 +340,22 @@ export default function AboutView() {
       </section>
 
       {/* Bottom CTA */}
-      <section className="mt-16 rounded-3xl bg-pine p-8 text-center text-cream sm:p-12">
-        <h2 className="font-display text-2xl font-semibold sm:text-3xl">
+      <section className="relative overflow-hidden mt-16 rounded-3xl bg-gradient-to-br from-[#122e1e] via-[#0d2317] to-[#07150d] p-8 text-center text-white border border-gold/30 shadow-2xl sm:p-12">
+        <div className="pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 h-64 w-96 rounded-full bg-gold/15 blur-3xl" />
+        <h2 className="relative font-display text-2xl font-bold sm:text-3xl text-white">
           The kettle&apos;s already on
         </h2>
-        <p className="mx-auto mt-2 max-w-lg text-sm text-cream/85">
+        <p className="relative mx-auto mt-2 max-w-lg text-sm text-white/85">
           Weekends fill up 4–6 weeks ahead. Lock your dates now — best direct booking rates,
           pay via UPI with full or 25% advance.
         </p>
         <button
           onClick={() => setView("booking")}
-          className="mt-6 inline-flex items-center gap-2 rounded-full bg-cream px-8 py-3.5 text-base font-semibold text-pine transition hover:bg-white active:scale-[0.98]"
+          className="relative mt-6 inline-flex items-center gap-2 rounded-full bg-[#f3c64f] hover:bg-[#d8a834] px-8 py-3.5 text-base font-bold text-[#142a1d] shadow-lg transition active:scale-[0.98]"
         >
-          <Heart className="h-4 w-4 fill-ember text-ember" /> Book your weekend
+          <Heart className="h-4 w-4 fill-[#b54728] text-[#b54728]" /> Book your weekend
         </button>
-        <p className="mt-4 text-xs text-cream/60">
+        <p className="relative mt-4 text-xs text-white/60">
           <ChevronDown className="mr-1 inline h-3 w-3" /> Scroll of honour: over 300 weekends hosted, zero bad ones
         </p>
       </section>
