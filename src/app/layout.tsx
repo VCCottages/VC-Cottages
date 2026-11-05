@@ -61,7 +61,7 @@ const jsonLd = JSON.stringify({
     "5-bedroom hill retreat in Coonoor, The Nilgiris — every bedroom with an attached bathroom. Private bedrooms from ₹3,000/night or the entire villa at ₹25,000/night with complimentary breakfast.",
   url: BASE_URL,
   telephone: "+91 94893 92414",
-  email: "ootyroyalmistretreat@gmail.com",
+  email: "vccottageooty@gmail.com",
   priceRange: "₹3,000 – ₹25,000 per night",
   address: {
     "@type": "PostalAddress",

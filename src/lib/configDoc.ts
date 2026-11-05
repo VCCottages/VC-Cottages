@@ -93,7 +93,7 @@ export const CONFIG_SECTIONS: ConfigSection[] = [
       {
         key: "contact.email",
         label: "Email address",
-        current: "ootyroyalmistretreat@gmail.com",
+        current: "vccottageooty@gmail.com",
         tag: "QUICK",
         type: "text",
       },

@@ -31,7 +31,7 @@ export const COTTAGE = {
   whatsapp: "919489392414",
   phone: "+91 94893 92414",
   altPhone: "+91 94423 69384",
-  email: "ootyroyalmistretreat@gmail.com",
+  email: "vccottageooty@gmail.com",
   address: "Bengal 7 Acre, near Bengal Tea Factory, Coonoor, The Nilgiris, Tamil Nadu",
   mapEmbed:
     "https://www.openstreetmap.org/export/embed.html?bbox=76.7415%2C11.3223%2C76.7815%2C11.3623&layer=mapnik&marker=11.342329%2C76.761467",
