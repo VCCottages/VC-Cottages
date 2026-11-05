@@ -5,7 +5,7 @@ import {
   ROOMS_TOTAL, minNightsFor, maxGuestsFor, roomTypeById, type BookingMode,
 } from "@/lib/cottage";
 import { isHost, hostUnauthorized } from "@/lib/hostAuth";
-import { sendBookingConfirmationEmail } from "@/lib/email";
+import { sendBookingConfirmationEmail, sendHostNewBookingAlertEmail } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
 
@@ -174,7 +174,7 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // Auto-mail booking confirmation
+    // Auto-mail booking confirmation to guest
     if (booking.guestEmail) {
       sendBookingConfirmationEmail({
         guestName: booking.guestName,
@@ -193,6 +193,26 @@ export async function POST(req: NextRequest) {
         paymentStatus: booking.paymentStatus,
       }).catch((err) => console.error("Booking email dispatch error:", err));
     }
+
+    // Auto-mail booking notification alert to host
+    sendHostNewBookingAlertEmail({
+      guestName: booking.guestName,
+      guestEmail: booking.guestEmail,
+      guestPhone: booking.guestPhone,
+      confirmationCode: booking.confirmationCode,
+      mode: booking.mode,
+      roomType: booking.roomType,
+      checkIn: booking.checkIn,
+      checkOut: booking.checkOut,
+      nights: booking.nights,
+      guests: booking.guests,
+      totalAmount: booking.totalAmount,
+      amountPaid: booking.amountPaid,
+      amountDue: booking.amountDue,
+      paymentPlan: booking.paymentPlan,
+      upiRef: booking.upiRef,
+      specialRequests: booking.specialRequests,
+    }).catch((err) => console.error("Host booking alert email error:", err));
 
     return NextResponse.json({
       booking: {

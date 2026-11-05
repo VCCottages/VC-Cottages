@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 import { BedDouble, Home, ImageIcon, Camera } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { PHOTOS, ROOM_PHOTOS, ROOM_PHOTO_GROUPS, FLOORS, formatINR } from "@/lib/cottage";
 import { cn } from "@/lib/utils";
 import VisitorPhotoUploader from "@/components/cottage/VisitorPhotoUploader";
 
-// ── Two albums: Rooms (floor-wise) & Villa (the whole house) ──
-const ALBUMS = ["Rooms", "Villa"] as const;
+// ── Albums: Rooms (floor-wise), Villa (the whole house) & Guest Moments (visitor uploads) ──
+const ALBUMS = ["Rooms", "Villa", "Guest Moments"] as const;
 type Album = (typeof ALBUMS)[number];
 
 const VILLA_CATS = ["All", "Exterior", "Living", "Bedrooms", "Bathrooms", "Dining", "Views & Outdoor"] as const;
@@ -18,13 +18,39 @@ export default function GalleryView() {
   const { openLightbox, setLightboxPhotos } = useStore();
   const [album, setAlbum] = useState<Album>("Villa");
   const [cat, setCat] = useState<string>("All");
+  const [guestUploads, setGuestUploads] = useState<{ url: string; caption: string }[]>([]);
+
+  const fetchGuestUploads = useCallback(async () => {
+    try {
+      const res = await fetch("/api/upload");
+      if (res.ok) {
+        const data = await res.json();
+        const items = (data.uploads || []).map((u: any) => ({
+          url: u.url,
+          caption: u.caption
+            ? `${u.caption}${u.guestName ? ` — Shared by ${u.guestName}` : ""}`
+            : u.guestName
+              ? `Shared by ${u.guestName}`
+              : "Guest photo from VC Cottages",
+        }));
+        setGuestUploads(items);
+      }
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    fetchGuestUploads();
+  }, [fetchGuestUploads]);
 
   const list = useMemo<{ url: string; caption: string }[]>(() => {
+    if (album === "Guest Moments") {
+      return guestUploads;
+    }
     if (album === "Rooms") {
       return cat === "All Rooms" ? ROOM_PHOTOS : ROOM_PHOTOS.filter((p) => p.group === cat);
     }
     return cat === "All" ? PHOTOS : PHOTOS.filter((p) => p.category === cat);
-  }, [album, cat]);
+  }, [album, cat, guestUploads]);
 
   useEffect(() => {
     setLightboxPhotos(list.map((p) => ({ url: p.url, caption: p.caption })));
@@ -32,16 +58,19 @@ export default function GalleryView() {
 
   const switchAlbum = (a: Album) => {
     setAlbum(a);
-    setCat(a === "Villa" ? "All" : "All Rooms");
+    setCat(a === "Villa" ? "All" : a === "Rooms" ? "All Rooms" : "All Moments");
   };
 
   // only show chips that actually have photos
   const subCats: string[] =
     album === "Villa"
       ? VILLA_CATS.filter((c) => c === "All" || PHOTOS.some((p) => p.category === c))
-      : ROOM_CATS.filter((c) => c === "All Rooms" || ROOM_PHOTOS.some((p) => p.group === c));
+      : album === "Rooms"
+        ? ROOM_CATS.filter((c) => c === "All Rooms" || ROOM_PHOTOS.some((p) => p.group === c))
+        : [];
 
-  const totalCount = album === "Villa" ? PHOTOS.length : ROOM_PHOTOS.length;
+  const totalCount =
+    album === "Villa" ? PHOTOS.length : album === "Rooms" ? ROOM_PHOTOS.length : guestUploads.length;
 
   return (
     <div className="anim-fade-up mx-auto max-w-6xl px-4 py-12 sm:px-6">
@@ -55,11 +84,17 @@ export default function GalleryView() {
         to move through the album.
       </p>
 
-      {/* Album switch — Rooms | Villa */}
+      {/* Album switch — Rooms | Villa | Guest Moments */}
       <div className="mt-7 inline-flex rounded-full border border-border bg-card p-1 shadow-sm">
         {ALBUMS.map((a) => {
-          const Icon = a === "Rooms" ? BedDouble : Home;
+          const Icon = a === "Rooms" ? BedDouble : a === "Villa" ? Home : Camera;
           const active = album === a;
+          const count =
+            a === "Rooms"
+              ? ROOM_PHOTOS.length
+              : a === "Villa"
+                ? PHOTOS.length
+                : guestUploads.length;
           return (
             <button
               key={a}
@@ -71,9 +106,9 @@ export default function GalleryView() {
               )}
             >
               <Icon className="h-4 w-4" />
-              {a === "Rooms" ? "Rooms" : "Villa"}
+              {a}
               <span className={cn("text-xs", active ? "opacity-70" : "opacity-50")}>
-                {a === "Rooms" ? ROOM_PHOTOS.length : PHOTOS.length}
+                {count}
               </span>
             </button>
           );
@@ -112,7 +147,7 @@ export default function GalleryView() {
         <div className="mt-4 flex flex-wrap items-center gap-2">
           {FLOORS.map((f) => {
             const from = Math.min(...f.rooms.map((r) => r.rate));
-            const names = f.rooms.map((r) => r.label).join(" · ");
+            const names = Array.from(new Set(f.rooms.map((r) => r.label))).join(" · ");
             return (
               <span
                 key={f.id}
@@ -132,9 +167,13 @@ export default function GalleryView() {
       {list.length === 0 ? (
         <div className="mt-10 flex flex-col items-center rounded-2xl border border-dashed border-border bg-card px-6 py-14 text-center">
           <ImageIcon className="h-8 w-8 text-cocoa/40" />
-          <p className="mt-3 text-sm font-medium text-cocoa">Photos coming soon</p>
+          <p className="mt-3 text-sm font-medium text-cocoa">
+            {album === "Guest Moments" ? "No guest photos yet" : "Photos coming soon"}
+          </p>
           <p className="mt-1 text-xs text-cocoa/70">
-            Room-wise photos for this category are on their way — check back shortly.
+            {album === "Guest Moments"
+              ? "Share your favourite holiday memory from VC Cottages in the form below!"
+              : "Room-wise photos for this category are on their way — check back shortly."}
           </p>
         </div>
       ) : (
@@ -162,7 +201,7 @@ export default function GalleryView() {
 
       {/* Visitor Photo Upload Section */}
       <section className="mt-16">
-        <VisitorPhotoUploader />
+        <VisitorPhotoUploader onUploaded={fetchGuestUploads} />
       </section>
     </div>
   );

@@ -76,7 +76,7 @@ const jsonLd = JSON.stringify({
     { "@type": "LocationFeatureSpecification", name: "Free Wi-Fi", value: true },
     { "@type": "LocationFeatureSpecification", name: "Free parking", value: true },
     { "@type": "LocationFeatureSpecification", name: "Breakfast included", value: true },
-    { "@type": "LocationFeatureSpecification", name: "Pet friendly", value: true },
+    { "@type": "LocationFeatureSpecification", name: "Attached bathrooms", value: true },
   ],
 });
 

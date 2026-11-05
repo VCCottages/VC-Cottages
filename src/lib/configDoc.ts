@@ -220,8 +220,8 @@ export const CONFIG_SECTIONS: ConfigSection[] = [
       },
       {
         key: "guests.childrenPets",
-        label: "Children & pets policy text",
-        current: "Pets stay free (off the beds, please). Cot and high chair available. The terraced grounds have a few steps — toddlers need supervision outdoors.",
+        label: "Children & house rules policy text",
+        current: "Children are welcome — cot and high chair available. The terraced grounds have a few steps so toddlers need supervision outdoors. Pets are not permitted.",
         tag: "QUICK",
         type: "textarea",
       },
@@ -435,7 +435,7 @@ export const CONFIG_SECTIONS: ConfigSection[] = [
         key: "amenities.list",
         label: "Current 16 amenities",
         current:
-          "1. Mountain & tea-plantation views  2. Free separate driver room (villa)  3. Free Wi-Fi 40 Mbps  4. TV in every bedroom  5. Home-style cook on request  6. Free parking (2 cars)  7. Fully equipped kitchen  8. 5 bedrooms · 7 beds  9. 5 attached bathrooms · 24×7 hot water  10. Bonfire corner (included with villa)  11. Rooftop terrace 360°  12. Tea-plantation walking trail  13. Pet friendly  14. Housekeeping & laundry  15. Board games & books  16. Caretaker on site (Murugan)",
+          "1. Mountain & tea-plantation views  2. Free separate driver room (villa)  3. Free Wi-Fi 40 Mbps  4. TV in every bedroom  5. Home-style cook on request  6. Free parking (2 cars)  7. Fully equipped kitchen  8. 5 bedrooms · 7 beds  9. 5 attached bathrooms · 24×7 hot water  10. Bonfire corner (included with villa)  11. Rooftop terrace 360°  12. Tea-plantation walking trail  13. Smoke-free & pet-free hygiene  14. Housekeeping & laundry  15. Board games & books  16. Caretaker on site (Murugan)",
         tag: "QUICK",
         type: "textarea",
         placeholder: "List the changes, e.g. “remove #15, rename #3 to …”",
@@ -603,7 +603,7 @@ export const CONFIG_SECTIONS: ConfigSection[] = [
         key: "rules.text",
         label: "House rules text (Cottage page)",
         current:
-          "Standard check-in 12:00 PM · check-out 11:00 AM. Early check-in on request. Pets welcome free. Smoking indoors not allowed. Quiet hours 10 PM – 7 AM. Parties in the outdoor sit-out area till 10 PM only.",
+          "Standard check-in 12:00 PM · check-out 11:00 AM. Early check-in on request. Pets are not permitted. Smoking indoors not allowed. Quiet hours 10 PM – 7 AM. Parties in the outdoor sit-out area till 10 PM only.",
         tag: "QUICK",
         type: "textarea",
       },

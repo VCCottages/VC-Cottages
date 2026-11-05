@@ -84,7 +84,7 @@ const SECTIONS = [
       <>
         This is a quiet residential lane — loud music or parties after 10 PM aren't
         allowed. The bonfire corner is lit by our caretaker only. Smoking is allowed
-        outdoors; please not inside the bedrooms. Pets are welcome free, but off the beds,
+        outdoors; please not inside the bedrooms. Pets are not permitted on the property,
         and toddlers need supervision outdoors (the grounds are terraced with a few steps).
       </>,
       <>

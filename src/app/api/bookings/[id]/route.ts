@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { isHost, hostUnauthorized } from "@/lib/hostAuth";
 import { sendCancellationEmail, sendPaymentVerifiedEmail } from "@/lib/email";
+import { eachNight, ROOMS_TOTAL } from "@/lib/cottage";
 
 export const dynamic = "force-dynamic";
 
@@ -47,6 +48,69 @@ export async function PATCH(
     const { status, cancellationReason } = body;
     if (!["CONFIRMED", "CANCELLED"].includes(status)) {
       return NextResponse.json({ error: "Invalid status." }, { status: 400 });
+    }
+
+    const existing = await db.booking.findUnique({ where: { id } });
+    if (!existing) {
+      return NextResponse.json({ error: "Booking not found." }, { status: 404 });
+    }
+
+    // Safety: If reinstating a previously cancelled booking, verify no date conflict exists
+    if (existing.status === "CANCELLED" && status === "CONFIRMED") {
+      const [blocked, otherBookings] = await Promise.all([
+        db.blockedDate.findMany({
+          where: { date: { gte: existing.checkIn, lt: existing.checkOut } },
+          select: { date: true },
+        }),
+        db.booking.findMany({
+          where: {
+            id: { not: existing.id },
+            status: "CONFIRMED",
+            checkOut: { gt: existing.checkIn },
+            checkIn: { lt: existing.checkOut },
+          },
+          select: { mode: true, roomType: true, checkIn: true, checkOut: true },
+        }),
+      ]);
+
+      if (blocked.length > 0) {
+        return NextResponse.json(
+          { error: `Cannot reinstate: date ${blocked[0].date} is currently blocked on the calendar.` },
+          { status: 409 }
+        );
+      }
+
+      const roomSold = new Map<string, number>();
+      const villaNights = new Set<string>();
+
+      for (const b of otherBookings) {
+        for (const n of eachNight(b.checkIn, b.checkOut)) {
+          if (b.mode === "ROOM") {
+            roomSold.set(n, (roomSold.get(n) ?? 0) + 1);
+          } else {
+            villaNights.add(n);
+          }
+        }
+      }
+
+      const reqMode = existing.mode === "ROOM" ? "room" : "villa";
+      for (const n of eachNight(existing.checkIn, existing.checkOut)) {
+        if (reqMode === "villa") {
+          if (villaNights.has(n) || (roomSold.get(n) ?? 0) >= 1) {
+            return NextResponse.json(
+              { error: `Cannot reinstate: night ${n} already has another booking.` },
+              { status: 409 }
+            );
+          }
+        } else {
+          if (villaNights.has(n) || (roomSold.get(n) ?? 0) >= ROOMS_TOTAL) {
+            return NextResponse.json(
+              { error: `Cannot reinstate: night ${n} has all bedrooms booked.` },
+              { status: 409 }
+            );
+          }
+        }
+      }
     }
 
     const booking = await db.booking.update({

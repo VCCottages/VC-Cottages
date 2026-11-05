@@ -19,7 +19,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Lock, Loader2, LogOut, CalendarOff, CalendarCheck2, Inbox, BookOpen,
   IndianRupee, Users, X, RotateCcw, Ban, ListChecks, Wrench, CheckCheck, BadgeCheck, Hourglass,
-  Camera, ExternalLink,
+  Camera, ExternalLink, Mail, Send, Eye, ShieldCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -150,6 +150,9 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
   const [cancelTarget, setCancelTarget] = useState<Booking | null>(null);
   const [cancelReason, setCancelReason] = useState("Guest requested cancellation");
   const [cancelling, setCancelling] = useState(false);
+  const [testEmailTarget, setTestEmailTarget] = useState("vccottageooty@gmail.com");
+  const [testEmailType, setTestEmailType] = useState<"booking" | "payment" | "cancellation">("booking");
+  const [sendingTestEmail, setSendingTestEmail] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -296,6 +299,43 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
     }
   }
 
+  async function handleSendTestEmail(e: React.FormEvent) {
+    e.preventDefault();
+    setSendingTestEmail(true);
+    try {
+      const res = await fetch("/api/admin/email/send-test", {
+        method: "POST",
+        headers: hostHeaders(),
+        body: JSON.stringify({
+          type: testEmailType,
+          email: testEmailTarget,
+          guestName: "Host Admin Test",
+        }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        toast({
+          title: "Test email dispatched!",
+          description: `Sent ${testEmailType} template to ${testEmailTarget}. Check your inbox.`,
+        });
+      } else {
+        toast({
+          title: "Failed to send email",
+          description: data.error || "Please verify your SMTP settings in .env.",
+          variant: "destructive",
+        });
+      }
+    } catch {
+      toast({
+        title: "Network error",
+        description: "Could not connect to the server.",
+        variant: "destructive",
+      });
+    } finally {
+      setSendingTestEmail(false);
+    }
+  }
+
   const todayISO = toISODate(new Date());
   const upcoming = bookings
     .filter((b) => b.status === "CONFIRMED" && b.checkOut >= todayISO)
@@ -382,6 +422,9 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
                 {uploads.length}
               </span>
             )}
+          </TabsTrigger>
+          <TabsTrigger value="email" className="gap-1.5">
+            <Mail className="h-4 w-4" /> Email &amp; Auto-mail
           </TabsTrigger>
         </TabsList>
 
@@ -909,6 +952,157 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
               ))}
             </div>
           )}
+        </TabsContent>
+
+        {/* Email & Auto-mail tab */}
+        <TabsContent value="email" className="mt-4 space-y-6">
+          {/* Status banner */}
+          <div className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                  <ShieldCheck className="h-6 w-6" />
+                </div>
+                <div>
+                  <h3 className="font-display text-lg font-semibold text-bark">Automated Email Engine (SMTP)</h3>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Connected to Gmail SMTP · Authenticated as <strong className="font-mono text-bark">vccottageooty@gmail.com</strong>
+                  </p>
+                </div>
+              </div>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                <BadgeCheck className="h-3.5 w-3.5" /> Engine Active &amp; Ready
+              </span>
+            </div>
+            <p className="mt-4 text-xs text-muted-foreground leading-relaxed">
+              Whenever a guest reserves a stay, verifies a UPI transfer, or cancels a booking, an authentic luxury branded HTML email with the gold crest logo is automatically dispatched from reception. New booking &amp; contact inquiries also trigger instant alerts to host email.
+            </p>
+          </div>
+
+          {/* Template Previews Grid */}
+          <div>
+            <h4 className="font-display text-base font-semibold text-bark mb-3">Live Template Previews</h4>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div className="rounded-xl border border-border bg-card p-4 flex flex-col justify-between shadow-xs">
+                <div>
+                  <span className="inline-block rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-bold text-amber-700 dark:text-amber-300">
+                    Booking Placed
+                  </span>
+                  <h5 className="mt-2 text-sm font-semibold text-bark">Reservation Received</h5>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Sent instantly to the guest when they complete the checkout form on the site.
+                  </p>
+                </div>
+                <a
+                  href="/api/admin/email/preview?type=booking"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-4 inline-flex items-center justify-center gap-1.5 rounded-lg border border-border bg-secondary/60 px-3 py-2 text-xs font-semibold text-bark hover:bg-secondary transition"
+                >
+                  <Eye className="h-3.5 w-3.5" /> Preview Template <ExternalLink className="h-3 w-3 opacity-60" />
+                </a>
+              </div>
+
+              <div className="rounded-xl border border-border bg-card p-4 flex flex-col justify-between shadow-xs">
+                <div>
+                  <span className="inline-block rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                    Payment Verified
+                  </span>
+                  <h5 className="mt-2 text-sm font-semibold text-bark">Official Payment Receipt</h5>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Sent automatically when Reception clicks &ldquo;Verify payment&rdquo; in the bookings table.
+                  </p>
+                </div>
+                <a
+                  href="/api/admin/email/preview?type=payment"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-4 inline-flex items-center justify-center gap-1.5 rounded-lg border border-border bg-secondary/60 px-3 py-2 text-xs font-semibold text-bark hover:bg-secondary transition"
+                >
+                  <Eye className="h-3.5 w-3.5" /> Preview Template <ExternalLink className="h-3 w-3 opacity-60" />
+                </a>
+              </div>
+
+              <div className="rounded-xl border border-border bg-card p-4 flex flex-col justify-between shadow-xs">
+                <div>
+                  <span className="inline-block rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[11px] font-bold text-rose-700 dark:text-rose-300">
+                    Cancellation Notice
+                  </span>
+                  <h5 className="mt-2 text-sm font-semibold text-bark">Reservation Cancelled</h5>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Includes the host&apos;s custom reason and refund instructions for advance payments.
+                  </p>
+                </div>
+                <a
+                  href="/api/admin/email/preview?type=cancellation"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-4 inline-flex items-center justify-center gap-1.5 rounded-lg border border-border bg-secondary/60 px-3 py-2 text-xs font-semibold text-bark hover:bg-secondary transition"
+                >
+                  <Eye className="h-3.5 w-3.5" /> Preview Template <ExternalLink className="h-3 w-3 opacity-60" />
+                </a>
+              </div>
+            </div>
+          </div>
+
+          {/* Test Email Dispatcher */}
+          <div className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-sm">
+            <h4 className="font-display text-base font-semibold text-bark">Send a Live Test Email</h4>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Verify your SMTP connection and test how the luxury design renders in your personal inbox (Gmail, Apple Mail, Outlook).
+            </p>
+
+            <form onSubmit={handleSendTestEmail} className="mt-4 grid gap-4 sm:grid-cols-3">
+              <div>
+                <Label htmlFor="testEmailType" className="text-xs font-semibold text-bark">
+                  Email Template
+                </Label>
+                <select
+                  id="testEmailType"
+                  value={testEmailType}
+                  onChange={(e) => setTestEmailType(e.target.value as any)}
+                  className="mt-1.5 h-10 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus:outline-none focus:ring-1 focus:ring-ring"
+                >
+                  <option value="booking">Reservation Confirmed</option>
+                  <option value="payment">Payment Verified Receipt</option>
+                  <option value="cancellation">Cancellation Notice</option>
+                </select>
+              </div>
+
+              <div>
+                <Label htmlFor="testEmailTarget" className="text-xs font-semibold text-bark">
+                  Recipient Email
+                </Label>
+                <Input
+                  id="testEmailTarget"
+                  type="email"
+                  value={testEmailTarget}
+                  onChange={(e) => setTestEmailTarget(e.target.value)}
+                  placeholder="name@gmail.com"
+                  className="mt-1.5"
+                  required
+                />
+              </div>
+
+              <div className="flex items-end">
+                <button
+                  type="submit"
+                  disabled={sendingTestEmail}
+                  className="flex h-10 w-full items-center justify-center gap-2 rounded-md bg-bark px-4 text-xs font-semibold text-cream shadow-sm hover:bg-bark/90 disabled:opacity-50 transition"
+                >
+                  {sendingTestEmail ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" /> Dispatching...
+                    </>
+                  ) : (
+                    <>
+                      <Send className="h-3.5 w-3.5" /> Dispatch Test Email
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
         </TabsContent>
       </Tabs>
 

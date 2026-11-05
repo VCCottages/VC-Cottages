@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { isHost, hostUnauthorized } from "@/lib/hostAuth";
+import { sendHostInquiryAlertEmail } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +39,15 @@ export async function POST(req: NextRequest) {
     const inquiry = await db.inquiry.create({
       data: { name, email, phone: phone || "not provided", message: message.slice(0, 2000) },
     });
+
+    // Auto-alert host via email
+    sendHostInquiryAlertEmail({
+      name,
+      email,
+      phone,
+      message,
+    }).catch((err) => console.error("Host inquiry alert email error:", err));
+
     return NextResponse.json({ inquiry: { id: inquiry.id } });
   } catch (e) {
     console.error("inquiries POST error", e);

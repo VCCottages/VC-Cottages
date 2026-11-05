@@ -304,7 +304,7 @@ export default function CottageView() {
               {[
                 { icon: <Clock className="h-5 w-5 text-ember" />, t: "Check-in / out", d: `Standard check-in ${COTTAGE.checkInWindow} · check-out ${COTTAGE.checkOutTime}. Early check-in on request.` },
                 { icon: <ShieldCheck className="h-5 w-5 text-ember" />, t: "Cancellation", d: "Free cancellation up to 24 hours before check-in — full refund. Within 24 hours or no-show: non-refundable." },
-                { icon: <Users className="h-5 w-5 text-ember" />, t: "Good to know", d: "Pets welcome free. Smoking indoors not allowed. Quiet hours 10 PM – 7 AM. Parties in the outdoor sit-out area till 10 PM only." },
+                { icon: <Users className="h-5 w-5 text-ember" />, t: "Good to know", d: "Smoking indoors not allowed. Pets are not permitted. Quiet hours 10 PM – 7 AM. Parties in the outdoor sit-out area till 10 PM only." },
               ].map((r) => (
                 <div key={r.t} className="rounded-xl border border-border bg-card p-5">
                   {r.icon}

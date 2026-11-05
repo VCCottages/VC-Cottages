@@ -110,7 +110,7 @@ export type Room = {
   id: string;
   floor: FloorId;
   label: string; // friendly room name shown on the cards
-  bed: string; // bedroom number tag — helps Reception map names to actual rooms
+  bed?: string; // optional bedroom tag
   detail: string;
   rate: number; // per night — mirrors the mapped rate card
   photo: string;
@@ -133,8 +133,8 @@ export const FLOORS: Floor[] = [
       {
         id: "gf-1",
         floor: "ground",
-        label: "Deluxe Double (Room 101)",
-        bed: "Bedroom 1",
+        label: "Deluxe Double",
+        bed: "Garden Sit-out",
         detail: "Double bed & TV wall · attached bathroom · step-free garden access",
         rate: 3000,
         photo: "/images/gf-bedroom-1.jpeg",
@@ -143,8 +143,8 @@ export const FLOORS: Floor[] = [
       {
         id: "gf-2",
         floor: "ground",
-        label: "Deluxe Double (Room 102)",
-        bed: "Bedroom 2",
+        label: "Deluxe Double",
+        bed: "Tea Walk Access",
         detail: "Double bed & wardrobe nook · attached bathroom · step-free garden access",
         rate: 3000,
         photo: "/images/gf-bedroom-2.jpeg",
@@ -160,8 +160,8 @@ export const FLOORS: Floor[] = [
       {
         id: "ff-1",
         floor: "first",
-        label: "Super Deluxe Balcony (Room 201)",
-        bed: "Bedroom 1",
+        label: "Super Deluxe Balcony",
+        bed: "Mountain View",
         detail: "Mountain-view double with a private balcony · attached bathroom",
         rate: 4000,
         photo: "/images/bedroom-1.jpeg",
@@ -170,8 +170,8 @@ export const FLOORS: Floor[] = [
       {
         id: "ff-2",
         floor: "first",
-        label: "Super Deluxe Balcony (Room 202)",
-        bed: "Bedroom 2",
+        label: "Super Deluxe Balcony",
+        bed: "Valley View",
         detail: "Bright & cosy with a private balcony over valley views · attached bathroom",
         rate: 4000,
         photo: "/images/bedroom-2.jpeg",
@@ -180,8 +180,8 @@ export const FLOORS: Floor[] = [
       {
         id: "ff-suite",
         floor: "first",
-        label: "Royal Master Suite (Room 203)",
-        bed: "Bedroom 3",
+        label: "Royal Master Suite",
+        bed: "Balcony Lounge",
         detail: "Our largest bedroom — sitting lounge, wardrobes, private balcony & attached bath",
         rate: 4500,
         photo: "/images/bedroom-3.jpeg",
@@ -531,7 +531,7 @@ export const AMENITIES: Amenity[] = [
   { icon: "FlameKindling", label: "Bonfire corner", note: "Included with the entire villa · on request for bedroom stays" },
   { icon: "Telescope", label: "Rooftop terrace · 360° view deck", note: "Sunrise, sunset & valley views" },
   { icon: "Trees", label: "Tea-plantation walking trail", note: "Guided estate walk at 7 AM" },
-  { icon: "Dog", label: "Pet friendly", note: "Fur babies welcome free" },
+  { icon: "Shield", label: "Clean & allergen-free hygiene", note: "Smoke-free interiors · no pets allowed" },
   { icon: "WashingMachine", label: "Housekeeping & laundry", note: "Daily light housekeeping" },
   { icon: "Music", label: "Board games & books", note: "Bluetooth speaker on request" },
   { icon: "Sparkles", label: "Caretaker on site", note: "Murugan — Tamil, Hindi & English" },
@@ -578,8 +578,8 @@ export const FAQS = [
     a: "Free cancellation up to 24 hours before check-in — full refund, no questions asked. Cancellations within 24 hours of check-in and no-shows are non-refundable.",
   },
   {
-    q: "Is the villa suitable for children and pets?",
-    a: "Very much so. We keep a cot, high chair and board games. The terraced grounds have a few steps, so toddlers need supervision outdoors. Pets stay free — we just ask they stay off the beds.",
+    q: "Is the villa suitable for children, and what is your pet policy?",
+    a: "Children are warmly welcomed — we keep a cot, high chair and board games. Note that the terraced grounds have a few steps, so toddlers need supervision outdoors. To preserve a clean, allergen-free environment for all guests, pets are not permitted at the property.",
   },
   {
     q: "Do you have good Wi-Fi for remote work?",

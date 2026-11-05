@@ -502,7 +502,7 @@ export default function BookingView() {
                               type="button"
                               onClick={() => pickRoom(room)}
                               aria-pressed={active}
-                              aria-label={`${room.label} — ${floorById(pickedFloor).label} ${room.bed}, ${formatINR(room.rate)} per night`}
+                              aria-label={`${room.label} — ${floorById(pickedFloor).label}, ${formatINR(room.rate)} per night`}
                               className={cn(
                                 "flex w-full items-center gap-3 rounded-xl border-2 p-2.5 text-left transition sm:gap-4 sm:p-3",
                                 active
@@ -520,9 +520,11 @@ export default function BookingView() {
                                 <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
                                   <span className="flex flex-wrap items-center gap-2">
                                     <span className="text-sm font-semibold text-bark">{room.label}</span>
-                                    <span className="rounded-full bg-sand px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-cocoa">
-                                      {room.bed}
-                                    </span>
+                                    {room.bed && (
+                                      <span className="rounded-full bg-sand px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-cocoa">
+                                        {room.bed}
+                                      </span>
+                                    )}
                                   </span>
                                   <span className="font-display text-sm font-semibold text-ember">
                                     {formatINR(room.rate)}

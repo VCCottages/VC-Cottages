@@ -150,7 +150,7 @@ export function wrapLuxuryEmailTemplate({
                 <p style="margin: 0;">
                   <a href="${whatsappUrl}" class="footer-link">💬 Chat on WhatsApp</a> &nbsp;·&nbsp;
                   <a href="${mapsUrl}" class="footer-link">📍 Google Maps Location</a> &nbsp;·&nbsp;
-                  <a href="https://vccottages.in" class="footer-link">🌐 vccottages.in</a>
+                  <a href="https://vccottages.vercel.app" class="footer-link">🌐 vccottages.vercel.app</a>
                 </p>
               </td>
             </tr>
@@ -548,6 +548,220 @@ export async function sendHostPersonalMessageEmail({
   return dispatchEmail({
     to: guestEmail,
     subject,
+    html,
+  });
+}
+
+// ─── 5. Template: Host Alert — New Booking Received ───
+export async function sendHostNewBookingAlertEmail({
+  guestName,
+  guestEmail,
+  guestPhone,
+  confirmationCode,
+  mode,
+  roomType,
+  checkIn,
+  checkOut,
+  nights,
+  guests,
+  totalAmount,
+  amountPaid,
+  amountDue,
+  paymentPlan,
+  upiRef,
+  specialRequests,
+}: {
+  guestName: string;
+  guestEmail: string;
+  guestPhone: string;
+  confirmationCode: string;
+  mode: string;
+  roomType?: string | null;
+  checkIn: string;
+  checkOut: string;
+  nights: number;
+  guests: number;
+  totalAmount: number;
+  amountPaid: number;
+  amountDue: number;
+  paymentPlan: string;
+  upiRef?: string | null;
+  specialRequests?: string | null;
+}): Promise<boolean> {
+  const stayType = mode.toUpperCase() === "ROOM" ? (roomType || "Private Bedroom") : "The Entire Villa (5 Bedrooms)";
+  const hostEmail = process.env.SMTP_USER || COTTAGE.email;
+  const guestCleanPhone = guestPhone.replace(/[^\d]/g, "");
+  const guestWhatsAppUrl = guestCleanPhone.length >= 10
+    ? `https://wa.me/${guestCleanPhone.startsWith("91") ? guestCleanPhone : `91${guestCleanPhone}`}?text=${encodeURIComponent(`Vanakkam ${guestName}! Thank you for booking ${stayType} at VC Cottages (Ref: ${confirmationCode}). We are delighted to host you.`)}`
+    : `tel:${guestPhone}`;
+  const adminUrl = "https://vccottages.vercel.app/#/admin";
+
+  const contentHtml = `
+    <div style="margin-bottom: 6px;">
+      <span class="greeting-pill" style="background-color: #d1fae5; border-color: #a7f3d0; color: #065f46;">🛎️ Host Alert: New Booking Placed</span>
+    </div>
+    <h2 class="salutation">New Reservation: ${confirmationCode}</h2>
+
+    <p class="lead-paragraph">
+      A new guest reservation has been placed on the website. Please review the details and verify the UPI transfer in the bank account.
+    </p>
+
+    <!-- Reservation Card -->
+    <div class="card-box">
+      <div class="code-banner">
+        <p class="code-label">Booking Code</p>
+        <p class="code-value">${confirmationCode}</p>
+      </div>
+
+      <table width="100%" cellspacing="0" cellpadding="0">
+        <tr>
+          <td class="detail-row detail-label">Guest Name</td>
+          <td class="detail-row detail-value">${guestName}</td>
+        </tr>
+        <tr>
+          <td class="detail-row detail-label">Phone</td>
+          <td class="detail-row detail-value"><a href="tel:${guestPhone}" style="color: #142a1d; text-decoration: none; font-weight: bold;">${guestPhone}</a></td>
+        </tr>
+        <tr>
+          <td class="detail-row detail-label">Email</td>
+          <td class="detail-row detail-value"><a href="mailto:${guestEmail}" style="color: #647167; text-decoration: none;">${guestEmail}</a></td>
+        </tr>
+        <tr>
+          <td class="detail-row detail-label">Stay Type</td>
+          <td class="detail-row detail-value">${stayType}</td>
+        </tr>
+        <tr>
+          <td class="detail-row detail-label">Dates</td>
+          <td class="detail-row detail-value">${formatDateShort(checkIn)} &rarr; ${formatDateShort(checkOut)} (${nights} Night${nights > 1 ? "s" : ""})</td>
+        </tr>
+        <tr>
+          <td class="detail-row detail-label">Guests</td>
+          <td class="detail-row detail-value">${guests} Guest${guests > 1 ? "s" : ""}</td>
+        </tr>
+        <tr>
+          <td class="detail-row detail-label">Total Amount</td>
+          <td class="detail-row detail-value" style="font-size: 15px;">${formatINR(totalAmount)}</td>
+        </tr>
+        <tr>
+          <td class="detail-row detail-label">Paid Online (${paymentPlan === "ADVANCE" ? "25% Advance" : "Full"})</td>
+          <td class="detail-row detail-value" style="color: #065f46; font-size: 15px;">${formatINR(amountPaid)}</td>
+        </tr>
+        ${amountDue > 0 ? `
+        <tr>
+          <td class="detail-row detail-label">Balance Due at Check-in</td>
+          <td class="detail-row detail-value" style="color: #b54728;">${formatINR(amountDue)}</td>
+        </tr>
+        ` : ""}
+        ${upiRef ? `
+        <tr>
+          <td class="detail-row detail-label">UPI Reference (UTR)</td>
+          <td class="detail-row detail-value" style="font-family: monospace; font-weight: bold; color: #142a1d;">${upiRef}</td>
+        </tr>
+        ` : ""}
+        ${specialRequests ? `
+        <tr>
+          <td class="detail-row detail-label">Special Requests</td>
+          <td class="detail-row detail-value" style="font-size: 13px; font-weight: normal;">${specialRequests}</td>
+        </tr>
+        ` : ""}
+      </table>
+    </div>
+
+    <!-- Actions -->
+    <div style="text-align: center; margin: 28px 0 10px;">
+      <a href="${guestWhatsAppUrl}" class="btn-primary" style="margin-right: 8px;">
+        💬 Message Guest on WhatsApp
+      </a>
+      <a href="${adminUrl}" class="btn-secondary">
+        🔐 Open Host Admin
+      </a>
+    </div>
+  `;
+
+  const html = wrapLuxuryEmailTemplate({
+    title: `🛎️ New Booking: ${confirmationCode} — ${guestName}`,
+    preheader: `New booking ${confirmationCode} received for ${stayType} from ${guestName} (${formatDateShort(checkIn)} → ${formatDateShort(checkOut)}).`,
+    contentHtml,
+  });
+
+  return dispatchEmail({
+    to: hostEmail,
+    subject: `🛎️ New Booking Alert: ${confirmationCode} — ${guestName} (${formatDateShort(checkIn)} → ${formatDateShort(checkOut)})`,
+    html,
+  });
+}
+
+// ─── 6. Template: Host Alert — New Contact Inquiry ───
+export async function sendHostInquiryAlertEmail({
+  name,
+  email,
+  phone,
+  message,
+}: {
+  name: string;
+  email: string;
+  phone: string;
+  message: string;
+}): Promise<boolean> {
+  const hostEmail = process.env.SMTP_USER || COTTAGE.email;
+  const cleanPhone = phone.replace(/[^\d]/g, "");
+  const guestWhatsAppUrl = cleanPhone.length >= 10
+    ? `https://wa.me/${cleanPhone.startsWith("91") ? cleanPhone : `91${cleanPhone}`}?text=${encodeURIComponent(`Hello ${name}! Thank you for contacting VC Cottages Coonoor. How can we assist you?`)}`
+    : `tel:${phone}`;
+
+  const contentHtml = `
+    <div style="margin-bottom: 6px;">
+      <span class="greeting-pill" style="background-color: #fef3c7; border-color: #fde68a; color: #92400e;">📬 Host Alert: New Website Inquiry</span>
+    </div>
+    <h2 class="salutation">New Inquiry from ${name}</h2>
+
+    <p class="lead-paragraph">
+      A visitor submitted an inquiry through the VC Cottages website contact form.
+    </p>
+
+    <!-- Details Card -->
+    <div class="card-box">
+      <table width="100%" cellspacing="0" cellpadding="0">
+        <tr>
+          <td class="detail-row detail-label">Sender Name</td>
+          <td class="detail-row detail-value">${name}</td>
+        </tr>
+        <tr>
+          <td class="detail-row detail-label">Phone</td>
+          <td class="detail-row detail-value"><a href="tel:${phone}" style="color: #142a1d; text-decoration: none; font-weight: bold;">${phone}</a></td>
+        </tr>
+        <tr>
+          <td class="detail-row detail-label">Email</td>
+          <td class="detail-row detail-value"><a href="mailto:${email}" style="color: #647167; text-decoration: none;">${email}</a></td>
+        </tr>
+      </table>
+
+      <div style="margin-top: 16px; padding: 14px; background-color: #ffffff; border-radius: 8px; border: 1px solid #e8dfce;">
+        <p style="margin: 0 0 6px 0; font-size: 11px; font-weight: 700; text-transform: uppercase; color: #786249;">Message:</p>
+        <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #222e26; white-space: pre-wrap;">${message}</p>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div style="text-align: center; margin: 28px 0 10px;">
+      <a href="${guestWhatsAppUrl}" class="btn-primary" style="margin-right: 8px;">
+        💬 Reply on WhatsApp
+      </a>
+      <a href="mailto:${email}?subject=${encodeURIComponent("Re: Inquiry regarding VC Cottages stay")}" class="btn-secondary">
+        ✉️ Reply via Email
+      </a>
+    </div>
+  `;
+
+  const html = wrapLuxuryEmailTemplate({
+    title: `📬 New Website Inquiry from ${name}`,
+    preheader: `New inquiry received from ${name}: "${message.slice(0, 100)}..."`,
+    contentHtml,
+  });
+
+  return dispatchEmail({
+    to: hostEmail,
+    subject: `📬 New Website Inquiry from ${name} (${phone || email})`,
     html,
   });
 }
