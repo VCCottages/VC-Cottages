@@ -17,11 +17,19 @@ import {
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import {
   Lock, Loader2, LogOut, CalendarOff, CalendarCheck2, Inbox, BookOpen,
   IndianRupee, Users, X, RotateCcw, Ban, ListChecks, Wrench, CheckCheck, BadgeCheck, Hourglass,
   Camera, ExternalLink, Mail, Send, Eye, ShieldCheck, Download, Search, Filter,
   Phone, MessageSquare, RefreshCw, Smartphone, Bell, BellRing, Wifi, WifiOff, BarChart3,
-  Calendar, EyeIcon
+  Calendar, EyeIcon, Menu
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { TodaysOperations } from "../admin/TodaysOperations";
@@ -29,6 +37,7 @@ import { InteractiveCalendar } from "../admin/InteractiveCalendar";
 import { AnalyticsTab } from "../admin/AnalyticsTab";
 import { PushNotificationCard } from "../admin/PushNotificationCard";
 import { BookingVoucherDialog } from "../admin/BookingVoucherDialog";
+import { EmailTemplateManager } from "../admin/EmailTemplateManager";
 import { usePushNotifications } from "@/hooks/use-push-notifications";
 import { usePwaInstall } from "@/hooks/use-pwa-install";
 import type { AdminBooking as Booking, BlockedDateRecord as Blocked } from "@/types/admin";
@@ -142,6 +151,8 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
   const [refreshing, setRefreshing] = useState(false);
   const [lastRefreshed, setLastRefreshed] = useState<Date>(new Date());
   const [isOnline, setIsOnline] = useState(true);
+  const [activeTab, setActiveTab] = useState("bookings");
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   // Search & Filtering state
   const [searchQuery, setSearchQuery] = useState("");
@@ -157,11 +168,6 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
   const [cancelTarget, setCancelTarget] = useState<Booking | null>(null);
   const [cancelReason, setCancelReason] = useState("Guest requested cancellation");
   const [cancelling, setCancelling] = useState(false);
-
-  // Test Email State
-  const [testEmailTarget, setTestEmailTarget] = useState("vccottageooty@gmail.com");
-  const [testEmailType, setTestEmailType] = useState<"booking" | "payment" | "cancellation">("booking");
-  const [sendingTestEmail, setSendingTestEmail] = useState(false);
 
   // PWA and Push state
   const { isSubscribed, deviceCount } = usePushNotifications();
@@ -326,43 +332,6 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
     }
   }
 
-  async function handleSendTestEmail(e: React.FormEvent) {
-    e.preventDefault();
-    setSendingTestEmail(true);
-    try {
-      const res = await fetch("/api/admin/email/send-test", {
-        method: "POST",
-        headers: hostHeaders(),
-        body: JSON.stringify({
-          type: testEmailType,
-          email: testEmailTarget,
-          guestName: "Host Admin Test",
-        }),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        toast({
-          title: "Test email dispatched!",
-          description: `Sent ${testEmailType} template to ${testEmailTarget}. Check your inbox.`,
-        });
-      } else {
-        toast({
-          title: "Failed to send email",
-          description: data.error || "Please verify your SMTP settings in .env.",
-          variant: "destructive",
-        });
-      }
-    } catch {
-      toast({
-        title: "Network error",
-        description: "Could not connect to the server.",
-        variant: "destructive",
-      });
-    } finally {
-      setSendingTestEmail(false);
-    }
-  }
-
   // Export Bookings to CSV
   function exportCSV() {
     const headers = [
@@ -480,6 +449,93 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
     (b) => b.status === "CONFIRMED" && b.paymentStatus !== "VERIFIED"
   ).length;
 
+  const groupedTabs = useMemo(() => [
+    {
+      category: "Stays & Operations",
+      items: [
+        {
+          id: "bookings",
+          label: "Bookings",
+          description: "Guest directory, check-ins, payments & vouchers",
+          icon: <BookOpen className="h-4 w-4" />,
+          badge: pendingPayments > 0 ? `${pendingPayments} to verify` : `${bookings.length} stays`,
+          badgeColor: pendingPayments > 0 ? "bg-gold text-bark" : "bg-sand text-bark",
+        },
+        {
+          id: "calendar",
+          label: "Visual Calendar",
+          description: "Occupancy grid, room status & owner hold dates",
+          icon: <Calendar className="h-4 w-4" />,
+          badge: blocked.length > 0 ? `${blocked.length} holds` : null,
+          badgeColor: "bg-sand text-bark",
+        },
+      ],
+    },
+    {
+      category: "Guest Communications",
+      items: [
+        {
+          id: "inquiries",
+          label: "Guest Inquiries",
+          description: "Contact form messages from website visitors",
+          icon: <Inbox className="h-4 w-4" />,
+          badge: newInquiries > 0 ? `${newInquiries} new` : null,
+          badgeColor: "bg-ember text-primary-foreground",
+        },
+        {
+          id: "email",
+          label: "Email & Auto-mail",
+          description: "Edit live booking confirmations, receipts & review templates",
+          icon: <Mail className="h-4 w-4 text-ember" />,
+          badge: "SMTP Active",
+          badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+        },
+      ],
+    },
+    {
+      category: "Business & Alerts",
+      items: [
+        {
+          id: "analytics",
+          label: "Analytics & Revenue",
+          description: "Gross revenue, average stay length & financial performance",
+          icon: <BarChart3 className="h-4 w-4" />,
+          badge: null,
+          badgeColor: "",
+        },
+        {
+          id: "push",
+          label: "PWA & Push Alerts",
+          description: "Instant booking push alerts & registered host devices",
+          icon: isSubscribed ? <BellRing className="h-4 w-4 text-emerald-600" /> : <Bell className="h-4 w-4" />,
+          badge: deviceCount > 0 ? `${deviceCount} device${deviceCount !== 1 ? "s" : ""}` : null,
+          badgeColor: "bg-sand text-bark",
+        },
+      ],
+    },
+    {
+      category: "Content & Website",
+      items: [
+        {
+          id: "uploads",
+          label: "Guest Photos",
+          description: "Photos uploaded to Cloudflare R2 gallery by guests",
+          icon: <Camera className="h-4 w-4" />,
+          badge: uploads.length > 0 ? `${uploads.length} photos` : null,
+          badgeColor: "bg-sand text-bark",
+        },
+        {
+          id: "requests",
+          label: "Site Requests",
+          description: "Website config change requests saved by owner",
+          icon: <ListChecks className="h-4 w-4" />,
+          badge: newConfigReqs > 0 ? `${newConfigReqs} new` : null,
+          badgeColor: "bg-ember text-primary-foreground",
+        },
+      ],
+    },
+  ], [bookings.length, blocked.length, pendingPayments, newInquiries, isSubscribed, deviceCount, uploads.length, newConfigReqs]);
+
   return (
     <div className="anim-fade-up mx-auto max-w-6xl px-4 py-8 sm:px-6 space-y-6">
       {/* Top Bar: Title, PWA & Sync Status, Actions */}
@@ -509,6 +565,20 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
 
         {/* Action Controls */}
         <div className="flex flex-wrap items-center gap-2">
+          {/* Side Menu Button */}
+          <button
+            type="button"
+            onClick={() => setIsMenuOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-semibold text-cocoa transition hover:bg-sand hover:text-bark shadow-2xs"
+            title="Open side menu for all tabs"
+          >
+            <Menu className="h-3.5 w-3.5 text-ember" />
+            <span>All Tabs Menu</span>
+            {(pendingPayments > 0 || newInquiries > 0 || newConfigReqs > 0) && (
+              <span className="h-2 w-2 rounded-full bg-ember animate-pulse" />
+            )}
+          </button>
+
           {canInstall && !isStandalone && (
             <button
               onClick={promptInstall}
@@ -517,6 +587,20 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
               <Download className="h-3.5 w-3.5" /> Install App
             </button>
           )}
+
+          <button
+            onClick={() => setActiveTab("email")}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition",
+              activeTab === "email"
+                ? "border-ember bg-ember text-cream font-semibold shadow-xs"
+                : "border-border bg-card text-cocoa hover:bg-sand hover:text-bark"
+            )}
+            title="Edit automated email templates"
+          >
+            <Mail className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Mail Templates</span>
+          </button>
 
           <button
             onClick={() => load(true)}
@@ -557,69 +641,95 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
       </div>
 
       {/* Main Tabs Navigation */}
-      <Tabs defaultValue="bookings" className="mt-4">
-        <TabsList className="h-auto w-full flex-wrap justify-start gap-1 bg-sand/80 p-1 sm:h-10 sm:w-fit sm:justify-center">
-          <TabsTrigger value="bookings" className="gap-1.5 text-xs sm:text-sm">
-            <BookOpen className="h-4 w-4" /> Bookings ({bookings.length})
-            {pendingPayments > 0 && (
-              <span
-                className="ml-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold px-1 text-[10px] font-bold text-bark"
-                title="UPI payments waiting for verification"
-              >
-                {pendingPayments}
-              </span>
-            )}
-          </TabsTrigger>
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-4">
+        <div className="w-full overflow-x-auto pb-1.5 scrollbar-none">
+          <TabsList className="inline-flex h-auto min-h-11 items-center justify-start gap-1 rounded-2xl border border-border/80 bg-card p-1.5 shadow-2xs">
+            <TabsTrigger
+              value="bookings"
+              className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-medium whitespace-nowrap transition-all data-[state=active]:bg-sand data-[state=active]:text-bark data-[state=active]:shadow-xs data-[state=active]:font-semibold text-muted-foreground hover:text-bark hover:bg-sand/50"
+            >
+              <BookOpen className="h-4 w-4" /> Bookings ({bookings.length})
+              {pendingPayments > 0 && (
+                <span
+                  className="ml-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold px-1 text-[10px] font-bold text-bark"
+                  title="UPI payments waiting for verification"
+                >
+                  {pendingPayments}
+                </span>
+              )}
+            </TabsTrigger>
 
-          <TabsTrigger value="calendar" className="gap-1.5 text-xs sm:text-sm">
-            <Calendar className="h-4 w-4" /> Visual Calendar
-          </TabsTrigger>
+            <TabsTrigger
+              value="calendar"
+              className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-medium whitespace-nowrap transition-all data-[state=active]:bg-sand data-[state=active]:text-bark data-[state=active]:shadow-xs data-[state=active]:font-semibold text-muted-foreground hover:text-bark hover:bg-sand/50"
+            >
+              <Calendar className="h-4 w-4" /> Visual Calendar
+            </TabsTrigger>
 
-          <TabsTrigger value="analytics" className="gap-1.5 text-xs sm:text-sm">
-            <BarChart3 className="h-4 w-4" /> Analytics &amp; Revenue
-          </TabsTrigger>
+            <TabsTrigger
+              value="inquiries"
+              className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-medium whitespace-nowrap transition-all data-[state=active]:bg-sand data-[state=active]:text-bark data-[state=active]:shadow-xs data-[state=active]:font-semibold text-muted-foreground hover:text-bark hover:bg-sand/50"
+            >
+              <Inbox className="h-4 w-4" /> Inquiries
+              {newInquiries > 0 && (
+                <span className="ml-1 flex h-4 w-4 items-center justify-center rounded-full bg-ember text-[10px] font-bold text-primary-foreground">
+                  {newInquiries}
+                </span>
+              )}
+            </TabsTrigger>
 
-          <TabsTrigger value="push" className="gap-1.5 text-xs sm:text-sm">
-            {isSubscribed ? <BellRing className="h-4 w-4 text-emerald-600" /> : <Bell className="h-4 w-4" />}
-            PWA &amp; Push
-            {deviceCount > 0 && (
-              <span className="ml-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-sand px-1 text-[10px] font-bold text-bark">
-                {deviceCount}
-              </span>
-            )}
-          </TabsTrigger>
+            <TabsTrigger
+              value="email"
+              className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-medium whitespace-nowrap transition-all data-[state=active]:bg-sand data-[state=active]:text-bark data-[state=active]:shadow-xs data-[state=active]:font-semibold text-muted-foreground hover:text-bark hover:bg-sand/50"
+            >
+              <Mail className="h-4 w-4 text-ember" /> Email &amp; Auto-mail
+            </TabsTrigger>
 
-          <TabsTrigger value="inquiries" className="gap-1.5 text-xs sm:text-sm">
-            <Inbox className="h-4 w-4" /> Inquiries
-            {newInquiries > 0 && (
-              <span className="ml-1 flex h-4 w-4 items-center justify-center rounded-full bg-ember text-[10px] font-bold text-primary-foreground">
-                {newInquiries}
-              </span>
-            )}
-          </TabsTrigger>
+            <TabsTrigger
+              value="analytics"
+              className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-medium whitespace-nowrap transition-all data-[state=active]:bg-sand data-[state=active]:text-bark data-[state=active]:shadow-xs data-[state=active]:font-semibold text-muted-foreground hover:text-bark hover:bg-sand/50"
+            >
+              <BarChart3 className="h-4 w-4" /> Analytics &amp; Revenue
+            </TabsTrigger>
 
-          <TabsTrigger value="requests" className="gap-1.5 text-xs sm:text-sm">
-            <ListChecks className="h-4 w-4" /> Site Requests
-            {newConfigReqs > 0 && (
-              <span className="ml-1 flex h-4 w-4 items-center justify-center rounded-full bg-ember text-[10px] font-bold text-primary-foreground">
-                {newConfigReqs}
-              </span>
-            )}
-          </TabsTrigger>
+            <TabsTrigger
+              value="push"
+              className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-medium whitespace-nowrap transition-all data-[state=active]:bg-sand data-[state=active]:text-bark data-[state=active]:shadow-xs data-[state=active]:font-semibold text-muted-foreground hover:text-bark hover:bg-sand/50"
+            >
+              {isSubscribed ? <BellRing className="h-4 w-4 text-emerald-600" /> : <Bell className="h-4 w-4" />}
+              PWA &amp; Push
+              {deviceCount > 0 && (
+                <span className="ml-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-sand px-1 text-[10px] font-bold text-bark">
+                  {deviceCount}
+                </span>
+              )}
+            </TabsTrigger>
 
-          <TabsTrigger value="uploads" className="gap-1.5 text-xs sm:text-sm">
-            <Camera className="h-4 w-4" /> Guest Photos
-            {uploads.length > 0 && (
-              <span className="ml-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-sand px-1 text-[10px] font-bold text-bark">
-                {uploads.length}
-              </span>
-            )}
-          </TabsTrigger>
+            <TabsTrigger
+              value="uploads"
+              className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-medium whitespace-nowrap transition-all data-[state=active]:bg-sand data-[state=active]:text-bark data-[state=active]:shadow-xs data-[state=active]:font-semibold text-muted-foreground hover:text-bark hover:bg-sand/50"
+            >
+              <Camera className="h-4 w-4" /> Guest Photos
+              {uploads.length > 0 && (
+                <span className="ml-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-sand px-1 text-[10px] font-bold text-bark">
+                  {uploads.length}
+                </span>
+              )}
+            </TabsTrigger>
 
-          <TabsTrigger value="email" className="gap-1.5 text-xs sm:text-sm">
-            <Mail className="h-4 w-4" /> Email &amp; Auto-mail
-          </TabsTrigger>
-        </TabsList>
+            <TabsTrigger
+              value="requests"
+              className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-medium whitespace-nowrap transition-all data-[state=active]:bg-sand data-[state=active]:text-bark data-[state=active]:shadow-xs data-[state=active]:font-semibold text-muted-foreground hover:text-bark hover:bg-sand/50"
+            >
+              <ListChecks className="h-4 w-4" /> Site Requests
+              {newConfigReqs > 0 && (
+                <span className="ml-1 flex h-4 w-4 items-center justify-center rounded-full bg-ember text-[10px] font-bold text-primary-foreground">
+                  {newConfigReqs}
+                </span>
+              )}
+            </TabsTrigger>
+          </TabsList>
+        </div>
 
         {/* ── TAB 1: BOOKINGS ── */}
         <TabsContent value="bookings" className="mt-4 space-y-4">
@@ -1064,6 +1174,34 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
           )}
         </TabsContent>
 
+        {/* ── TAB: EMAIL & AUTO-MAIL ── */}
+        <TabsContent value="email" className="mt-4 space-y-6">
+          <div className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                  <ShieldCheck className="h-6 w-6" />
+                </div>
+                <div>
+                  <h3 className="font-display text-lg font-semibold text-bark">Automated Email Engine (SMTP)</h3>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Connected to Gmail SMTP · Authenticated as <strong className="font-mono text-bark">vccottageooty@gmail.com</strong>
+                  </p>
+                </div>
+              </div>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                <BadgeCheck className="h-3.5 w-3.5" /> Engine Active &amp; Ready
+              </span>
+            </div>
+            <p className="mt-4 text-xs text-muted-foreground leading-relaxed">
+              Whenever a guest reserves a stay, verifies a UPI transfer, or cancels a booking, an authentic luxury branded HTML email with the gold crest logo is automatically dispatched from reception. Edit and update any template below; changes take effect immediately on live automated emails.
+            </p>
+          </div>
+
+          {/* Interactive Email Templates Editor with Live Preview */}
+          <EmailTemplateManager />
+        </TabsContent>
+
         {/* ── TAB 6: SITE CONFIG REQUESTS ── */}
         <TabsContent value="requests" className="mt-4">
           <p className="mb-4 rounded-xl bg-sand/60 px-4 py-3 text-sm text-cocoa">
@@ -1203,155 +1341,6 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
             </div>
           )}
         </TabsContent>
-
-        {/* ── TAB 8: EMAIL & AUTO-MAIL ── */}
-        <TabsContent value="email" className="mt-4 space-y-6">
-          <div className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                  <ShieldCheck className="h-6 w-6" />
-                </div>
-                <div>
-                  <h3 className="font-display text-lg font-semibold text-bark">Automated Email Engine (SMTP)</h3>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    Connected to Gmail SMTP · Authenticated as <strong className="font-mono text-bark">vccottageooty@gmail.com</strong>
-                  </p>
-                </div>
-              </div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300">
-                <BadgeCheck className="h-3.5 w-3.5" /> Engine Active &amp; Ready
-              </span>
-            </div>
-            <p className="mt-4 text-xs text-muted-foreground leading-relaxed">
-              Whenever a guest reserves a stay, verifies a UPI transfer, or cancels a booking, an authentic luxury branded HTML email with the gold crest logo is automatically dispatched from reception. New booking &amp; contact inquiries also trigger instant alerts to host email.
-            </p>
-          </div>
-
-          <div>
-            <h4 className="font-display text-base font-semibold text-bark mb-3">Live Template Previews</h4>
-            <div className="grid gap-4 sm:grid-cols-3">
-              <div className="rounded-xl border border-border bg-card p-4 flex flex-col justify-between shadow-xs">
-                <div>
-                  <span className="inline-block rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-bold text-amber-700 dark:text-amber-300">
-                    Booking Placed
-                  </span>
-                  <h5 className="mt-2 text-sm font-semibold text-bark">Reservation Received</h5>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Sent instantly to the guest when they complete the checkout form on the site.
-                  </p>
-                </div>
-                <a
-                  href="/api/admin/email/preview?type=booking"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-4 inline-flex items-center justify-center gap-1.5 rounded-lg border border-border bg-secondary/60 px-3 py-2 text-xs font-semibold text-bark hover:bg-secondary transition"
-                >
-                  <Eye className="h-3.5 w-3.5" /> Preview Template <ExternalLink className="h-3 w-3 opacity-60" />
-                </a>
-              </div>
-
-              <div className="rounded-xl border border-border bg-card p-4 flex flex-col justify-between shadow-xs">
-                <div>
-                  <span className="inline-block rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
-                    Payment Verified
-                  </span>
-                  <h5 className="mt-2 text-sm font-semibold text-bark">Official Payment Receipt</h5>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Sent automatically when Reception clicks &ldquo;Verify payment&rdquo; in the bookings table.
-                  </p>
-                </div>
-                <a
-                  href="/api/admin/email/preview?type=payment"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-4 inline-flex items-center justify-center gap-1.5 rounded-lg border border-border bg-secondary/60 px-3 py-2 text-xs font-semibold text-bark hover:bg-secondary transition"
-                >
-                  <Eye className="h-3.5 w-3.5" /> Preview Template <ExternalLink className="h-3 w-3 opacity-60" />
-                </a>
-              </div>
-
-              <div className="rounded-xl border border-border bg-card p-4 flex flex-col justify-between shadow-xs">
-                <div>
-                  <span className="inline-block rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[11px] font-bold text-rose-700 dark:text-rose-300">
-                    Cancellation Notice
-                  </span>
-                  <h5 className="mt-2 text-sm font-semibold text-bark">Reservation Cancelled</h5>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Includes the host&apos;s custom reason and refund instructions for advance payments.
-                  </p>
-                </div>
-                <a
-                  href="/api/admin/email/preview?type=cancellation"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-4 inline-flex items-center justify-center gap-1.5 rounded-lg border border-border bg-secondary/60 px-3 py-2 text-xs font-semibold text-bark hover:bg-secondary transition"
-                >
-                  <Eye className="h-3.5 w-3.5" /> Preview Template <ExternalLink className="h-3 w-3 opacity-60" />
-                </a>
-              </div>
-            </div>
-          </div>
-
-          {/* Test Email Form */}
-          <div className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-sm">
-            <h4 className="font-display text-base font-semibold text-bark">Send a Live Test Email</h4>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              Verify your SMTP connection and test how the luxury design renders in your personal inbox.
-            </p>
-
-            <form onSubmit={handleSendTestEmail} className="mt-4 grid gap-4 sm:grid-cols-3">
-              <div>
-                <Label htmlFor="testEmailType" className="text-xs font-semibold text-bark">
-                  Email Template
-                </Label>
-                <select
-                  id="testEmailType"
-                  value={testEmailType}
-                  onChange={(e) => setTestEmailType(e.target.value as any)}
-                  className="mt-1.5 h-10 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus:outline-none"
-                >
-                  <option value="booking">Reservation Confirmed</option>
-                  <option value="payment">Payment Verified Receipt</option>
-                  <option value="cancellation">Cancellation Notice</option>
-                </select>
-              </div>
-
-              <div>
-                <Label htmlFor="testEmailTarget" className="text-xs font-semibold text-bark">
-                  Recipient Email
-                </Label>
-                <Input
-                  id="testEmailTarget"
-                  type="email"
-                  value={testEmailTarget}
-                  onChange={(e) => setTestEmailTarget(e.target.value)}
-                  placeholder="name@gmail.com"
-                  className="mt-1.5"
-                  required
-                />
-              </div>
-
-              <div className="flex items-end">
-                <button
-                  type="submit"
-                  disabled={sendingTestEmail}
-                  className="flex h-10 w-full items-center justify-center gap-2 rounded-md bg-bark px-4 text-xs font-semibold text-cream shadow-sm hover:bg-bark/90 disabled:opacity-50 transition"
-                >
-                  {sendingTestEmail ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" /> Dispatching...
-                    </>
-                  ) : (
-                    <>
-                      <Send className="h-3.5 w-3.5" /> Dispatch Test Email
-                    </>
-                  )}
-                </button>
-              </div>
-            </form>
-          </div>
-        </TabsContent>
       </Tabs>
 
       {/* Booking Voucher Dialog */}
@@ -1448,6 +1437,130 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Side Menu Drawer for All Tabs */}
+      <Sheet open={isMenuOpen} onOpenChange={setIsMenuOpen}>
+        <SheetContent
+          side="left"
+          className="w-[88vw] sm:max-w-md p-0 flex flex-col bg-card border-r border-border text-foreground"
+        >
+          {/* Drawer Header */}
+          <SheetHeader className="p-5 border-b border-border bg-sand/30 text-left">
+            <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-bark text-gold shadow-xs shrink-0">
+                <Menu className="h-5 w-5" />
+              </div>
+              <div>
+                <SheetTitle className="font-display text-lg font-bold text-bark">
+                  Host Dashboard
+                </SheetTitle>
+                <SheetDescription className="text-xs text-muted-foreground mt-0.5">
+                  VC Cottages Coonoor · All 8 Sections
+                </SheetDescription>
+              </div>
+            </div>
+          </SheetHeader>
+
+          {/* Grouped Tabs Directory (Scrollable) */}
+          <div className="flex-1 overflow-y-auto p-4 space-y-5 nice-scroll">
+            {groupedTabs.map((group) => (
+              <div key={group.category} className="space-y-1.5">
+                <p className="px-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                  {group.category}
+                </p>
+                <div className="space-y-1">
+                  {group.items.map((tab) => {
+                    const isActive = activeTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => {
+                          setActiveTab(tab.id);
+                          setIsMenuOpen(false);
+                        }}
+                        className={cn(
+                          "w-full flex items-start gap-3 rounded-xl p-3 text-left transition-all",
+                          isActive
+                            ? "bg-sand border border-gold/40 shadow-2xs font-medium text-bark"
+                            : "hover:bg-sand/40 border border-transparent text-cocoa hover:text-bark"
+                        )}
+                      >
+                        <div
+                          className={cn(
+                            "mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition",
+                            isActive
+                              ? "bg-ember text-primary-foreground shadow-2xs"
+                              : "bg-sand text-cocoa"
+                          )}
+                        >
+                          {tab.icon}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className={cn("text-xs sm:text-sm font-semibold", isActive ? "text-bark" : "text-cocoa")}>
+                              {tab.label}
+                            </span>
+                            {tab.badge && (
+                              <span
+                                className={cn(
+                                  "rounded-full px-2 py-0.5 text-[10px] font-bold shrink-0",
+                                  tab.badgeColor
+                                )}
+                              >
+                                {tab.badge}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-muted-foreground line-clamp-1 mt-0.5">
+                            {tab.description}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Drawer Footer with Status & Actions */}
+          <SheetFooter className="p-4 border-t border-border bg-sand/20 flex flex-col gap-2">
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <span className="flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                Gmail SMTP Active
+              </span>
+              <span className="font-mono text-[11px] truncate max-w-[170px]">vccottageooty@gmail.com</span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  load(true);
+                  setIsMenuOpen(false);
+                }}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-3 py-2 text-xs font-semibold text-cocoa hover:bg-sand transition"
+              >
+                <RefreshCw className={cn("h-3.5 w-3.5", refreshing && "animate-spin text-ember")} />
+                Refresh Data
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsMenuOpen(false);
+                  onLogout();
+                }}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-3 py-2 text-xs font-semibold text-destructive hover:bg-destructive/10 transition"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                Log out
+              </button>
+            </div>
+          </SheetFooter>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

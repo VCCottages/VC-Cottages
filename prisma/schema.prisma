@@ -91,3 +91,20 @@ model PushSubscription {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
+
+model EmailTemplate {
+  id          String   @id @default(cuid())
+  key         String   @unique // booking | payment | cancellation | checkout_review | host_alert_booking | host_alert_inquiry
+  name        String
+  description String?
+  subject     String
+  preheader   String?
+  badgeText   String?
+  headline    String?
+  bodyText    String   @db.Text
+  noticeText  String?  @db.Text
+  footerQuote String?  @db.Text
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}

@@ -2,6 +2,8 @@ import nodemailer from "nodemailer";
 import path from "path";
 import fs from "fs";
 import { COTTAGE, formatINR, formatDateShort, whatsappLink } from "@/lib/cottage";
+import { getEffectiveTemplate } from "./emailTemplates";
+import { renderEmail } from "./emailRenderer";
 
 // ─── SMTP Transporter Setup ───
 const SMTP_HOST = process.env.SMTP_HOST || (process.env.SMTP_USER?.endsWith("@gmail.com") ? "smtp.gmail.com" : "");
@@ -289,22 +291,7 @@ export function wrapLuxuryEmailTemplate({
 }
 
 // ─── 1. Template: Booking Confirmation (New Booking Placed) ───
-export async function sendBookingConfirmationEmail({
-  guestName,
-  guestEmail,
-  confirmationCode,
-  mode,
-  roomType,
-  checkIn,
-  checkOut,
-  nights,
-  guests,
-  totalAmount,
-  amountPaid,
-  amountDue,
-  paymentPlan,
-  paymentStatus,
-}: {
+export async function sendBookingConfirmationEmail(params: {
   guestName: string;
   guestEmail: string;
   confirmationCode: string;
@@ -320,123 +307,38 @@ export async function sendBookingConfirmationEmail({
   paymentPlan: string;
   paymentStatus: string;
 }): Promise<boolean> {
-  const stayType = mode.toUpperCase() === "ROOM" ? (roomType || "Private Bedroom") : "The Entire Villa (5 Bedrooms)";
-  const isPending = paymentStatus === "PENDING";
-  const whatsappUrl = whatsappLink(`Hi VC Cottages! I just booked ${confirmationCode} (${formatDateShort(checkIn)} → ${formatDateShort(checkOut)}). Looking forward to staying!`);
-  const mapsUrl = "https://www.google.com/maps/search/?api=1&query=11.342329,76.761467";
+  const stayType =
+    params.mode.toUpperCase() === "ROOM"
+      ? params.roomType || "Private Bedroom"
+      : "The Entire Villa (5 Bedrooms)";
 
-  const contentHtml = `
-    <div style="margin-bottom: 6px;">
-      <span class="greeting-pill">Vanakkam &amp; Greetings from Coonoor</span>
-    </div>
-    <h2 class="salutation">Dear ${guestName},</h2>
-
-    <p class="lead-paragraph">
-      We are delighted to receive your booking for <strong>${stayType}</strong>. Your mountain escape is in good hands — our team at Bengal 7 Acre is already preparing for your arrival.
-    </p>
-
-    <!-- Reservation Card -->
-    <div class="card-box">
-      <div class="code-banner">
-        <p class="code-label">Booking Confirmation Code</p>
-        <p class="code-value">${confirmationCode}</p>
-      </div>
-
-      <table width="100%" cellspacing="0" cellpadding="0">
-        <tr>
-          <td class="detail-row detail-label">Stay Type</td>
-          <td class="detail-row detail-value">${stayType}</td>
-        </tr>
-        <tr>
-          <td class="detail-row detail-label">Check-in</td>
-          <td class="detail-row detail-value">${formatDateShort(checkIn)} <span style="font-size:12px;font-weight:normal;color:#9aa89f;">(from 1:00 PM)</span></td>
-        </tr>
-        <tr>
-          <td class="detail-row detail-label">Check-out</td>
-          <td class="detail-row detail-value">${formatDateShort(checkOut)} <span style="font-size:12px;font-weight:normal;color:#9aa89f;">(by 11:00 AM)</span></td>
-        </tr>
-        <tr>
-          <td class="detail-row detail-label">Duration &amp; Party</td>
-          <td class="detail-row detail-value">${nights} Night${nights > 1 ? "s" : ""} &nbsp;·&nbsp; ${guests} Guest${guests > 1 ? "s" : ""}</td>
-        </tr>
-        <tr>
-          <td class="detail-row detail-label">Total Amount</td>
-          <td class="detail-row detail-value" style="font-size: 15px; color: #fdf6e2;">${formatINR(totalAmount)}</td>
-        </tr>
-        <tr>
-          <td class="detail-row detail-label">Amount Paid (${paymentPlan === "ADVANCE" ? "25% Advance" : "Full"})</td>
-          <td class="detail-row detail-value" style="color: #4ade80;">${formatINR(amountPaid)}</td>
-        </tr>
-        ${amountDue > 0 ? `
-        <tr>
-          <td class="detail-row detail-label">Balance Payable at Check-in</td>
-          <td class="detail-row detail-value" style="color: #f87171; font-size: 15px;">${formatINR(amountDue)}</td>
-        </tr>
-        ` : ""}
-        <tr>
-          <td class="detail-row detail-label">Status</td>
-          <td class="detail-row detail-value">
-            <span class="badge-status ${isPending ? "badge-pending" : "badge-confirmed"}">
-              ${isPending ? "Payment Pending Verification" : "Confirmed"}
-            </span>
-          </td>
-        </tr>
-      </table>
-    </div>
-
-    ${isPending ? `
-    <div style="background-color: #261c0c; border: 1px solid #694a15; border-radius: 10px; padding: 14px 16px; margin: 18px 0; font-size: 13px; color: #fcd34d; line-height: 1.5;">
-      <strong>UPI Payment Verification:</strong> Our reception checks UPI transfers manually. Once verified, you will receive an updated confirmation receipt.
-    </div>
-    ` : ""}
-
-    <!-- Complimentary Amenities Card -->
-    <div class="perks-grid">
-      <p style="margin: 0 0 10px 0; font-weight: 700; color: #d4af37; font-size: 13px; text-transform: uppercase; letter-spacing: 0.8px;">
-        Included With Your Stay:
-      </p>
-      <div class="perk-item">☕ <strong>Hot Nilgiris Breakfast</strong> — Fresh homemade breakfast served every morning.</div>
-      <div class="perk-item">🔥 <strong>Campfire &amp; Sunset Deck</strong> — 360° valley viewpoints and evening bonfires.</div>
-      <div class="perk-item">📶 <strong>Fast Wi-Fi &amp; Free Parking</strong> — Secure step-free parking inside property gates.</div>
-      <div class="perk-item">🚕 <strong>Local Travel Assistance</strong> — Free Coonoor station pickup; Coimbatore cab on request.</div>
-    </div>
-
-    <!-- Actions -->
-    <div style="text-align: center; margin: 28px 0 10px;">
-      <a href="${whatsappUrl}" class="btn-primary">
-        💬 Message Host on WhatsApp
-      </a>
-      <a href="${mapsUrl}" class="btn-secondary">
-        📍 Get Directions
-      </a>
-    </div>
-  `;
-
-  const html = wrapLuxuryEmailTemplate({
-    title: `Reservation Received — VC Cottages (${confirmationCode})`,
-    preheader: `Vanakkam ${guestName}! Your booking ${confirmationCode} for ${stayType} has been received.`,
-    contentHtml,
+  const template = await getEffectiveTemplate("booking");
+  const rendered = renderEmail(template, {
+    guestName: params.guestName,
+    guestEmail: params.guestEmail,
+    confirmationCode: params.confirmationCode,
+    stayType,
+    roomType: params.roomType,
+    checkIn: formatDateShort(params.checkIn),
+    checkOut: formatDateShort(params.checkOut),
+    nights: params.nights,
+    guests: params.guests,
+    totalAmount: formatINR(params.totalAmount),
+    amountPaid: formatINR(params.amountPaid),
+    amountDue: formatINR(params.amountDue),
+    paymentPlan: params.paymentPlan === "ADVANCE" ? "25% Advance" : "Full",
+    paymentStatus: params.paymentStatus === "VERIFIED" ? "Verified" : "Pending Verification",
   });
 
   return dispatchEmail({
-    to: guestEmail,
-    subject: `Booking Confirmation — VC Cottages (${confirmationCode})`,
-    html,
+    to: params.guestEmail,
+    subject: rendered.subject,
+    html: rendered.html,
   });
 }
 
 // ─── 2. Template: Payment Verified Receipt ───
-export async function sendPaymentVerifiedEmail({
-  guestName,
-  guestEmail,
-  confirmationCode,
-  mode,
-  roomType,
-  checkIn,
-  checkOut,
-  amountPaid,
-  amountDue,
-}: {
+export async function sendPaymentVerifiedEmail(params: {
   guestName: string;
   guestEmail: string;
   confirmationCode: string;
@@ -447,89 +349,33 @@ export async function sendPaymentVerifiedEmail({
   amountPaid: number;
   amountDue: number;
 }): Promise<boolean> {
-  const stayType = mode.toUpperCase() === "ROOM" ? (roomType || "Private Bedroom") : "The Entire Villa";
-  const whatsappUrl = whatsappLink(`Hi VC Cottages! Checking on my verified booking ${confirmationCode}.`);
+  const stayType =
+    params.mode.toUpperCase() === "ROOM"
+      ? params.roomType || "Private Bedroom"
+      : "The Entire Villa (5 Bedrooms)";
 
-  const contentHtml = `
-    <div style="margin-bottom: 6px;">
-      <span class="greeting-pill" style="background-color: #0f2b1d; border-color: #165b38; color: #6ee7b7;">Payment Verified &amp; Confirmed</span>
-    </div>
-    <h2 class="salutation">Dear ${guestName},</h2>
-
-    <p class="lead-paragraph">
-      Wonderful news! We have verified your payment of <strong>${formatINR(amountPaid)}</strong> for reservation <strong>${confirmationCode}</strong>. Your stay at VC Cottages is officially secured.
-    </p>
-
-    <!-- Verified Payment Card -->
-    <div class="card-box">
-      <div class="code-banner" style="border-color: #059669; background-color: #0f241a;">
-        <p class="code-label" style="color: #34d399;">Booking Reference</p>
-        <p class="code-value" style="color: #6ee7b7;">${confirmationCode}</p>
-      </div>
-
-      <table width="100%" cellspacing="0" cellpadding="0">
-        <tr>
-          <td class="detail-row detail-label">Stay Type</td>
-          <td class="detail-row detail-value">${stayType}</td>
-        </tr>
-        <tr>
-          <td class="detail-row detail-label">Check-in</td>
-          <td class="detail-row detail-value">${formatDateShort(checkIn)} <span style="font-size:12px;font-weight:normal;color:#9aa89f;">(1:00 PM)</span></td>
-        </tr>
-        <tr>
-          <td class="detail-row detail-label">Check-out</td>
-          <td class="detail-row detail-value">${formatDateShort(checkOut)} <span style="font-size:12px;font-weight:normal;color:#9aa89f;">(11:00 AM)</span></td>
-        </tr>
-        <tr>
-          <td class="detail-row detail-label">Amount Paid</td>
-          <td class="detail-row detail-value" style="color: #4ade80; font-size: 15px;">${formatINR(amountPaid)} (Verified)</td>
-        </tr>
-        <tr>
-          <td class="detail-row detail-label">Balance Due at Check-in</td>
-          <td class="detail-row detail-value" style="${amountDue > 0 ? "color: #f87171;" : "color: #4ade80;"}">
-            ${amountDue > 0 ? formatINR(amountDue) : "₹0 (Paid in Full)"}
-          </td>
-        </tr>
-      </table>
-    </div>
-
-    <p style="font-size: 14.5px; line-height: 1.65; color: #d6ded8;">
-      The kettle will be on and the fireplace ready when you arrive in the hills. If you need assistance with transportation, early check-in, or food preferences, message our team anytime.
-    </p>
-
-    <div style="text-align: center; margin: 28px 0 10px;">
-      <a href="${whatsappUrl}" class="btn-primary">
-        💬 Connect with Host on WhatsApp
-      </a>
-    </div>
-  `;
-
-  const html = wrapLuxuryEmailTemplate({
-    title: `Payment Verified — VC Cottages (${confirmationCode})`,
-    preheader: `Thank you ${guestName}! Your payment of ${formatINR(amountPaid)} for booking ${confirmationCode} has been verified.`,
-    contentHtml,
+  const template = await getEffectiveTemplate("payment");
+  const rendered = renderEmail(template, {
+    guestName: params.guestName,
+    guestEmail: params.guestEmail,
+    confirmationCode: params.confirmationCode,
+    stayType,
+    roomType: params.roomType,
+    checkIn: formatDateShort(params.checkIn),
+    checkOut: formatDateShort(params.checkOut),
+    amountPaid: formatINR(params.amountPaid),
+    amountDue: formatINR(params.amountDue),
   });
 
   return dispatchEmail({
-    to: guestEmail,
-    subject: `Payment Verified — VC Cottages (${confirmationCode})`,
-    html,
+    to: params.guestEmail,
+    subject: rendered.subject,
+    html: rendered.html,
   });
 }
 
 // ─── 3. Template: Cancellation Notice with Reason ───
-export async function sendCancellationEmail({
-  guestName,
-  guestEmail,
-  confirmationCode,
-  mode,
-  roomType,
-  checkIn,
-  checkOut,
-  cancellationReason,
-  totalAmount,
-  amountPaid,
-}: {
+export async function sendCancellationEmail(params: {
   guestName: string;
   guestEmail: string;
   confirmationCode: string;
@@ -541,85 +387,29 @@ export async function sendCancellationEmail({
   totalAmount: number;
   amountPaid: number;
 }): Promise<boolean> {
-  const stayType = mode.toUpperCase() === "ROOM" ? (roomType || "Private Bedroom") : "The Entire Villa";
-  const reasonText = cancellationReason || "Reservation cancelled by the property host.";
-  const whatsappUrl = whatsappLink(`Hi VC Cottages! Inquiry regarding cancelled reservation ${confirmationCode} (${formatDateShort(checkIn)} → ${formatDateShort(checkOut)}).`);
+  const stayType =
+    params.mode.toUpperCase() === "ROOM"
+      ? params.roomType || "Private Bedroom"
+      : "The Entire Villa (5 Bedrooms)";
 
-  const contentHtml = `
-    <div style="margin-bottom: 6px;">
-      <span class="greeting-pill" style="background-color: #2e0f0f; border-color: #6b1e1e; color: #fca5a5;">Reservation Cancelled</span>
-    </div>
-    <h2 class="salutation">Dear ${guestName},</h2>
-
-    <p class="lead-paragraph">
-      We are writing to notify you that your reservation with reference <strong>${confirmationCode}</strong> at VC Cottages has been cancelled.
-    </p>
-
-    <!-- Reason Box -->
-    <div class="reason-card">
-      <div style="font-size: 11px; font-weight: 700; color: #f87171; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 5px;">
-        Reason for Cancellation:
-      </div>
-      <p style="font-size: 14.5px; font-weight: 600; color: #fca5a5; margin: 0; line-height: 1.5;">
-        ${reasonText}
-      </p>
-    </div>
-
-    <!-- Booking Summary Card -->
-    <div class="card-box">
-      <table width="100%" cellspacing="0" cellpadding="0">
-        <tr>
-          <td class="detail-row detail-label">Confirmation Code</td>
-          <td class="detail-row detail-value" style="font-family: monospace;">${confirmationCode}</td>
-        </tr>
-        <tr>
-          <td class="detail-row detail-label">Stay Type</td>
-          <td class="detail-row detail-value">${stayType}</td>
-        </tr>
-        <tr>
-          <td class="detail-row detail-label">Original Dates</td>
-          <td class="detail-row detail-value">${formatDateShort(checkIn)} &rarr; ${formatDateShort(checkOut)}</td>
-        </tr>
-        <tr>
-          <td class="detail-row detail-label">Total Amount</td>
-          <td class="detail-row detail-value">${formatINR(totalAmount)}</td>
-        </tr>
-        ${amountPaid > 0 ? `
-        <tr>
-          <td class="detail-row detail-label">Amount Paid Online</td>
-          <td class="detail-row detail-value" style="color: #f87171; font-weight: 700;">${formatINR(amountPaid)}</td>
-        </tr>
-        ` : ""}
-      </table>
-    </div>
-
-    ${amountPaid > 0 ? `
-    <div style="background-color: #261c0c; border: 1px solid #694a15; border-radius: 10px; padding: 14px 16px; margin: 18px 0; font-size: 13px; color: #fcd34d; line-height: 1.5;">
-      <strong>Advance Payment Refund:</strong> If you made an online advance payment of <strong>${formatINR(amountPaid)}</strong>, our management team is processing your refund according to our policy. Please tap below to share your UPI / account details with Reception.
-    </div>
-    ` : ""}
-
-    <p style="font-size: 14.5px; line-height: 1.65; color: #d6ded8;">
-      If you did not request this cancellation, or if you would like to reschedule for different dates in Coonoor, our host is available to assist you.
-    </p>
-
-    <div style="text-align: center; margin: 28px 0 10px;">
-      <a href="${whatsappUrl}" class="btn-primary">
-        💬 Chat with Host on WhatsApp
-      </a>
-    </div>
-  `;
-
-  const html = wrapLuxuryEmailTemplate({
-    title: `Booking Cancellation — VC Cottages (${confirmationCode})`,
-    preheader: `Booking ${confirmationCode} at VC Cottages has been cancelled. Reason: ${reasonText}`,
-    contentHtml,
+  const template = await getEffectiveTemplate("cancellation");
+  const rendered = renderEmail(template, {
+    guestName: params.guestName,
+    guestEmail: params.guestEmail,
+    confirmationCode: params.confirmationCode,
+    stayType,
+    roomType: params.roomType,
+    checkIn: formatDateShort(params.checkIn),
+    checkOut: formatDateShort(params.checkOut),
+    cancellationReason: params.cancellationReason || "Cancelled by host",
+    totalAmount: formatINR(params.totalAmount),
+    amountPaid: formatINR(params.amountPaid),
   });
 
   return dispatchEmail({
-    to: guestEmail,
-    subject: `Booking Cancellation — VC Cottages (${confirmationCode})`,
-    html,
+    to: params.guestEmail,
+    subject: rendered.subject,
+    html: rendered.html,
   });
 }
 
@@ -677,24 +467,7 @@ export async function sendHostPersonalMessageEmail({
 }
 
 // ─── 5. Template: Host Alert — New Booking Received ───
-export async function sendHostNewBookingAlertEmail({
-  guestName,
-  guestEmail,
-  guestPhone,
-  confirmationCode,
-  mode,
-  roomType,
-  checkIn,
-  checkOut,
-  nights,
-  guests,
-  totalAmount,
-  amountPaid,
-  amountDue,
-  paymentPlan,
-  upiRef,
-  specialRequests,
-}: {
+export async function sendHostNewBookingAlertEmail(params: {
   guestName: string;
   guestEmail: string;
   guestPhone: string;
@@ -712,195 +485,64 @@ export async function sendHostNewBookingAlertEmail({
   upiRef?: string | null;
   specialRequests?: string | null;
 }): Promise<boolean> {
-  const stayType = mode.toUpperCase() === "ROOM" ? (roomType || "Private Bedroom") : "The Entire Villa (5 Bedrooms)";
   const hostEmail = process.env.SMTP_USER || COTTAGE.email;
-  const guestCleanPhone = guestPhone.replace(/[^\d]/g, "");
-  const guestWhatsAppUrl = guestCleanPhone.length >= 10
-    ? `https://wa.me/${guestCleanPhone.startsWith("91") ? guestCleanPhone : `91${guestCleanPhone}`}?text=${encodeURIComponent(`Vanakkam ${guestName}! Thank you for booking ${stayType} at VC Cottages (Ref: ${confirmationCode}). We are delighted to host you.`)}`
-    : `tel:${guestPhone}`;
-  const adminUrl = "https://vccottages.vercel.app/#/admin";
+  const stayType =
+    params.mode.toUpperCase() === "ROOM"
+      ? params.roomType || "Private Bedroom"
+      : "The Entire Villa (5 Bedrooms)";
 
-  const contentHtml = `
-    <div style="margin-bottom: 6px;">
-      <span class="greeting-pill" style="background-color: #0f2b1d; border-color: #165b38; color: #6ee7b7;">🛎️ Host Alert: New Booking Placed</span>
-    </div>
-    <h2 class="salutation">New Reservation: ${confirmationCode}</h2>
-
-    <p class="lead-paragraph">
-      A new guest reservation has been placed on the website. Please review the details and verify the UPI transfer in the bank account.
-    </p>
-
-    <!-- Reservation Card -->
-    <div class="card-box">
-      <div class="code-banner">
-        <p class="code-label">Booking Code</p>
-        <p class="code-value">${confirmationCode}</p>
-      </div>
-
-      <table width="100%" cellspacing="0" cellpadding="0">
-        <tr>
-          <td class="detail-row detail-label">Guest Name</td>
-          <td class="detail-row detail-value">${guestName}</td>
-        </tr>
-        <tr>
-          <td class="detail-row detail-label">Phone</td>
-          <td class="detail-row detail-value"><a href="tel:${guestPhone}" style="color: #f3cf7a; text-decoration: none; font-weight: bold;">${guestPhone}</a></td>
-        </tr>
-        <tr>
-          <td class="detail-row detail-label">Email</td>
-          <td class="detail-row detail-value"><a href="mailto:${guestEmail}" style="color: #ced7d0; text-decoration: none;">${guestEmail}</a></td>
-        </tr>
-        <tr>
-          <td class="detail-row detail-label">Stay Type</td>
-          <td class="detail-row detail-value">${stayType}</td>
-        </tr>
-        <tr>
-          <td class="detail-row detail-label">Dates</td>
-          <td class="detail-row detail-value">${formatDateShort(checkIn)} &rarr; ${formatDateShort(checkOut)} (${nights} Night${nights > 1 ? "s" : ""})</td>
-        </tr>
-        <tr>
-          <td class="detail-row detail-label">Guests</td>
-          <td class="detail-row detail-value">${guests} Guest${guests > 1 ? "s" : ""}</td>
-        </tr>
-        <tr>
-          <td class="detail-row detail-label">Total Amount</td>
-          <td class="detail-row detail-value" style="font-size: 15px; color: #fdf6e2;">${formatINR(totalAmount)}</td>
-        </tr>
-        <tr>
-          <td class="detail-row detail-label">Paid Online (${paymentPlan === "ADVANCE" ? "25% Advance" : "Full"})</td>
-          <td class="detail-row detail-value" style="color: #4ade80; font-size: 15px;">${formatINR(amountPaid)}</td>
-        </tr>
-        ${amountDue > 0 ? `
-        <tr>
-          <td class="detail-row detail-label">Balance Due at Check-in</td>
-          <td class="detail-row detail-value" style="color: #f87171;">${formatINR(amountDue)}</td>
-        </tr>
-        ` : ""}
-        ${upiRef ? `
-        <tr>
-          <td class="detail-row detail-label">UPI Reference (UTR)</td>
-          <td class="detail-row detail-value" style="font-family: monospace; font-weight: bold; color: #f3cf7a;">${upiRef}</td>
-        </tr>
-        ` : ""}
-        ${specialRequests ? `
-        <tr>
-          <td class="detail-row detail-label">Special Requests</td>
-          <td class="detail-row detail-value" style="font-size: 13px; font-weight: normal; color: #ced7d0;">${specialRequests}</td>
-        </tr>
-        ` : ""}
-      </table>
-    </div>
-
-    <!-- Actions -->
-    <div style="text-align: center; margin: 28px 0 10px;">
-      <a href="${guestWhatsAppUrl}" class="btn-primary" style="margin-right: 8px;">
-        💬 Message Guest on WhatsApp
-      </a>
-      <a href="${adminUrl}" class="btn-secondary">
-        🔐 Open Host Admin
-      </a>
-    </div>
-  `;
-
-  const html = wrapLuxuryEmailTemplate({
-    title: `🛎️ New Booking: ${confirmationCode} — ${guestName}`,
-    preheader: `New booking ${confirmationCode} received for ${stayType} from ${guestName} (${formatDateShort(checkIn)} → ${formatDateShort(checkOut)}).`,
-    contentHtml,
+  const template = await getEffectiveTemplate("host_alert_booking");
+  const rendered = renderEmail(template, {
+    guestName: params.guestName,
+    guestEmail: params.guestEmail,
+    guestPhone: params.guestPhone,
+    confirmationCode: params.confirmationCode,
+    stayType,
+    roomType: params.roomType,
+    checkIn: formatDateShort(params.checkIn),
+    checkOut: formatDateShort(params.checkOut),
+    nights: params.nights,
+    guests: params.guests,
+    totalAmount: formatINR(params.totalAmount),
+    amountPaid: formatINR(params.amountPaid),
+    amountDue: formatINR(params.amountDue),
+    paymentPlan: params.paymentPlan === "ADVANCE" ? "25% Advance" : "Full",
+    upiRef: params.upiRef || "Not provided",
+    specialRequests: params.specialRequests || "None",
   });
 
   return dispatchEmail({
     to: hostEmail,
-    subject: `🛎️ New Booking Alert: ${confirmationCode} — ${guestName} (${formatDateShort(checkIn)} → ${formatDateShort(checkOut)})`,
-    html,
+    subject: rendered.subject,
+    html: rendered.html,
   });
 }
 
 // ─── 6. Template: Host Alert — New Contact Inquiry ───
-export async function sendHostInquiryAlertEmail({
-  name,
-  email,
-  phone,
-  message,
-}: {
+export async function sendHostInquiryAlertEmail(params: {
   name: string;
   email: string;
   phone: string;
   message: string;
 }): Promise<boolean> {
   const hostEmail = process.env.SMTP_USER || COTTAGE.email;
-  const cleanPhone = phone.replace(/[^\d]/g, "");
-  const guestWhatsAppUrl = cleanPhone.length >= 10
-    ? `https://wa.me/${cleanPhone.startsWith("91") ? cleanPhone : `91${cleanPhone}`}?text=${encodeURIComponent(`Hello ${name}! Thank you for contacting VC Cottages Coonoor. How can we assist you?`)}`
-    : `tel:${phone}`;
-
-  const contentHtml = `
-    <div style="margin-bottom: 6px;">
-      <span class="greeting-pill" style="background-color: #2b1d06; border-color: #6e4c10; color: #fcd34d;">📬 Host Alert: New Website Inquiry</span>
-    </div>
-    <h2 class="salutation">New Inquiry from ${name}</h2>
-
-    <p class="lead-paragraph">
-      A visitor submitted an inquiry through the VC Cottages website contact form.
-    </p>
-
-    <!-- Details Card -->
-    <div class="card-box">
-      <table width="100%" cellspacing="0" cellpadding="0">
-        <tr>
-          <td class="detail-row detail-label">Sender Name</td>
-          <td class="detail-row detail-value">${name}</td>
-        </tr>
-        <tr>
-          <td class="detail-row detail-label">Phone</td>
-          <td class="detail-row detail-value"><a href="tel:${phone}" style="color: #f3cf7a; text-decoration: none; font-weight: bold;">${phone}</a></td>
-        </tr>
-        <tr>
-          <td class="detail-row detail-label">Email</td>
-          <td class="detail-row detail-value"><a href="mailto:${email}" style="color: #ced7d0; text-decoration: none;">${email}</a></td>
-        </tr>
-      </table>
-
-      <div style="margin-top: 16px; padding: 14px; background-color: #121814; border-radius: 8px; border: 1px solid #3d3118;">
-        <p style="margin: 0 0 6px 0; font-size: 11px; font-weight: 700; text-transform: uppercase; color: #caa23c; letter-spacing: 1px;">Message:</p>
-        <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #ede5d8; white-space: pre-wrap;">${message}</p>
-      </div>
-    </div>
-
-    <!-- Actions -->
-    <div style="text-align: center; margin: 28px 0 10px;">
-      <a href="${guestWhatsAppUrl}" class="btn-primary" style="margin-right: 8px;">
-        💬 Reply on WhatsApp
-      </a>
-      <a href="mailto:${email}?subject=${encodeURIComponent("Re: Inquiry regarding VC Cottages stay")}" class="btn-secondary">
-        ✉️ Reply via Email
-      </a>
-    </div>
-  `;
-
-  const html = wrapLuxuryEmailTemplate({
-    title: `📬 New Website Inquiry from ${name}`,
-    preheader: `New inquiry received from ${name}: "${message.slice(0, 100)}..."`,
-    contentHtml,
+  const template = await getEffectiveTemplate("host_alert_inquiry");
+  const rendered = renderEmail(template, {
+    guestName: params.name,
+    guestEmail: params.email,
+    guestPhone: params.phone,
+    message: params.message,
   });
 
   return dispatchEmail({
     to: hostEmail,
-    subject: `📬 New Website Inquiry from ${name} (${phone || email})`,
-    html,
+    subject: rendered.subject,
+    html: rendered.html,
   });
 }
 
 // ─── 7. Template: Departure Thank You & Google Review Request ───
-export async function sendCheckoutReviewEmail({
-  guestName,
-  guestEmail,
-  confirmationCode,
-  mode,
-  roomType,
-  checkIn,
-  checkOut,
-  reviewUrl,
-}: {
+export async function sendCheckoutReviewEmail(params: {
   guestName: string;
   guestEmail: string;
   confirmationCode: string;
@@ -910,100 +552,36 @@ export async function sendCheckoutReviewEmail({
   checkOut: string;
   reviewUrl?: string;
 }): Promise<boolean> {
-  const stayType = mode.toUpperCase() === "ROOM" ? (roomType || "Private Bedroom") : "The Entire Villa (5 Bedrooms)";
-  const googleReviewLink =
-    reviewUrl ||
-    process.env.GOOGLE_REVIEW_URL ||
-    process.env.NEXT_PUBLIC_GOOGLE_REVIEW_URL ||
-    "https://www.google.com/maps/search/?api=1&query=VC+Cottages+Bengal+7+Acre+Coonoor";
+  const stayType =
+    params.mode.toUpperCase() === "ROOM"
+      ? params.roomType || "Private Bedroom"
+      : "The Entire Villa (5 Bedrooms)";
 
-  const feedbackWhatsAppUrl = whatsappLink(
-    `Vanakkam VC Cottages! Here is my feedback regarding our stay (${confirmationCode}): `
-  );
-
-  const contentHtml = `
-    <div style="margin-bottom: 6px;">
-      <span class="greeting-pill" style="background-color: #211c11; border-color: #6e501b; color: #f5c862;">🌿 Thank You For Visiting VC Cottages</span>
-    </div>
-    <h2 class="salutation">Vanakkam ${guestName},</h2>
-
-    <p class="lead-paragraph">
-      We want to extend our heartfelt gratitude for choosing <strong>VC Cottages</strong> for your Nilgiris getaway. It was an absolute pleasure hosting you and your group.
-    </p>
-
-    <p style="font-size: 14.5px; line-height: 1.65; color: #d6ded8; margin-bottom: 20px;">
-      We hope you returned home safely with wonderful memories of the crisp mountain air, rolling evening mist over the tea gardens, hot homemade breakfasts, and peaceful nights by the campfire.
-    </p>
-
-    <!-- Stay Summary Mini Card -->
-    <div class="card-box" style="padding: 16px 20px; margin: 18px 0; background-color: #1a231d; border: 1px solid #3d3118;">
-      <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: #d4af37; font-weight: 700; margin-bottom: 8px;">
-        Your Stay Reference
-      </div>
-      <table width="100%" cellspacing="0" cellpadding="0">
-        <tr>
-          <td style="font-size: 13.5px; color: #9aa89f; padding: 4px 0;">Booking Code</td>
-          <td style="font-size: 13.5px; font-weight: 700; color: #fdf6e2; text-align: right; font-family: monospace;">${confirmationCode}</td>
-        </tr>
-        <tr>
-          <td style="font-size: 13.5px; color: #9aa89f; padding: 4px 0;">Accommodation</td>
-          <td style="font-size: 13.5px; font-weight: 600; color: #fdf6e2; text-align: right;">${stayType}</td>
-        </tr>
-        <tr>
-          <td style="font-size: 13.5px; color: #9aa89f; padding: 4px 0;">Dates</td>
-          <td style="font-size: 13.5px; font-weight: 600; color: #fdf6e2; text-align: right;">${formatDateShort(checkIn)} &rarr; ${formatDateShort(checkOut)}</td>
-        </tr>
-      </table>
-    </div>
-
-    <!-- Review Request Showcase Card (Dark + Royal Gold) -->
-    <div style="background: linear-gradient(145deg, #090e0b 0%, #151e18 55%, #241c0e 100%); border: 1px solid #5e461b; border-radius: 16px; padding: 28px 22px; text-align: center; color: #ffffff; margin: 26px 0; box-shadow: 0 8px 24px rgba(0,0,0,0.5);">
-      <div style="font-size: 26px; margin-bottom: 8px;">⭐⭐⭐⭐⭐</div>
-      <h3 style="font-family: 'Georgia', serif; font-size: 21px; font-weight: 700; margin: 0 0 10px; color: #ffffff; letter-spacing: 0.5px;">
-        Could you share a quick review on Google?
-      </h3>
-      <p style="font-size: 14px; line-height: 1.65; color: #d6ded8; max-width: 440px; margin: 0 auto 22px;">
-        As a small family-run homestay in the Nilgiris, your review makes an incredible difference in helping future travelers discover our peaceful cottage. It takes less than 60 seconds!
-      </p>
-
-      <a href="${googleReviewLink}" target="_blank" rel="noopener noreferrer" style="display: inline-block; background: linear-gradient(135deg, #d4af37 0%, #b8860b 50%, #946508 100%); color: #120e06 !important; font-weight: 700; font-size: 14px; padding: 13px 34px; border-radius: 30px; text-decoration: none; box-shadow: 0 4px 16px rgba(212,175,55,0.35); letter-spacing: 0.3px; border: 1px solid #f6d274;">
-        ⭐ Write a 5-Star Review on Google
-      </a>
-    </div>
-
-    <!-- Return Guest Privilege Perk -->
-    <div style="background-color: #1a201a; border: 1px dashed #947128; border-radius: 12px; padding: 18px 20px; margin: 24px 0;">
-      <p style="margin: 0 0 6px 0; font-size: 13.5px; font-weight: 700; color: #d4af37;">
-        🎁 Return Guest Privilege
-      </p>
-      <p style="margin: 0; font-size: 13px; line-height: 1.6; color: #ced7d0;">
-        Planning your next trip to Coonoor or Ooty? Message us directly on WhatsApp before booking to enjoy returning guest discounts and a complimentary evening bonfire!
-      </p>
-    </div>
-
-    <!-- Direct WhatsApp Feedback Button -->
-    <div style="text-align: center; margin: 26px 0 10px;">
-      <a href="${feedbackWhatsAppUrl}" class="btn-secondary" style="margin-left: 0;">
-        💬 Have Suggestions? Message Host on WhatsApp
-      </a>
-    </div>
-  `;
-
-  const html = wrapLuxuryEmailTemplate({
-    title: `Thank you for staying at VC Cottages! 🌿 (${confirmationCode})`,
-    preheader: `Vanakkam ${guestName}! Thank you for choosing VC Cottages on Bengal 7 Acre, Coonoor. We would love your feedback!`,
-    contentHtml,
+  const template = await getEffectiveTemplate("checkout_review");
+  const rendered = renderEmail(template, {
+    guestName: params.guestName,
+    guestEmail: params.guestEmail,
+    confirmationCode: params.confirmationCode,
+    stayType,
+    roomType: params.roomType,
+    checkIn: formatDateShort(params.checkIn),
+    checkOut: formatDateShort(params.checkOut),
+    reviewUrl:
+      params.reviewUrl ||
+      process.env.GOOGLE_REVIEW_URL ||
+      process.env.NEXT_PUBLIC_GOOGLE_REVIEW_URL ||
+      "https://www.google.com/maps/search/?api=1&query=VC+Cottages+Coonoor",
   });
 
   return dispatchEmail({
-    to: guestEmail,
-    subject: `Thank you for staying at VC Cottages! 🌿 (${confirmationCode})`,
-    html,
+    to: params.guestEmail,
+    subject: rendered.subject,
+    html: rendered.html,
   });
 }
 
 // ─── Dispatch Engine (Transport with CID Logo Attachment) ───
-async function dispatchEmail({
+export async function dispatchEmail({
   to,
   subject,
   html,
