@@ -7,7 +7,7 @@ import { COTTAGE, formatINR, formatDateShort, whatsappLink } from "@/lib/cottage
 
 const SMTP_HOST = process.env.SMTP_HOST || (process.env.SMTP_USER?.endsWith("@gmail.com") ? "smtp.gmail.com" : "");
 const SMTP_PORT = Number(process.env.SMTP_PORT || 465);
-const SMTP_SECURE = process.env.SMTP_SECURE !== "false";
+const SMTP_SECURE = process.env.SMTP_SECURE === "true";
 const SMTP_USER = process.env.SMTP_USER || "";
 const SMTP_PASS = process.env.SMTP_PASS || process.env.SMTP_PASSWORD || "";
 const SMTP_FROM = process.env.SMTP_FROM || `"VC Cottages" <${SMTP_USER || COTTAGE.email}>`;
@@ -21,7 +21,7 @@ function createTransporter() {
   return nodemailer.createTransport({
     host: SMTP_HOST,
     port: SMTP_PORT,
-    secure: SMTP_PORT === 465 || SMTP_SECURE,
+    secure: SMTP_PORT === 465 ? true : SMTP_SECURE,
     auth: {
       user: SMTP_USER,
       pass: SMTP_PASS,
