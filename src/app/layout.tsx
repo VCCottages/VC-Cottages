@@ -21,20 +21,20 @@ export const metadata: Metadata = {
   metadataBase: new URL(BASE_URL),
   title: "VC Cottages — Stone Villa Homestay, Coonoor, Nilgiris",
   description:
-    "Book VC Cottages — a 5-bedroom retreat on Bengal 7 Acre, Coonoor, every bedroom with its own attached bathroom. Private bedrooms from ₹3,000/night or the entire villa at ₹25,000/night with complimentary breakfast. Mountain views, bonfire evenings, free Wi-Fi. Direct booking, best rate guaranteed.",
+    "Book VC Cottages — a 5-bedroom retreat on Bengal 7 Acre, Coonoor, every bedroom with its own attached bathroom. Private bedrooms from ₹3,500/night or the entire villa at ₹25,000/night with complimentary breakfast. Mountain views, bonfire evenings, free Wi-Fi. Direct booking, best rate guaranteed.",
   keywords: [
     "Ooty homestay",
     "Coonoor villa booking",
     "Nilgiris mountain retreat",
     "tea estate stay Coonoor",
     "vc cottages coonoor",
-    "Coonoor rooms 3000",
+    "Coonoor rooms 3500",
   ],
   alternates: { canonical: "/" },
   openGraph: {
     title: "VC Cottages — 5-Bedroom Stone Villa, Coonoor, Nilgiris",
     description:
-      "A homely stay, peaceful vibes, relaxed moments. Private bedrooms from ₹3,000/night, entire villa ₹25,000/night with breakfast included. Bengal 7 Acre, Coonoor. Direct booking — best rate guaranteed.",
+      "A homely stay, peaceful vibes, relaxed moments. Private bedrooms from ₹3,500/night, entire villa ₹25,000/night with breakfast included. Bengal 7 Acre, Coonoor. Direct booking — best rate guaranteed.",
     url: BASE_URL,
     siteName: "VC Cottages",
     locale: "en_IN",
@@ -74,11 +74,11 @@ const jsonLd = JSON.stringify({
   "@type": ["LodgingBusiness", "VacationRental"],
   name: "VC Cottages",
   description:
-    "5-bedroom hill retreat in Coonoor, The Nilgiris — every bedroom with an attached bathroom. Private bedrooms from ₹3,000/night or the entire villa at ₹25,000/night with complimentary breakfast.",
+    "5-bedroom hill retreat in Coonoor, The Nilgiris — every bedroom with an attached bathroom. Private bedrooms from ₹3,500/night or the entire villa at ₹25,000/night with complimentary breakfast.",
   url: BASE_URL,
   telephone: "+91 94893 92414",
   email: "vccottageooty@gmail.com",
-  priceRange: "₹3,000 – ₹25,000 per night",
+  priceRange: "₹3,500 – ₹25,000 per night",
   address: {
     "@type": "PostalAddress",
     streetAddress: "Bengal 7 Acre, near Bengal Tea Factory",
@@ -103,7 +103,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="dark" data-brand="royal" suppressHydrationWarning>
-      <body className={`${fraunces.variable} ${inter.variable} antialiased bg-background text-foreground`}>
+      <body className={`${fraunces.variable} ${inter.variable} antialiased bg-background text-foreground min-h-screen overflow-x-hidden`}>
         <script dangerouslySetInnerHTML={{ __html: brandInit }} />
         <script
           type="application/ld+json"

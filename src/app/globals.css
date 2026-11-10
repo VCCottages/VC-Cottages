@@ -236,9 +236,13 @@ html[data-brand="royal"].dark .nice-scroll::-webkit-scrollbar-thumb {
   body {
     @apply bg-background text-foreground;
     font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+    max-width: 100vw;
+    overflow-x: hidden;
   }
   html {
     scroll-behavior: smooth;
+    max-width: 100vw;
+    overflow-x: hidden;
   }
 }
 

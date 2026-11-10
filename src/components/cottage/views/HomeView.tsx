@@ -64,14 +64,14 @@ export default function HomeView() {
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#142a1d]/90 via-[#142a1d]/35 to-[#142a1d]/30" />
         <div className="relative mx-auto flex min-h-[78vh] max-w-6xl flex-col justify-end px-4 pb-14 pt-24 sm:min-h-[86vh] sm:px-6 sm:pb-20">
-          <div className="max-w-2xl text-[#faf7ec]">
+          <div className="w-full max-w-2xl text-[#faf7ec]">
             <p className="anim-fade-up mb-3 inline-flex items-center gap-2 rounded-full bg-[#faf7ec]/15 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] backdrop-blur-sm">
               <Sparkles className="h-3.5 w-3.5 text-gold" /> Guest favourite · rated {COTTAGE.rating}/5
             </p>
             <h1 className="anim-fade-up-1 font-display text-4xl font-semibold leading-[1.05] sm:text-6xl">
               VC Cottages
             </h1>
-            <p className="anim-fade-up-2 mt-3 font-display text-lg italic text-[#faf7ec]/90 sm:text-2xl">
+            <p className="anim-fade-up-2 mt-3 font-display text-lg italic text-[#faf7ec]/90 sm:text-2xl break-words">
               {COTTAGE.tagline}
             </p>
             <p className="anim-fade-up-2 mt-4 max-w-xl text-sm leading-relaxed text-[#faf7ec]/80 sm:text-base">
@@ -79,28 +79,32 @@ export default function HomeView() {
               window, a bonfire corner for chilly Nilgiris evenings, and breakfast
               that tastes like home.
             </p>
-            <div className="anim-fade-up-3 mt-7 flex flex-wrap items-center gap-3">
+            <div className="anim-fade-up-3 mt-7 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
               <button
                 onClick={() => setView("booking")}
-                className="group inline-flex items-center gap-2 rounded-full bg-ember px-7 py-3.5 text-base font-semibold text-primary-foreground shadow-lg shadow-black/25 transition hover:bg-ember-dark active:scale-[0.98]"
+                className="group inline-flex items-center justify-center gap-2 rounded-full bg-ember px-7 py-3.5 text-base font-semibold text-primary-foreground shadow-lg shadow-black/25 transition hover:bg-ember-dark active:scale-[0.98]"
               >
                 Check availability
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </button>
               <button
                 onClick={() => setView("cottage")}
-                className="rounded-full border border-[#faf7ec]/40 px-7 py-3.5 text-base font-semibold text-[#faf7ec] backdrop-blur-sm transition hover:bg-[#faf7ec]/15"
+                className="rounded-full border border-[#faf7ec]/40 px-7 py-3.5 text-base font-semibold text-[#faf7ec] text-center backdrop-blur-sm transition hover:bg-[#faf7ec]/15"
               >
                 Explore the cottage
               </button>
             </div>
-            <div className="anim-fade-up-3 mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-[#faf7ec]/85">
-              <span className="inline-flex items-center gap-1.5">
-                <Stars rating={5} /> {COTTAGE.rating} · {COTTAGE.reviewCount} reviews
+            <div className="anim-fade-up-3 mt-7 flex flex-wrap items-center gap-2 sm:gap-x-4 sm:gap-y-2 text-xs sm:text-sm text-[#faf7ec]/90">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#faf7ec]/12 px-3 py-1 backdrop-blur-sm">
+                <Stars rating={5} className="[&_svg]:h-3.5 [&_svg]:w-3.5" />
+                <span className="font-semibold">{COTTAGE.rating}</span> · {COTTAGE.reviewCount} reviews
               </span>
-              <span>Rooms from {formatINR(PRICING.roomNightFrom)}/night</span>
-              <span className="hidden sm:inline">·</span>
-              <span>Entire villa {formatINR(PRICING.villaNight)} · sleeps {COTTAGE.maxGuests}</span>
+              <span className="inline-flex items-center rounded-full bg-[#faf7ec]/15 px-3 py-1 font-semibold text-gold backdrop-blur-sm whitespace-nowrap">
+                Rooms from {formatINR(PRICING.roomNightFrom)}/night
+              </span>
+              <span className="inline-flex items-center rounded-full bg-[#faf7ec]/12 px-3 py-1 backdrop-blur-sm whitespace-nowrap">
+                Entire villa {formatINR(PRICING.villaNight)} · sleeps {COTTAGE.maxGuests}
+              </span>
             </div>
           </div>
         </div>
@@ -142,7 +146,7 @@ export default function HomeView() {
               of homemade chocolate and forest-honey from our neighbours. Everything —
               firewood, linens, breakfast — is thought through before you arrive.
             </p>
-            <div className="mt-7 grid grid-cols-2 gap-3 sm:max-w-md">
+            <div className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:max-w-md">
               {[
                 { icon: <Bath className="h-4 w-4 text-ember" />, t: `Check-in ${COTTAGE.checkInWindow} · out ${COTTAGE.checkOutTime}` },
                 { icon: <CalendarCheck className="h-4 w-4 text-ember" />, t: "Instant booking confirmation" },
@@ -251,46 +255,67 @@ export default function HomeView() {
         </button>
       </section>
 
-      {/* ── Reviews preview ── */}
-      <section className="bg-bark py-16 text-cream sm:py-20">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+      {/* ── Reviews preview: Cozy Nilgiris Evening Atmosphere ── */}
+      <section className="relative overflow-hidden bg-gradient-to-b from-[#111913] via-[#16251a] to-[#0e1610] dark:from-[#140e05] dark:via-[#1e1509] dark:to-[#0f0b04] py-16 sm:py-24 text-[#faf7ec] border-y border-gold/25">
+        <div className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-gold/15 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-20 -left-20 h-72 w-72 rounded-full bg-emerald-500/10 blur-3xl" />
+
+        <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-soft">Guest stories</p>
-              <h2 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">
-                {COTTAGE.rating} out of 5 — from {COTTAGE.reviewCount} stays
+              <div className="flex items-center gap-2">
+                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#fae19c]">Guest stories</p>
+                <span className="inline-flex items-center gap-1 rounded-full bg-white/10 border border-emerald-400/30 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300 backdrop-blur-md">
+                  <Sparkles className="h-3 w-3 text-gold" /> Google Verified
+                </span>
+              </div>
+              <h2 className="mt-2 font-display text-3xl font-semibold text-white sm:text-4xl">
+                {COTTAGE.rating} out of 5 — from {COTTAGE.reviewCount} happy stays
               </h2>
             </div>
-            <button
-              onClick={() => setView("cottage")}
-              className="rounded-full border border-cream/30 px-5 py-2.5 text-sm font-semibold transition hover:bg-cream/10"
-            >
-              Read all reviews
-            </button>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                onClick={() => setView("reviews")}
+                className="rounded-full bg-gradient-to-r from-[#d4af37] via-[#f3c959] to-[#c88a1b] px-6 py-2.5 text-sm font-bold text-[#140e04] shadow-md hover:brightness-105 active:scale-95 transition-all"
+              >
+                Write a Review
+              </button>
+              <button
+                onClick={() => setView("reviews")}
+                className="rounded-full border border-white/25 bg-white/10 hover:bg-white/20 px-6 py-2.5 text-sm font-semibold text-white backdrop-blur-md transition-all"
+              >
+                Read all reviews
+              </button>
+            </div>
           </div>
           <div className="mt-10 grid gap-5 md:grid-cols-3">
             {REVIEWS.slice(0, 3).map((r) => (
               <figure
                 key={r.name}
-                className="flex h-full flex-col rounded-2xl bg-cream/[0.07] p-6 backdrop-blur-sm ring-1 ring-cream/10"
+                className="flex h-full flex-col justify-between rounded-2xl bg-white/[0.06] border border-white/12 p-6 backdrop-blur-md text-white hover:border-gold/40 transition-colors shadow-sm"
               >
-                <Stars rating={r.rating} />
-                <blockquote className="mt-3 flex-1 text-sm leading-relaxed text-cream/85">
-                  “{r.text}”
-                </blockquote>
-                <figcaption className="mt-5 flex items-center gap-3">
+                <div>
+                  <div className="flex items-center justify-between">
+                    <Stars rating={r.rating} />
+                    <span className="text-[11px] font-semibold text-[#fae19c]">Google Review</span>
+                  </div>
+                  <blockquote className="mt-3.5 text-sm leading-relaxed text-white/90 italic">
+                    “{r.text}”
+                  </blockquote>
+                </div>
+                <figcaption className="mt-6 flex items-center gap-3 border-t border-white/10 pt-4">
                   <span
-                    className="flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold text-cream"
-                    style={{ backgroundColor: `hsl(${r.avatarHue} 45% 42%)` }}
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white shadow-xs"
+                    style={{ backgroundColor: `hsl(${r.avatarHue} 55% 38%)` }}
                   >
                     {r.name.charAt(0)}
                   </span>
-                  <span>
-                    <span className="block text-sm font-semibold">{r.name}</span>
-                    <span className="block text-xs text-cream/60">
+                  <div>
+                    <span className="block text-sm font-semibold text-white">{r.name}</span>
+                    <span className="block text-xs text-white/65">
                       {r.city} · {r.date}
                     </span>
-                  </span>
+                  </div>
                 </figcaption>
               </figure>
             ))}
@@ -300,7 +325,7 @@ export default function HomeView() {
 
       {/* ── CTA banner ── */}
       <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
-        <div className="relative overflow-hidden rounded-3xl bg-ember px-6 py-14 text-center text-primary-foreground shadow-xl sm:px-12">
+        <div className="relative overflow-hidden rounded-3xl bg-ember px-4 py-12 text-center text-primary-foreground shadow-xl sm:px-12 sm:py-14">
           <div className="pointer-events-none absolute -left-10 -top-10 h-48 w-48 rounded-full bg-cream/10" />
           <div className="pointer-events-none absolute -bottom-16 -right-10 h-64 w-64 rounded-full bg-bark/15" />
           <h2 className="relative font-display text-3xl font-semibold sm:text-4xl">
@@ -310,10 +335,10 @@ export default function HomeView() {
             Direct bookings get our best rate — no platform fees, free cancellation
             up to 24 hours before check-in, and a warm Nilgiris welcome on arrival.
           </p>
-          <div className="relative mt-8 flex flex-wrap justify-center gap-3">
+          <div className="relative mt-8 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
             <button
               onClick={() => setView("booking")}
-              className="rounded-full bg-cream px-8 py-3.5 text-base font-semibold text-ember shadow-lg transition hover:bg-white active:scale-[0.98]"
+              className="rounded-full bg-cream px-4 py-3 text-xs sm:text-base font-semibold text-ember shadow-lg transition hover:bg-white active:scale-[0.98] sm:px-8 sm:py-3.5"
             >
               Book your stay — from {formatINR(PRICING.roomNightFrom)}/night
             </button>
@@ -321,9 +346,9 @@ export default function HomeView() {
               href={whatsappLink("Hi VC Cottages! I'd like to plan a weekend stay. Can you help?")}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-2 rounded-full border border-cream/50 px-8 py-3.5 text-base font-semibold text-cream transition hover:bg-cream/10"
+              className="inline-flex items-center justify-center gap-2 rounded-full border border-cream/50 px-4 py-3 text-xs sm:text-base font-semibold text-cream transition hover:bg-cream/10 sm:px-8 sm:py-3.5"
             >
-              <MessageCircle className="h-5 w-5" /> Chat with Reception
+              <MessageCircle className="h-4 w-4 sm:h-5 sm:w-5" /> Chat with Reception
             </a>
           </div>
         </div>

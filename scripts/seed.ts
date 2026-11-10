@@ -21,7 +21,7 @@ function nextFriday(): Date {
 
 // Pricing mirrors src/lib/cottage.ts (ROOM_TYPES rate cards)
 const VILLA_NIGHT = 25000;
-const GF_ROOM_NIGHT = 3000; // Ground Floor Bedroom rate card
+const GF_ROOM_NIGHT = 3500; // Ground Floor Bedroom rate card
 
 async function main() {
   const count = await db.booking.count();

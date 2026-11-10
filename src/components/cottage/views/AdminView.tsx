@@ -29,7 +29,7 @@ import {
   IndianRupee, Users, X, RotateCcw, Ban, ListChecks, Wrench, CheckCheck, BadgeCheck, Hourglass,
   Camera, ExternalLink, Mail, Send, Eye, ShieldCheck, Download, Search, Filter,
   Phone, MessageSquare, RefreshCw, Smartphone, Bell, BellRing, Wifi, WifiOff, BarChart3,
-  Calendar, EyeIcon, Menu
+  Calendar, EyeIcon, Menu, Star
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { TodaysOperations } from "../admin/TodaysOperations";
@@ -38,6 +38,7 @@ import { AnalyticsTab } from "../admin/AnalyticsTab";
 import { PushNotificationCard } from "../admin/PushNotificationCard";
 import { BookingVoucherDialog } from "../admin/BookingVoucherDialog";
 import { EmailTemplateManager } from "../admin/EmailTemplateManager";
+import { ReviewsManager } from "../admin/ReviewsManager";
 import { usePushNotifications } from "@/hooks/use-push-notifications";
 import { usePwaInstall } from "@/hooks/use-pwa-install";
 import type { AdminBooking as Booking, BlockedDateRecord as Blocked } from "@/types/admin";
@@ -683,6 +684,13 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
               className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-medium whitespace-nowrap transition-all data-[state=active]:bg-sand data-[state=active]:text-bark data-[state=active]:shadow-xs data-[state=active]:font-semibold text-muted-foreground hover:text-bark hover:bg-sand/50"
             >
               <Mail className="h-4 w-4 text-ember" /> Email &amp; Auto-mail
+            </TabsTrigger>
+
+            <TabsTrigger
+              value="reviews"
+              className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-medium whitespace-nowrap transition-all data-[state=active]:bg-sand data-[state=active]:text-bark data-[state=active]:shadow-xs data-[state=active]:font-semibold text-muted-foreground hover:text-bark hover:bg-sand/50"
+            >
+              <Star className="h-4 w-4 fill-gold text-gold" /> Customer Reviews
             </TabsTrigger>
 
             <TabsTrigger
@@ -1340,6 +1348,11 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
               ))}
             </div>
           )}
+        </TabsContent>
+
+        {/* ── TAB: CUSTOMER REVIEWS & GOOGLE REFLECTION ── */}
+        <TabsContent value="reviews" className="mt-4 space-y-4">
+          <ReviewsManager hostHeaders={hostHeaders} />
         </TabsContent>
       </Tabs>
 

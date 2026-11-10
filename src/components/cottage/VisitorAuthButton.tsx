@@ -163,7 +163,7 @@ export default function VisitorAuthButton({ compact = false }: { compact?: boole
         disabled={signingIn}
         aria-label="Sign in with Google (Optional)"
         title="Sign in with Google (Optional)"
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border text-cocoa transition hover:bg-sand hover:text-bark active:scale-95 disabled:opacity-50"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border text-cocoa transition hover:bg-sand hover:text-bark active:scale-95 disabled:opacity-50 sm:h-10 sm:w-10"
       >
         <GoogleIcon className="h-4 w-4" />
       </button>

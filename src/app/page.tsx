@@ -14,6 +14,7 @@ import AboutView from "@/components/cottage/views/AboutView";
 import PoliciesView from "@/components/cottage/views/PoliciesView";
 import AdminView from "@/components/cottage/views/AdminView";
 import ConfigView from "@/components/cottage/views/ConfigView";
+import ReviewsView from "@/components/cottage/views/ReviewsView";
 
 export default function Home() {
   const { view, setView } = useStore();
@@ -23,7 +24,7 @@ export default function Home() {
   useEffect(() => {
     const applyHash = () => {
       const h = window.location.hash.replace("#", "");
-      if (["home", "cottage", "gallery", "booking", "about", "policies", "admin", "config"].includes(h)) {
+      if (["home", "cottage", "gallery", "booking", "about", "policies", "admin", "config", "reviews"].includes(h)) {
         useStore.setState({ view: h as ReturnType<typeof useStore.getState>["view"] });
       }
     };
@@ -33,12 +34,13 @@ export default function Home() {
   }, []);
 
   return (
-    <div className="flex min-h-screen flex-col bg-cream">
+    <div className="flex min-h-screen flex-col bg-cream overflow-x-hidden">
       <Header />
-      <main className="flex-1">
+      <main className="flex-1 overflow-x-hidden">
         {view === "home" && <HomeView />}
         {view === "cottage" && <CottageView />}
         {view === "gallery" && <GalleryView />}
+        {view === "reviews" && <ReviewsView />}
         {view === "booking" && <BookingView />}
         {view === "about" && <AboutView />}
         {view === "policies" && <PoliciesView />}

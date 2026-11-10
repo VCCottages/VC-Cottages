@@ -38,6 +38,7 @@ export default function Footer() {
               {[
                 { v: "cottage" as const, l: "The Cottage" },
                 { v: "gallery" as const, l: "Photo Gallery" },
+                { v: "reviews" as const, l: "Guest Reviews & Google" },
                 { v: "booking" as const, l: "Book Your Stay" },
                 { v: "about" as const, l: "About & Contact" },
                 { v: "policies" as const, l: "Privacy & Policies" },
@@ -105,7 +106,7 @@ export default function Footer() {
               <Lock className="h-3 w-3" /> Host Portal (PWA)
             </a>
           </p>
-          <p className="flex items-center gap-4">
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
             <span className="inline-flex items-center gap-1.5">
               <ShieldCheck className="h-3.5 w-3.5" /> UPI payments · verified by Reception
             </span>

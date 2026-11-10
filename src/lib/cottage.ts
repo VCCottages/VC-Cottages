@@ -6,7 +6,7 @@ export const COTTAGE = {
   location: "Bengal 7 Acre, near Bengal Tea Factory, Coonoor",
   region: "Coonoor, The Nilgiris",
   description:
-    "Set on a quiet lane at 1,850 m above sea level on Bengal 7 Acre, just past the Bengal Tea Factory in Coonoor, VC Cottages is a homely hill retreat wrapped in greenery. All five comfortable bedrooms come with their own attached bathroom and toilet, and open onto mountain, valley and tea-plantation views — mist rolls over the balcony almost every evening, and the bonfire corner keeps chilly Nilgiris nights warm. Book a bedroom from ₹3,000 a night or the whole 5-bedroom villa for ₹25,000 a night — complimentary home-style breakfast with every booking, and a free separate driver room when you take the villa. A homely stay with peaceful vibes and relaxed moments, where nature feels like home.",
+    "Set on a quiet lane at 1,850 m above sea level on Bengal 7 Acre, just past the Bengal Tea Factory in Coonoor, VC Cottages is a homely hill retreat wrapped in greenery. All five comfortable bedrooms come with their own attached bathroom and toilet, and open onto mountain, valley and tea-plantation views — mist rolls over the balcony almost every evening, and the bonfire corner keeps chilly Nilgiris nights warm. Book a bedroom from ₹3,500 a night or the whole 5-bedroom villa for ₹25,000 a night — complimentary home-style breakfast with every booking, and a free separate driver room when you take the villa. A homely stay with peaceful vibes and relaxed moments, where nature feels like home.",
   propertyType: "5-bedroom retreat · all attached baths",
   bedrooms: 5,
   beds: 7,
@@ -36,6 +36,9 @@ export const COTTAGE = {
   mapEmbed:
     "https://www.openstreetmap.org/export/embed.html?bbox=76.7415%2C11.3223%2C76.7815%2C11.3623&layer=mapnik&marker=11.342329%2C76.761467",
   gstin: "33AIBPC7538G1ZL",
+  googleReviewUrl:
+    process.env.NEXT_PUBLIC_GOOGLE_REVIEW_URL ||
+    "https://www.google.com/maps/search/?api=1&query=VC+Cottages+Bengal+7+Acre+Coonoor",
 } as const;
 
 // ── UPI payments — guest pays the cottage UPI ID, Reception verifies manually ──
@@ -52,7 +55,7 @@ export function upiLink(amountInr: number, note: string): string {
 }
 
 export const PRICING = {
-  roomNightFrom: 3000, // cheapest bedroom rate card (ground floor) — see ROOM_TYPES
+  roomNightFrom: 3500, // cheapest bedroom rate card (ground floor) — see ROOM_TYPES
   roomMaxGuests: 3, // 2 adults + 1 child
   extraMattressFee: 500, // per night, extra bed for the child / 3rd guest in a room
   villaNight: 25000, // entire 5-bedroom villa, per night — breakfast, bonfire, extra beds & driver room included
@@ -63,7 +66,7 @@ export const PRICING = {
 } as const;
 
 // ── Bedroom rate cards — the guest picks a type on the booking page ──
-// Individual rooms range from ₹3,000 to ₹4,500 per night.
+// Individual rooms range from ₹3,500 to ₹4,500 per night.
 export type RoomType = {
   id: string;
   label: string;
@@ -77,7 +80,7 @@ export const ROOM_TYPES: RoomType[] = [
     id: "gf-bedroom",
     label: "Deluxe Double Room",
     detail: "Step-free ground floor bedroom — double bed, attached bathroom, garden & sit-out access",
-    rate: 3000,
+    rate: 3500,
     count: 2,
   },
   {
@@ -136,7 +139,7 @@ export const FLOORS: Floor[] = [
         label: "Deluxe Double",
         bed: "Garden Sit-out",
         detail: "Double bed & TV wall · attached bathroom · step-free garden access",
-        rate: 3000,
+        rate: 3500,
         photo: "/images/gf-bedroom-1.jpeg",
         roomTypeId: "gf-bedroom",
       },
@@ -146,7 +149,7 @@ export const FLOORS: Floor[] = [
         label: "Deluxe Double",
         bed: "Tea Walk Access",
         detail: "Double bed & wardrobe nook · attached bathroom · step-free garden access",
-        rate: 3000,
+        rate: 3500,
         photo: "/images/gf-bedroom-2.jpeg",
         roomTypeId: "gf-bedroom",
       },
@@ -374,7 +377,7 @@ export const PHOTOS: Photo[] = [
 ];
 
 // ── Room-wise gallery — the "Rooms" album groups photos floor by floor ──
-// Mirrors the booking rate cards: ground floor ₹3,000 · first floor ₹4,000 · master suite ₹4,500.
+// Mirrors the booking rate cards: ground floor ₹3,500 · first floor ₹4,000 · master suite ₹4,500.
 // When new room-wise photos arrive, append them here with the right group.
 export type RoomPhotoGroup = "Ground Floor Rooms" | "First Floor Rooms" | "Master Suite";
 
@@ -391,7 +394,7 @@ export const ROOM_PHOTO_GROUPS: RoomPhotoGroup[] = [
 ];
 
 export const ROOM_PHOTOS: RoomPhoto[] = [
-  // Ground-floor bedrooms — ₹3,000/night rate card (2 bedrooms)
+  // Ground-floor bedrooms — ₹3,500/night rate card (2 bedrooms)
   {
     url: "/images/gf-bedroom-1.jpeg",
     caption: "Tea View · Ground Floor Bedroom 1 · double bed & TV wall",
@@ -456,13 +459,67 @@ export const ROOM_PHOTOS: RoomPhoto[] = [
   },
 ];
 
+// ── Curated Guest Moments — real guest memories captured at VC Cottages ──
+export type GuestMoment = {
+  url: string;
+  caption: string;
+  guest?: string;
+  date?: string;
+};
+
+export const GUEST_MOMENTS: GuestMoment[] = [
+  {
+    url: "/images/guest-moments/terrace-view-deck-morning.jpg",
+    caption: "Morning tea with 360° Nilgiri views on the rooftop terrace deck — Shared by Suresh & Family",
+    guest: "Suresh & Family",
+  },
+  {
+    url: "/images/guest-moments/villa-flower-garden.jpg",
+    caption: "Cottage garden in full bloom — fresh mountain air & blossoms — Shared by Ananya M.",
+    guest: "Ananya M.",
+  },
+  {
+    url: "/images/guest-moments/bedroom-cozy-morning.jpg",
+    caption: "Cozy morning warmth in the wooden bedroom suite — Shared by Karthik R.",
+    guest: "Karthik R.",
+  },
+  {
+    url: "/images/guest-moments/terrace-landscape-view.jpg",
+    caption: "Panoramic vistas of mist-draped tea estates from the deck — Shared by Priya & Friends",
+    guest: "Priya & Friends",
+  },
+  {
+    url: "/images/guest-moments/villa-exterior-sunlight.jpg",
+    caption: "Golden afternoon sunlight falling across the cottage and lawns — Shared by Vikram N.",
+    guest: "Vikram N.",
+  },
+  {
+    url: "/images/guest-moments/terrace-view-deck-hills.jpg",
+    caption: "Unwinding on the terrace as the afternoon breeze sweeps the valley — Shared by Deepak S.",
+    guest: "Deepak S.",
+  },
+  {
+    url: "/images/guest-moments/villa-misty-facade.jpeg",
+    caption: "Misty mountain atmosphere surrounding the serene retreat — Shared by Meera & Rahul",
+    guest: "Meera & Rahul",
+  },
+];
+
 export type Review = {
+  id?: string;
   name: string;
-  city: string;
-  date: string;
+  city?: string | null;
+  date?: string | null;
+  stayDate?: string | null;
+  stayType?: string | null;
   rating: number;
   text: string;
-  avatarHue: number;
+  avatarHue?: number;
+  status?: string;
+  postedToGoogle?: boolean;
+  source?: string;
+  helpfulCount?: number;
+  createdAt?: string | Date;
 };
 
 export const REVIEWS: Review[] = [

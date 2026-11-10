@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, useCallback } from "react";
 import { BedDouble, Home, ImageIcon, Camera } from "lucide-react";
 import { useStore } from "@/lib/store";
-import { PHOTOS, ROOM_PHOTOS, ROOM_PHOTO_GROUPS, FLOORS, formatINR } from "@/lib/cottage";
+import { PHOTOS, ROOM_PHOTOS, ROOM_PHOTO_GROUPS, GUEST_MOMENTS, FLOORS, formatINR } from "@/lib/cottage";
 import { cn } from "@/lib/utils";
 import VisitorPhotoUploader from "@/components/cottage/VisitorPhotoUploader";
 
@@ -44,7 +44,7 @@ export default function GalleryView() {
 
   const list = useMemo<{ url: string; caption: string }[]>(() => {
     if (album === "Guest Moments") {
-      return guestUploads;
+      return [...GUEST_MOMENTS, ...guestUploads];
     }
     if (album === "Rooms") {
       return cat === "All Rooms" ? ROOM_PHOTOS : ROOM_PHOTOS.filter((p) => p.group === cat);
@@ -70,7 +70,11 @@ export default function GalleryView() {
         : [];
 
   const totalCount =
-    album === "Villa" ? PHOTOS.length : album === "Rooms" ? ROOM_PHOTOS.length : guestUploads.length;
+    album === "Villa"
+      ? PHOTOS.length
+      : album === "Rooms"
+        ? ROOM_PHOTOS.length
+        : GUEST_MOMENTS.length + guestUploads.length;
 
   return (
     <div className="anim-fade-up mx-auto max-w-6xl px-4 py-12 sm:px-6">
@@ -80,39 +84,49 @@ export default function GalleryView() {
       </h1>
       <p className="mt-3 max-w-2xl text-sm leading-relaxed text-cocoa sm:text-base">
         Browse room by room — ground floor, first floor and the master suite — or see the
-        whole villa. Tap any photo to open the full-screen viewer — use arrow keys or swipe
+        whole villa and snapshots shared by our guests. Tap any photo to open the full-screen viewer — use arrow keys or swipe
         to move through the album.
       </p>
 
       {/* Album switch — Rooms | Villa | Guest Moments */}
-      <div className="mt-7 inline-flex rounded-full border border-border bg-card p-1 shadow-sm">
-        {ALBUMS.map((a) => {
-          const Icon = a === "Rooms" ? BedDouble : a === "Villa" ? Home : Camera;
-          const active = album === a;
-          const count =
-            a === "Rooms"
-              ? ROOM_PHOTOS.length
-              : a === "Villa"
-                ? PHOTOS.length
-                : guestUploads.length;
-          return (
-            <button
-              key={a}
-              onClick={() => switchAlbum(a)}
-              aria-pressed={active}
-              className={cn(
-                "flex min-h-[44px] items-center gap-2 rounded-full px-5 py-2 text-sm font-semibold transition sm:px-6",
-                active ? "bg-bark text-cream shadow-sm" : "text-cocoa hover:bg-sand"
-              )}
-            >
-              <Icon className="h-4 w-4" />
-              {a}
-              <span className={cn("text-xs", active ? "opacity-70" : "opacity-50")}>
-                {count}
-              </span>
-            </button>
-          );
-        })}
+      <div className="mt-7 flex max-w-full items-center overflow-x-auto pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+        <div className="inline-flex shrink-0 rounded-full border border-border bg-card p-1 shadow-sm">
+          {ALBUMS.map((a) => {
+            const Icon = a === "Rooms" ? BedDouble : a === "Villa" ? Home : Camera;
+            const active = album === a;
+            const count =
+              a === "Rooms"
+                ? ROOM_PHOTOS.length
+                : a === "Villa"
+                  ? PHOTOS.length
+                  : GUEST_MOMENTS.length + guestUploads.length;
+            return (
+              <button
+                key={a}
+                onClick={() => switchAlbum(a)}
+                aria-pressed={active}
+                className={cn(
+                  "flex min-h-[40px] items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition sm:min-h-[44px] sm:gap-2 sm:px-6 sm:py-2 sm:text-sm",
+                  active ? "bg-bark text-cream shadow-sm" : "text-cocoa hover:bg-sand"
+                )}
+              >
+                <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                <span>
+                  {a === "Guest Moments" ? (
+                    <>
+                      <span className="hidden sm:inline">Guest </span>Moments
+                    </>
+                  ) : (
+                    a
+                  )}
+                </span>
+                <span className={cn("text-[11px] sm:text-xs", active ? "opacity-75" : "opacity-55")}>
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Sub-category chips — same style for both albums */}
@@ -164,6 +178,22 @@ export default function GalleryView() {
         </div>
       )}
 
+      {/* Guest moments hint & share shortcut */}
+      {album === "Guest Moments" && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-sand/60 px-4 py-3 text-xs text-cocoa">
+          <p className="flex items-center gap-2">
+            <Camera className="h-4 w-4 text-ember" />
+            <span>Memories and scenic captures shared by guests staying at VC Cottages.</span>
+          </p>
+          <a
+            href="#share-memory"
+            className="font-semibold text-ember hover:underline"
+          >
+            Have a photo from your stay? Share it below ↓
+          </a>
+        </div>
+      )}
+
       {list.length === 0 ? (
         <div className="mt-10 flex flex-col items-center rounded-2xl border border-dashed border-border bg-card px-6 py-14 text-center">
           <ImageIcon className="h-8 w-8 text-cocoa/40" />
@@ -200,7 +230,7 @@ export default function GalleryView() {
       )}
 
       {/* Visitor Photo Upload Section */}
-      <section className="mt-16">
+      <section className="mt-16" id="share-memory">
         <VisitorPhotoUploader onUploaded={fetchGuestUploads} />
       </section>
     </div>

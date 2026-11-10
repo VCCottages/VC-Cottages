@@ -1,5 +1,5 @@
 // One-off: align existing bookings with the new rate cards
-// (room ₹3,000 ground-floor card; villa extra-guest fee removed, ≤20 members included)
+// (room ₹3,500 ground-floor card; villa extra-guest fee removed, ≤20 members included)
 import { PrismaClient } from "@prisma/client";
 
 const db = new PrismaClient();
@@ -11,8 +11,8 @@ async function main() {
     const data: Record<string, unknown> = {};
 
     if (b.mode === "ROOM") {
-      // map every room booking to the Ground Floor rate card (₹3,000/night)
-      data.baseAmount = 3000 * b.nights;
+      // map every room booking to the Ground Floor rate card (₹3,500/night)
+      data.baseAmount = 3500 * b.nights;
       data.roomType = b.roomType ?? "Ground Floor Bedroom";
     } else {
       // villa: extra-guest fee no longer charged (≤20 members, extra beds free)
@@ -21,7 +21,7 @@ async function main() {
     }
 
     const newBase =
-      b.mode === "ROOM" ? 3000 * b.nights : 25000 * b.nights;
+      b.mode === "ROOM" ? 3500 * b.nights : 25000 * b.nights;
     const newExtra = b.mode === "ROOM" ? b.extraGuestFee : 0;
     const total = newBase + newExtra;
     data.totalAmount = total;

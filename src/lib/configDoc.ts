@@ -123,7 +123,7 @@ export const CONFIG_SECTIONS: ConfigSection[] = [
         key: "prices.roomNight",
         label: "Individual bedroom prices (5 rooms across 2 floors)",
         current:
-          "Guests pick a floor, then a bedroom. Ground Floor ₹3,000/night — Tea View & Garden View (2 rooms) · First Floor ₹4,000/night — Mist View & Valley View balconies (2 rooms) · First Floor Master Suite ₹4,500/night (1 room). The rate follows the picked room; the exact room is confirmed by Reception at check-in (same floor & rate).",
+          "Guests pick a floor, then a bedroom. Ground Floor ₹3,500/night — Tea View & Garden View (2 rooms) · First Floor ₹4,000/night — Mist View & Valley View balconies (2 rooms) · First Floor Master Suite ₹4,500/night (1 room). The rate follows the picked room; the exact room is confirmed by Reception at check-in (same floor & rate).",
         tag: "QUICK",
         type: "text",
       },
@@ -355,7 +355,7 @@ export const CONFIG_SECTIONS: ConfigSection[] = [
         key: "flow.modeNames",
         label: "Mode names & descriptions",
         current:
-          "“A private bedroom — pick a floor (Ground: Tea View & Garden View ₹3,000 · First: Mist View & Valley View ₹4,000 · Master Suite ₹4,500), then your bedroom” · “The entire villa — all 5 bedrooms, bonfire corner & 360° view deck to yourselves; up to 20 members, breakfast, bonfire, extra beds & free driver room included”",
+          "“A private bedroom — pick a floor (Ground: Tea View & Garden View ₹3,500 · First: Mist View & Valley View ₹4,000 · Master Suite ₹4,500), then your bedroom” · “The entire villa — all 5 bedrooms, bonfire corner & 360° view deck to yourselves; up to 20 members, breakfast, bonfire, extra beds & free driver room included”",
         tag: "QUICK",
         type: "textarea",
       },
@@ -567,6 +567,14 @@ export const CONFIG_SECTIONS: ConfigSection[] = [
         key: "reviews.rating",
         label: "Rating shown everywhere",
         current: "4.88 out of 5 · 96 reviews",
+        tag: "QUICK",
+        type: "text",
+      },
+      {
+        key: "reviews.googleReviewUrl",
+        label: "Google Review URL",
+        current: "https://www.google.com/maps/search/?api=1&query=VC+Cottages+Bengal+7+Acre+Coonoor",
+        note: "Direct Google Maps or Place review link where customers submit Google reviews.",
         tag: "QUICK",
         type: "text",
       },

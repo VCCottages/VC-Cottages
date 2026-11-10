@@ -57,7 +57,7 @@ const MODES: {
     price: `from ${formatINR(PRICING.roomNightFrom)}/night`,
     blurb: "Choose a floor below, then pick your bedroom",
     perks: [
-      "5 bedrooms across 2 floors · ₹3,000 – ₹4,500 per night",
+      "5 bedrooms across 2 floors · ₹3,500 – ₹4,500 per night",
       "Sleeps 2 adults + 1 child · extra bed ₹500/night",
       "Complimentary breakfast included",
     ],
@@ -437,7 +437,7 @@ export default function BookingView() {
                     Pick your floor
                   </h3>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Ground floor has 2 bedrooms, first floor has 3 — rates ₹3,000 – ₹4,500 per
+                    Ground floor has 2 bedrooms, first floor has 3 — rates ₹3,500 – ₹4,500 per
                     night, breakfast included.
                   </p>
 

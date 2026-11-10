@@ -318,44 +318,67 @@ export default function CottageView() {
           {/* Reviews */}
           <section className="mt-12">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="font-display text-2xl font-semibold text-bark">
-                <Stars rating={5} className="mr-2 inline-flex" />
-                {COTTAGE.rating} · {COTTAGE.reviewCount} reviews
-              </h2>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-pine-soft px-3 py-1 text-xs font-semibold text-pine">
-                <Flame className="h-3.5 w-3.5" /> Booked {COTTAGE.bookedTimesThisMonth}× this month
-              </span>
+              <div>
+                <h2 className="font-display text-2xl font-semibold text-bark">
+                  <Stars rating={5} className="mr-2 inline-flex" />
+                  {COTTAGE.rating} · {COTTAGE.reviewCount} reviews
+                </h2>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  Google Maps verified ratings &amp; guest feedback
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  onClick={() => setView("reviews")}
+                  className="rounded-full bg-gradient-to-r from-[#d4af37] via-[#f3c959] to-[#c88a1b] px-4 py-2 text-xs font-bold text-[#140e04] shadow-xs hover:brightness-105 active:scale-95 transition-all"
+                >
+                  Write a Review
+                </button>
+                <a
+                  href={COTTAGE.googleReviewUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground hover:bg-muted transition-colors"
+                >
+                  Review on Google ↗
+                </a>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-pine-soft px-3 py-1 text-xs font-semibold text-pine">
+                  <Flame className="h-3.5 w-3.5" /> Booked {COTTAGE.bookedTimesThisMonth}× this month
+                </span>
+              </div>
             </div>
             <div className="mt-6 grid gap-5 sm:grid-cols-2">
               {(showAllReviews ? REVIEWS : REVIEWS.slice(0, 4)).map((r) => (
-                <figure key={r.name} className="rounded-2xl border border-border bg-card p-6">
+                <figure key={r.name} className="rounded-2xl border border-border bg-card p-6 shadow-2xs">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                       <span
-                        className="flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold text-cream"
-                        style={{ backgroundColor: `hsl(${r.avatarHue} 45% 42%)` }}
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white shadow-2xs"
+                        style={{ backgroundColor: `hsl(${r.avatarHue} 55% 38%)` }}
                       >
                         {r.name.charAt(0)}
                       </span>
                       <div>
-                        <p className="text-sm font-semibold text-bark">{r.name}</p>
+                        <p className="text-sm font-bold text-foreground">{r.name}</p>
                         <p className="text-xs text-muted-foreground">{r.city} · {r.date}</p>
                       </div>
                     </div>
                     <Stars rating={r.rating} />
                   </div>
-                  <blockquote className="mt-4 text-sm leading-relaxed text-cocoa">“{r.text}”</blockquote>
+                  <blockquote className="mt-4 text-xs sm:text-sm leading-relaxed text-foreground/85 border-l-2 border-gold/40 pl-3 italic">
+                    “{r.text}”
+                  </blockquote>
                 </figure>
               ))}
             </div>
-            {!showAllReviews && (
+            <div className="mt-6 flex flex-wrap items-center gap-3">
               <button
-                onClick={() => setShowAllReviews(true)}
-                className="mt-6 inline-flex items-center gap-1.5 rounded-full border border-bark px-5 py-2.5 text-sm font-semibold text-bark transition hover:bg-sand"
+                onClick={() => setView("reviews")}
+                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card hover:bg-muted px-5 py-2.5 text-sm font-semibold text-foreground transition-colors shadow-2xs"
               >
-                Show all {REVIEWS.length} reviews <ChevronDown className="h-4 w-4" />
+                Explore all customer &amp; Google reviews →
               </button>
-            )}
+            </div>
           </section>
 
           {/* Location */}
