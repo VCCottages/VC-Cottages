@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useSession, signOut } from "next-auth/react";
 import { useStore } from "@/lib/store";
@@ -13,6 +13,7 @@ import {
   UPI, upiLink, FLOORS, floorById, floorIdForRoomType, type FloorId, type Room,
 } from "@/lib/cottage";
 import AvailabilityCalendar from "../AvailabilityCalendar";
+import TapToPayModal from "../TapToPayModal";
 import { Stars } from "../Stars";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -107,6 +108,7 @@ export default function BookingView() {
   const [taxis, setTaxis] = useState<string[]>([]);
   const [taxiPopup, setTaxiPopup] = useState<"closed" | "ask" | "choose">("closed");
   const [upiFallback, setUpiFallback] = useState(false);
+  const [showTapToPay, setShowTapToPay] = useState(false);
   // ── Floor-first room picker — two floor options, then the rooms on that floor ──
   const [pickedFloor, setPickedFloor] = useState<FloorId | null>(
     draft.mode === "room" ? floorIdForRoomType(draft.roomTypeId) : null
@@ -229,37 +231,8 @@ export default function BookingView() {
       .catch(() => {});
   }
 
-  // ── Launch the guest's UPI app with the amount pre-filled ──
-  // Android: intent:// hand-off — Chrome parses it and offers every installed UPI
-  // app (works even where plain upi:// anchors are swallowed by in-app browsers).
-  // iOS: raw upi:// deep link. Desktop: no UPI apps exist — steer to the QR.
+  // Note for UPI transaction
   const upiNote = payPlan === "ADVANCE" ? "Stay booking advance" : "Stay booking payment";
-  function openUpiApp(e: ReactMouseEvent<HTMLAnchorElement>) {
-    if (!quote) {
-      e.preventDefault();
-      return;
-    }
-    const link = upiLink(payAmount, upiNote);
-    const ua = navigator.userAgent;
-    const isAndroid = /android/i.test(ua);
-    const isIOS = /iphone|ipad|ipod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-    if (isAndroid) {
-      e.preventDefault();
-      window.location.href = link.replace(/^upi:\/\//i, "intent://") + "#Intent;scheme=upi;end";
-      setUpiFallback(true);
-    } else if (isIOS) {
-      e.preventDefault();
-      window.location.href = link;
-      setUpiFallback(true);
-    } else {
-      e.preventDefault();
-      toast({
-        title: "Scan the QR with your phone",
-        description:
-          "Tap to pay opens UPI apps (GPay / PhonePe / Paytm) on a phone. On a laptop, scan the QR with your phone's UPI app — or open this page on your mobile.",
-      });
-    }
-  }
 
   const canNext2 =
     guest.name.trim().length >= 2 &&
@@ -873,27 +846,17 @@ export default function BookingView() {
                       </button>
                     </div>
                     <div>
-                      <a
-                        href={quote ? upiLink(payAmount, upiNote) : undefined}
-                        onClick={openUpiApp}
+                      <button
+                        type="button"
+                        onClick={() => setShowTapToPay(true)}
                         className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-ember px-6 py-3.5 text-base font-semibold text-primary-foreground shadow transition hover:bg-ember-dark active:scale-[0.99] sm:w-auto"
                       >
                         <Smartphone className="h-5 w-5" />
                         Tap to pay {quote ? formatINR(payAmount) : ""}
-                      </a>
-                      {upiFallback && (
-                        <div className="mt-3 rounded-xl border border-gold/40 bg-gold-soft/40 p-3 text-left">
-                          <p className="text-xs font-semibold text-bark">No UPI app opened?</p>
-                          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                            Some in-app browsers (WhatsApp, Instagram, Facebook) block app
-                            switching — open this page in Chrome or Safari, or copy the UPI ID
-                            above and pay manually from your UPI app, then enter the UTR below.
-                          </p>
-                        </div>
-                      )}
+                      </button>
                     </div>
                     <p className="mt-2 text-xs text-muted-foreground">
-                      Opens your UPI app with the amount ready — on your phone.
+                      Opens UPI app chooser (GPay, PhonePe, Paytm, BHIM) on your phone.
                     </p>
                   </div>
                 </div>
@@ -1357,6 +1320,26 @@ export default function BookingView() {
         </aside>
       </div>
 
+      {/* ── Tap to Pay UPI App Chooser Modal ── */}
+      {quote && (
+        <TapToPayModal
+          open={showTapToPay}
+          onClose={() => setShowTapToPay(false)}
+          amount={payAmount}
+          paymentPlan={payPlan}
+          note={upiNote}
+          qrDataUrl={qrDataUrl}
+          onProceedToUtr={() => {
+            setShowTapToPay(false);
+            setTimeout(() => {
+              const input = document.getElementById("upi-ref");
+              input?.focus();
+              input?.scrollIntoView({ behavior: "smooth", block: "center" });
+            }, 150);
+          }}
+        />
+      )}
+
       {/* ── Taxi & transfers popup — opened by "Continue to payment" on Step 2 ──
           Portalled to <body> so position:fixed isn't trapped by the anim-fade-up
           transform on this view's root (a transformed ancestor would otherwise
@@ -1364,7 +1347,7 @@ export default function BookingView() {
       {taxiPopup !== "closed" &&
         createPortal(
           <div
-            className="fixed inset-0 z-50 flex items-end justify-center bg-[#142a1d]/60 p-3 backdrop-blur-sm sm:items-center sm:p-6"
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-3 backdrop-blur-sm sm:p-6"
             onClick={() => setTaxiPopup("closed")}
             role="presentation"
           >

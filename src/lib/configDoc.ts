@@ -520,7 +520,7 @@ export const CONFIG_SECTIONS: ConfigSection[] = [
       {
         key: "photos.heroHover",
         label: "Home page hero — picture on hover",
-        current: "Night Lite Facade.jpeg (the house glowing at night)",
+        current: "exterior-2.jpeg (evening light over the cottage & tea bushes)",
         tag: "QUICK",
         type: "text",
       },
@@ -552,7 +552,7 @@ export const CONFIG_SECTIONS: ConfigSection[] = [
       {
         key: "photos.collage",
         label: "Home collage / Cottage mosaic order",
-        current: "Exterior leads, then Night Lite Facade, living rooms, bedrooms…",
+        current: "Exterior leads, then misty facade, living rooms, bedrooms…",
         note: "Name the photos you want first.",
         tag: "QUICK",
         type: "text",

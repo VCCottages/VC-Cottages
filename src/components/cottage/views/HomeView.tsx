@@ -47,7 +47,7 @@ export default function HomeView() {
 
   return (
     <div className="anim-fade-up">
-      {/* ── Hero — Exterior.jpeg by default, Night Lite Facade.jpeg on hover ── */}
+      {/* ── Hero — Exterior.jpeg by default, exterior-2.jpeg on hover ── */}
       <section className="group relative grain min-h-[78vh] sm:min-h-[86vh]">
         <img
           src={HERO_IMAGE}

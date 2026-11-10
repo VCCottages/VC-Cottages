@@ -244,9 +244,9 @@ export const TAXI_NOTE =
   "Taxis are arranged by Reception and paid directly to the driver (cash or UPI) — nothing is charged online. Coonoor railway-station pickup stays free for staying guests. Reception confirms the exact fare on WhatsApp before each trip.";
 
 // ── Hero images ──
-// Exterior.jpeg is the default; hovering the hero swaps to Night Lite Facade.jpeg.
+// exterior.jpeg is the default; hovering the hero transitions to evening light (exterior-2.jpeg).
 export const HERO_IMAGE = "/images/exterior.jpeg";
-export const HERO_IMAGE_HOVER = "/images/night-lite-facade.jpeg";
+export const HERO_IMAGE_HOVER = "/images/exterior-2.jpeg";
 
 // ── 360° virtual tour (Panoraven embed) ──
 // Shown on The Cottage page right under the photo mosaic; loads only when the guest taps it.
@@ -270,8 +270,8 @@ export const PHOTOS: Photo[] = [
     category: "Exterior",
   },
   {
-    url: "/images/night-lite-facade.jpeg",
-    caption: "After dark — every window glowing",
+    url: "/images/guest-moments/villa-misty-facade.jpeg",
+    caption: "Misty mountain atmosphere surrounding the serene retreat",
     category: "Exterior",
   },
   {
@@ -305,13 +305,13 @@ export const PHOTOS: Photo[] = [
     category: "Bedrooms",
   },
   {
-    url: "/images/gf-living-2.jpeg",
-    caption: "The hall — sofas, staircase & dining table set",
+    url: "/images/Hall 1.png",
+    caption: "The grand living hall — sofas, lounge & dining area",
     category: "Living",
   },
   {
-    url: "/images/gf-living-3.jpeg",
-    caption: "TV lounge & the staircase to the first floor",
+    url: "/images/Hall 2.png",
+    caption: "Spacious TV lounge & staircase to the first floor",
     category: "Living",
   },
   {
@@ -474,8 +474,8 @@ export const GUEST_MOMENTS: GuestMoment[] = [
     guest: "Suresh & Family",
   },
   {
-    url: "/images/guest-moments/villa-flower-garden.jpg",
-    caption: "Cottage garden in full bloom — fresh mountain air & blossoms — Shared by Ananya M.",
+    url: "/images/guest-moments/Exterior.png",
+    caption: "Panoramic cottage view nestled among Nilgiris tea plantations — Shared by Ananya M.",
     guest: "Ananya M.",
   },
   {
