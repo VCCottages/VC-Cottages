@@ -70,6 +70,25 @@ model ConfigRequest {
   createdAt      DateTime @default(now())
 }
 
+model PropertyImage {
+  id          String   @id @default(cuid())
+  propertyId  String   @default("ooty-royal-misty") // ooty-royal-misty | vc-royal-blossom | all
+  url         String
+  fileKey     String
+  caption     String?
+  category    String   @default("Exterior") // Exterior | Living | Bedrooms | Bathrooms | Dining | Views & Outdoor | General
+  roomGroup   String?  // Ground Floor Rooms | First Floor Rooms | Master Suite
+  order       Int      @default(0)
+  size        Int?
+  mimeType    String?
+  isFeatured  Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([propertyId])
+  @@index([category])
+}
+
 model VisitorUpload {
   id        String   @id @default(cuid())
   url       String

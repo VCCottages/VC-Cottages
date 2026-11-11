@@ -73,10 +73,10 @@ export default function AvailabilityCalendar({
     });
   }, [cursor, displayedMonths]);
 
-  // Quick jump tabs for the current month and upcoming 3 months
+  // Quick jump tabs for the upcoming 12 months (1-year rolling booking horizon)
   const quickMonths = useMemo(() => {
     const start = startOfMonth(new Date());
-    return [0, 1, 2, 3].map((offset) => {
+    return Array.from({ length: 12 }, (_, offset) => {
       const m = addMonths(start, offset);
       return {
         date: m,
@@ -136,7 +136,7 @@ export default function AvailabilityCalendar({
       if (isRangeAvailable(cs, ce) && cs !== s1 && cs !== s2) {
         list.push({
           id: "quick-escape",
-          label: `${minNights} nights escape`,
+          label: `${minNights === 1 ? "1-night" : `${minNights}-night`} escape`,
           icon: "⚡",
           checkIn: cs,
           checkOut: ce,
@@ -218,7 +218,9 @@ export default function AvailabilityCalendar({
     onPick(null, null);
   }
 
+  const maxFutureMonth = addMonths(startOfMonth(new Date()), 11);
   const canGoBack = cursor > addMonths(startOfMonth(new Date()), 0);
+  const canGoForward = cursor < maxFutureMonth;
   const stayNights = checkIn && checkOut ? nightsBetween(checkIn, checkOut) : 0;
 
   return (
@@ -274,7 +276,7 @@ export default function AvailabilityCalendar({
             <p className="mt-1 font-display text-sm font-semibold text-bark sm:text-base">
               {checkOut ? format(fromISODate(checkOut), "EEE, d MMM") : checkIn ? "Select date" : "—"}
             </p>
-            <p className="text-[10px] text-muted-foreground sm:text-xs">By 10:00 AM</p>
+            <p className="text-[10px] text-muted-foreground sm:text-xs">By 11:00 AM</p>
           </div>
         </div>
 
@@ -287,11 +289,11 @@ export default function AvailabilityCalendar({
               </span>
             ) : checkIn ? (
               <span className="inline-flex items-center gap-1 font-semibold text-ember">
-                <Moon className="h-3 w-3" /> Select check-out (min {minNights} nights)
+                <Moon className="h-3 w-3" /> Select check-out (min {minNights} night{minNights > 1 ? "s" : ""})
               </span>
             ) : (
               <span className="text-muted-foreground">
-                Tap a date to set check-in · Min {minNights} nights stay
+                Tap a date to set check-in · Min {minNights} night{minNights > 1 ? "s" : ""} stay
               </span>
             )}
           </div>
@@ -376,8 +378,9 @@ export default function AvailabilityCalendar({
           </button>
           <button
             type="button"
-            onClick={() => setCursor(addMonths(cursor, 1))}
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card transition hover:bg-sand"
+            onClick={() => canGoForward && setCursor(addMonths(cursor, 1))}
+            disabled={!canGoForward}
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card transition hover:bg-sand disabled:opacity-30"
             aria-label="Next month"
           >
             <ChevronRight className="h-4 w-4" />
@@ -397,7 +400,7 @@ export default function AvailabilityCalendar({
           <ChevronLeft className="h-4 w-4" />
         </button>
         <div className="flex items-center gap-2">
-          {quickMonths.slice(0, 3).map((qm) => (
+          {quickMonths.slice(0, 4).map((qm) => (
             <button
               key={qm.label}
               type="button"
@@ -415,8 +418,9 @@ export default function AvailabilityCalendar({
         </div>
         <button
           type="button"
-          onClick={() => setCursor(addMonths(cursor, 1))}
-          className="rounded-full border border-border bg-card p-2 transition hover:bg-sand"
+          onClick={() => canGoForward && setCursor(addMonths(cursor, 1))}
+          disabled={!canGoForward}
+          className="rounded-full border border-border bg-card p-2 transition hover:bg-sand disabled:opacity-30"
           aria-label="Next month"
         >
           <ChevronRight className="h-4 w-4" />

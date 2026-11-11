@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getEffectiveTemplate, getSampleTemplateVariables } from "@/lib/emailTemplates";
 import { renderEmail } from "@/lib/emailRenderer";
+import { isHost, hostUnauthorized } from "@/lib/hostAuth";
 
 export const dynamic = "force-dynamic";
 
 // GET /api/admin/email/preview?type=booking|payment|cancellation|checkout_review|host_alert_booking|host_alert_inquiry
-// Renders the exact luxury Dark + Royal Gold HTML email template directly in the browser for instant preview
+// Renders the exact luxury Dark + Royal Gold HTML email template directly in the browser for instant preview (host only)
 export async function GET(req: NextRequest) {
+  if (!isHost(req)) return hostUnauthorized();
   const searchParams = req.nextUrl.searchParams;
   const rawType = searchParams.get("type") || "booking";
   const type = rawType === "review" || rawType === "checkout" ? "checkout_review" : rawType;
@@ -23,8 +25,9 @@ export async function GET(req: NextRequest) {
   });
 }
 
-// POST /api/admin/email/preview -> Renders preview of draft/customized template before saving
+// POST /api/admin/email/preview -> Renders preview of draft/customized template before saving (host only)
 export async function POST(req: NextRequest) {
+  if (!isHost(req)) return hostUnauthorized();
   try {
     const body = await req.json();
     const { template: draftTemplate, variables } = body;

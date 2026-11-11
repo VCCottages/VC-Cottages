@@ -1,4 +1,4 @@
-import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, PutObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 const accountId =
@@ -36,4 +36,41 @@ export async function getPresignedUploadUrl({
 
   return { uploadUrl, publicUrl, fileKey };
 }
+
+export async function uploadFileToR2({
+  fileKey,
+  buffer,
+  contentType,
+}: {
+  fileKey: string;
+  buffer: Buffer | Uint8Array;
+  contentType: string;
+}) {
+  const command = new PutObjectCommand({
+    Bucket: R2_BUCKET,
+    Key: fileKey,
+    Body: buffer,
+    ContentType: contentType,
+  });
+
+  await r2.send(command);
+  const publicUrl = `${R2_PUBLIC_URL.replace(/\/$/, "")}/${fileKey}`;
+  return { publicUrl, fileKey };
+}
+
+export async function deleteR2Object({ fileKey }: { fileKey: string }): Promise<boolean> {
+  if (!fileKey) return false;
+  try {
+    const command = new DeleteObjectCommand({
+      Bucket: R2_BUCKET,
+      Key: fileKey,
+    });
+    await r2.send(command);
+    return true;
+  } catch (err) {
+    console.error("Failed to delete object from Cloudflare R2:", err);
+    return false;
+  }
+}
+
 

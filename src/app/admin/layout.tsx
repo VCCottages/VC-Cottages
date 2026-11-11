@@ -3,7 +3,13 @@ import type { Metadata, Viewport } from "next";
 export const metadata: Metadata = {
   title: "Host Dashboard · VC Cottages PWA",
   description: "VC Cottages Coonoor host reservation management, push notifications & live front desk",
-  manifest: "/manifest.webmanifest",
+  manifest: "/manifest-admin.json",
+  robots: {
+    index: false,
+    follow: false,
+    nocache: true,
+    noarchive: true,
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",

@@ -57,7 +57,7 @@ export function BookingVoucherDialog({
         <DialogHeader className="border-b border-border pb-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <img src="/images/vc-logo.svg" alt="VC Cottages" className="h-10 w-auto" />
+              <img src="/images/logo/vc-logo.svg" alt="VC Cottages" className="h-10 w-auto" />
               <div>
                 <DialogTitle className="font-display text-xl text-bark">Reservation Voucher</DialogTitle>
                 <DialogDescription className="text-xs text-muted-foreground">
@@ -160,8 +160,16 @@ export function BookingVoucherDialog({
                 <span className="font-bold text-bark text-sm">{formatINR(booking.totalAmount)}</span>
               </div>
               <div className="flex justify-between py-1 border-b border-border/60">
-                <span className="text-muted-foreground">Amount Collected Online (UPI)</span>
-                <span className="font-semibold text-emerald-700">{formatINR(booking.amountPaid)}</span>
+                <span className="text-muted-foreground">GST &amp; Taxes</span>
+                <span className="text-muted-foreground font-medium">Included · GSTIN: 33ABPCT7538Q1ZL</span>
+              </div>
+              <div className="flex justify-between py-1 border-b border-border/60">
+                <span className="text-muted-foreground">
+                  {booking.paymentStatus === "VERIFIED" ? "Amount Verified (UPI)" : "Amount Declared via UPI"}
+                </span>
+                <span className={cn("font-semibold", booking.paymentStatus === "VERIFIED" ? "text-emerald-700" : "text-amber-700")}>
+                  {formatINR(booking.amountPaid)}
+                </span>
               </div>
               <div className="flex justify-between py-1 border-b border-border/60">
                 <span className="text-muted-foreground">Balance Due at Check-in</span>

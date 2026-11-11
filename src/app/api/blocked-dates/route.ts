@@ -4,8 +4,9 @@ import { isHost, hostUnauthorized } from "@/lib/hostAuth";
 
 export const dynamic = "force-dynamic";
 
-// GET /api/blocked-dates
-export async function GET() {
+// GET /api/blocked-dates — host only (internal reasons and management)
+export async function GET(req: NextRequest) {
+  if (!isHost(req)) return hostUnauthorized();
   try {
     const blocked = await db.blockedDate.findMany({ orderBy: { date: "asc" } });
     return NextResponse.json({ blocked });

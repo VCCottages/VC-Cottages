@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import {
   quoteStay, eachNight, nightsBetween, COTTAGE, todayIST,
   ROOMS_TOTAL, minNightsFor, maxGuestsFor, roomTypeById, type BookingMode,
+  getProperty, type PropertyId,
 } from "@/lib/cottage";
 import { isHost, hostUnauthorized } from "@/lib/hostAuth";
 import { sendBookingConfirmationEmail, sendHostNewBookingAlertEmail } from "@/lib/email";
@@ -26,6 +27,10 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const propertyId: PropertyId = body.propertyId === "vc-royal-blossom" ? "vc-royal-blossom" : "ooty-royal-misty";
+    const prop = getProperty(propertyId);
+    const roomsTotal = prop.bedrooms;
+
     const mode: BookingMode = body.mode === "ROOM" || body.mode === "room" ? "room" : "villa";
     const checkIn: string = body.checkIn;
     const checkOut: string = body.checkOut;
@@ -56,9 +61,9 @@ export async function POST(req: NextRequest) {
     if (!/^[+\d][\d\s-]{8,}$/.test(guestPhone)) {
       return NextResponse.json({ error: "Valid phone number is required." }, { status: 400 });
     }
-    if (!Number.isInteger(guests) || guests < 1 || guests > maxGuestsFor(mode)) {
+    if (!Number.isInteger(guests) || guests < 1 || guests > maxGuestsFor(mode, propertyId)) {
       return NextResponse.json(
-        { error: `Guests must be 1–${maxGuestsFor(mode)} for this stay type.` },
+        { error: `Guests must be 1–${maxGuestsFor(mode, propertyId)} for this stay type.` },
         { status: 400 }
       );
     }
@@ -67,14 +72,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Check-in must be a future date." }, { status: 400 });
     }
     const nights = nightsBetween(checkIn, checkOut);
-    if (nights < minNightsFor(mode) || nights > COTTAGE.maxNights) {
+    if (nights < minNightsFor(mode, propertyId) || nights > prop.maxNights) {
       return NextResponse.json(
-        { error: `Stay must be ${minNightsFor(mode)}–${COTTAGE.maxNights} nights.` },
+        { error: `Stay must be ${minNightsFor(mode, propertyId)}–${prop.maxNights} nights.` },
         { status: 400 }
       );
     }
 
-    // per-night inventory: bedrooms sold per date + villa-booked dates
+    // per-night inventory for this property
     const [blocked, bookings] = await Promise.all([
       db.blockedDate.findMany({ select: { date: true } }),
       db.booking.findMany({
@@ -83,12 +88,17 @@ export async function POST(req: NextRequest) {
       }),
     ]);
 
+    const propBookings = bookings.filter((b) => {
+      const isBlossom = b.roomType?.includes("Royal Blossom");
+      return propertyId === "vc-royal-blossom" ? isBlossom : !isBlossom;
+    });
+
     const blockedSet = new Set(blocked.map((b) => b.date));
     const roomSold = new Map<string, number>();
     const roomTypeSold = new Map<string, number>();
     const villaNights = new Set<string>();
 
-    for (const b of bookings) {
+    for (const b of propBookings) {
       for (const n of eachNight(b.checkIn, b.checkOut)) {
         if (b.mode === "ROOM") {
           roomSold.set(n, (roomSold.get(n) ?? 0) + 1);
@@ -118,7 +128,7 @@ export async function POST(req: NextRequest) {
           break;
         }
       } else {
-        if (villaNights.has(n) || (roomSold.get(n) ?? 0) >= ROOMS_TOTAL) {
+        if (villaNights.has(n) || (roomSold.get(n) ?? 0) >= roomsTotal) {
           conflict = true;
           conflictMsg = "All bedrooms are already booked on some of those nights. Please choose different dates.";
           break;
@@ -139,7 +149,7 @@ export async function POST(req: NextRequest) {
     }
 
     // authoritative pricing — never trust client amounts
-    const quote = quoteStay(checkIn, checkOut, guests, mode, roomTypeId);
+    const quote = quoteStay(checkIn, checkOut, guests, mode, roomTypeId, propertyId);
     if (!quote) {
       return NextResponse.json({ error: "Could not price this stay." }, { status: 400 });
     }
@@ -148,13 +158,26 @@ export async function POST(req: NextRequest) {
     const amountPaid = paymentPlan === "ADVANCE" ? quote.advanceAmount : quote.totalAmount;
     const amountDue = quote.totalAmount - amountPaid;
 
-    const confirmationCode = `VC-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+    const prefix = propertyId === "vc-royal-blossom" ? "VC-RB" : "VC-RM";
+    const confirmationCode = `${prefix}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+
+    const formattedRoomType =
+      mode === "room"
+        ? `${roomType ? roomType.label : "Bedroom"} · ${prop.shortName}`
+        : `Entire Villa · ${prop.name}`;
+
+    const enrichedRequests = [
+      specialRequests,
+      `Property: ${prop.name}`,
+    ]
+      .filter(Boolean)
+      .join(" | ");
 
     const booking = await db.booking.create({
       data: {
         confirmationCode,
         mode: mode === "room" ? "ROOM" : "VILLA",
-        roomType: roomType ? roomType.label : null,
+        roomType: formattedRoomType,
         guestName,
         guestEmail,
         guestPhone,
@@ -171,7 +194,7 @@ export async function POST(req: NextRequest) {
         upiRef: upiRef || null,
         paymentStatus: "PENDING", // Reception verifies the UPI payment manually
         status: "CONFIRMED",
-        specialRequests: specialRequests || null,
+        specialRequests: enrichedRequests || null,
       },
     });
 

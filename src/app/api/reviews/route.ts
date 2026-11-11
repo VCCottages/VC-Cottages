@@ -60,9 +60,20 @@ export async function GET() {
 
     const avgRating = totalReviews > 0 ? (sumRating / totalReviews).toFixed(1) : "5.0";
 
+    const publicReviews = reviews.map((r) => ({
+      id: r.id,
+      name: r.name,
+      city: r.city,
+      rating: r.rating,
+      text: r.text,
+      stayType: r.stayType,
+      stayDate: r.stayDate,
+      helpfulCount: r.helpfulCount,
+    }));
+
     return NextResponse.json({
       ok: true,
-      reviews,
+      reviews: publicReviews,
       stats: {
         total: totalReviews,
         historicalTotal: Math.max(96, totalReviews), // Preserves historical count badge

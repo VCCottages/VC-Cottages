@@ -403,8 +403,8 @@ export const CONFIG_SECTIONS: ConfigSection[] = [
       {
         key: "host.passcode",
         label: "Host passcode",
-        current: "royal2026",
-        note: "Recommended: change this before sharing the site publicly. Just write the new one here.",
+        current: "•••••••• (Configured via HOST_PASSCODE environment variable)",
+        note: "Managed securely in server environment variables. Contact technical support to rotate.",
         tag: "QUICK",
         type: "text",
       },

@@ -6,15 +6,18 @@ import Header from "@/components/cottage/Header";
 import Footer from "@/components/cottage/Footer";
 import WhatsAppFloat from "@/components/cottage/WhatsAppFloat";
 import Lightbox from "@/components/cottage/Lightbox";
+import dynamic from "next/dynamic";
 import HomeView from "@/components/cottage/views/HomeView";
 import CottageView from "@/components/cottage/views/CottageView";
 import GalleryView from "@/components/cottage/views/GalleryView";
 import BookingView from "@/components/cottage/views/BookingView";
 import AboutView from "@/components/cottage/views/AboutView";
 import PoliciesView from "@/components/cottage/views/PoliciesView";
-import AdminView from "@/components/cottage/views/AdminView";
-import ConfigView from "@/components/cottage/views/ConfigView";
 import ReviewsView from "@/components/cottage/views/ReviewsView";
+
+// Lazy-load admin/config so host code and config schemas never bloat the public visitor bundle
+const AdminView = dynamic(() => import("@/components/cottage/views/AdminView"), { ssr: false });
+const ConfigView = dynamic(() => import("@/components/cottage/views/ConfigView"), { ssr: false });
 
 export default function Home() {
   const { view, setView } = useStore();
@@ -24,7 +27,12 @@ export default function Home() {
   useEffect(() => {
     const applyHash = () => {
       const h = window.location.hash.replace("#", "");
-      if (["home", "cottage", "gallery", "booking", "about", "policies", "admin", "config", "reviews"].includes(h)) {
+      // Cleanly route any #admin hits to the dedicated /admin standalone PWA
+      if (h === "admin") {
+        window.location.replace("/admin");
+        return;
+      }
+      if (["home", "cottage", "gallery", "booking", "about", "policies", "config", "reviews"].includes(h)) {
         useStore.setState({ view: h as ReturnType<typeof useStore.getState>["view"] });
       }
     };

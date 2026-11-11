@@ -1,7 +1,8 @@
 "use client";
 
 import { useStore, type ViewName } from "@/lib/store";
-import { Crown, Menu, Moon, Sun, Trees, X } from "lucide-react";
+import { PROPERTIES, getProperty } from "@/lib/cottage";
+import { Menu, Moon, Sun, X, ChevronDown, Check, CalendarDays } from "lucide-react";
 import { useState } from "react";
 import { useTheme } from "next-themes";
 import { cn } from "@/lib/utils";
@@ -9,11 +10,10 @@ import VisitorAuthButton from "@/components/cottage/VisitorAuthButton";
 
 const NAV: { name: ViewName; label: string }[] = [
   { name: "home", label: "Home" },
-  { name: "cottage", label: "The Cottage" },
+  { name: "cottage", label: "Our Villas" },
   { name: "gallery", label: "Gallery" },
   { name: "reviews", label: "Reviews" },
-  { name: "booking", label: "Book Your Stay" },
-  { name: "about", label: "About & Contact" },
+  { name: "about", label: "About" },
 ];
 
 function ThemeToggle() {
@@ -23,135 +23,239 @@ function ThemeToggle() {
       onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
       aria-label="Toggle dark mode"
       title="Toggle dark mode"
-      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border text-cocoa transition hover:bg-sand hover:text-bark sm:h-10 sm:w-10"
+      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border/80 text-cocoa transition hover:bg-sand hover:text-bark"
     >
-      {/* CSS-swapped icons — hydration-safe, tracks the .dark class on <html> */}
-      <Moon className="h-4 w-4 sm:h-5 sm:w-5 dark:hidden" />
-      <Sun className="hidden h-4 w-4 sm:h-5 sm:w-5 dark:block" />
+      <Moon className="h-4 w-4 dark:hidden" />
+      <Sun className="hidden h-4 w-4 dark:block" />
     </button>
   );
 }
 
-function BrandToggle() {
-  function toggle() {
-    const el = document.documentElement;
-    const next = el.dataset.brand === "classic" ? "royal" : "classic";
-    el.dataset.brand = next;
-    try {
-      localStorage.setItem("orm-brand", next);
-    } catch {}
-  }
+function PropertySwitcher({ compact = false }: { compact?: boolean }) {
+  const { selectedPropertyId, setSelectedProperty } = useStore();
+  const current = getProperty(selectedPropertyId);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+
+  const shortLabel = current.id === "vc-royal-blossom" ? "Royal Blossom" : "Royal Misty";
 
   return (
-    <button
-      onClick={toggle}
-      aria-label="Toggle Royal Gold / Classic theme"
-      title="Royal Gold ⇄ Classic green"
-      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border text-cocoa transition hover:bg-sand hover:text-bark sm:h-10 sm:w-10"
-    >
-      {/* CSS-swapped icons — hydration-safe, tracks data-brand on <html>:
-          crown shows when the classic look is on (= tap to go Royal Gold),
-          trees show when the Royal Gold look is on (= tap to go classic) */}
-      <Crown className="hidden h-4 w-4 text-gold-deep [html[data-brand='classic']_&]:block sm:h-5 sm:w-5" />
-      <Trees className="h-4 w-4 text-ember [html[data-brand='classic']_&]:hidden sm:h-5 sm:w-5" />
-    </button>
+    <div className="relative shrink-0">
+      <button
+        type="button"
+        onClick={() => setDropdownOpen(!dropdownOpen)}
+        className={cn(
+          "group flex h-9 shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full border border-gold-deep/35 bg-gold-deep/10 px-3 text-xs font-semibold text-bark transition hover:border-gold-deep/60 hover:bg-gold-deep/20 active:scale-[0.98] shadow-2xs",
+          compact && "px-2.5 text-[11px]"
+        )}
+        title="Switch property: VC Royal Blossom Villa or Ooty Royal Misty Retreat"
+      >
+        <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
+        <span className="whitespace-nowrap font-semibold text-bark">{shortLabel}</span>
+        <ChevronDown
+          className={cn(
+            "h-3.5 w-3.5 text-cocoa shrink-0 transition-transform duration-200",
+            dropdownOpen && "rotate-180"
+          )}
+        />
+      </button>
+
+      {dropdownOpen && (
+        <>
+          <div
+            className="fixed inset-0 z-40"
+            onClick={() => setDropdownOpen(false)}
+          />
+          <div className="absolute right-0 top-full z-50 mt-2 w-80 rounded-2xl border border-border bg-card p-2 shadow-2xl animate-in fade-in-0 zoom-in-95">
+            <div className="px-3 py-2 border-b border-border/70 flex items-center justify-between">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-gold-deep">
+                Select Sanctuary
+              </span>
+              <span className="text-[10px] text-muted-foreground font-medium">VC Cottages</span>
+            </div>
+            <div className="space-y-1.5 pt-2">
+              {PROPERTIES.map((prop) => {
+                const isSelected = prop.id === selectedPropertyId;
+                return (
+                  <button
+                    key={prop.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedProperty(prop.id);
+                      setDropdownOpen(false);
+                    }}
+                    className={cn(
+                      "flex w-full items-center gap-3 rounded-xl p-2.5 text-left transition",
+                      isSelected
+                        ? "bg-gold-deep/15 border border-gold-deep/40 text-bark font-semibold shadow-2xs"
+                        : "hover:bg-sand/70 text-cocoa hover:text-bark border border-transparent"
+                    )}
+                  >
+                    <img
+                      src={prop.heroImage}
+                      alt={prop.name}
+                      className="h-11 w-11 shrink-0 rounded-lg object-cover border border-border shadow-2xs"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-xs font-bold text-bark truncate">
+                          {prop.shortName}
+                        </span>
+                        {isSelected && <Check className="h-3.5 w-3.5 text-gold-deep shrink-0" />}
+                      </div>
+                      <p className="text-[11px] text-muted-foreground truncate">
+                        {prop.bedrooms} Bedrooms · {prop.location.split(",")[0]}
+                      </p>
+                      <p className="text-[10.5px] font-semibold text-ember mt-0.5">
+                        Villa: ₹{prop.pricing.villaNight.toLocaleString("en-IN")} · Room from ₹{prop.pricing.roomNightFrom.toLocaleString("en-IN")}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </>
+      )}
+    </div>
   );
 }
 
 export default function Header() {
-  const { view, setView } = useStore();
+  const { view, setView, selectedPropertyId, setSelectedProperty } = useStore();
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-border/80 bg-cream/90 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+    <header className="sticky top-0 z-40 w-full border-b border-border/80 bg-cream/95 backdrop-blur-md">
+      <div className="mx-auto flex h-16 sm:h-18 max-w-7xl items-center justify-between px-3 sm:px-6 lg:px-8">
+        {/* Brand logo & title */}
         <button
           onClick={() => setView("home")}
-          className="flex min-w-0 items-center gap-2 text-left sm:gap-2.5"
-          aria-label="Go to home"
+          className="group flex shrink-0 items-center gap-2.5 text-left focus:outline-none"
+          aria-label="VC Cottages Home"
         >
-          {/* VC Cottages logo — metallic gold crest from the brand mark */}
           <img
-            src="/images/vc-logo.svg"
-            alt="VC Cottages crest"
-            className="h-8 w-auto shrink-0 sm:h-12"
+            src="/images/logo/vc-logo.svg"
+            alt="VC Cottages"
+            className="h-9 w-auto shrink-0 sm:h-11 transition-transform duration-300 group-hover:scale-105"
           />
-          <span className="truncate font-display text-sm font-semibold leading-tight text-bark sm:text-lg">
-            VC <span className="text-gold-deep">Cottages</span>
-            <span className="block text-[9px] font-sans font-medium uppercase tracking-[0.16em] text-cocoa/80 sm:text-[10px] sm:tracking-[0.18em]">
-              Coonoor<span className="hidden sm:inline"> · The Nilgiris</span>
+          <div className="hidden sm:flex flex-col justify-center border-l border-gold-deep/30 pl-2.5 shrink-0">
+            <span className="font-display text-sm sm:text-base font-bold tracking-wide text-bark leading-tight whitespace-nowrap">
+              VC COTTAGES
             </span>
-          </span>
+            <span className="text-[9px] sm:text-[10px] font-sans font-semibold uppercase tracking-[0.2em] text-gold-deep leading-none whitespace-nowrap mt-0.5">
+              Coonoor · Nilgiris
+            </span>
+          </div>
         </button>
 
-        {/* Desktop nav */}
-        <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
+        {/* Desktop Navigation Links */}
+        <nav className="hidden items-center gap-1 xl:gap-1.5 lg:flex shrink-0" aria-label="Primary Navigation">
           {NAV.map((n) => (
             <button
               key={n.name}
               onClick={() => setView(n.name)}
               className={cn(
-                "rounded-full px-4 py-2 text-sm font-medium transition-colors",
+                "shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs xl:text-sm font-medium transition-colors",
                 view === n.name
-                  ? "bg-bark text-cream"
-                  : "text-cocoa hover:bg-sand hover:text-bark"
+                  ? "bg-bark text-cream shadow-2xs font-semibold"
+                  : "text-cocoa hover:bg-sand/80 hover:text-bark"
               )}
             >
               {n.label}
             </button>
           ))}
-          <BrandToggle />
+        </nav>
+
+        {/* Desktop Right Actions */}
+        <div className="hidden lg:flex shrink-0 items-center gap-2 xl:gap-2.5">
+          <PropertySwitcher />
           <ThemeToggle />
           <VisitorAuthButton />
           <button
             onClick={() => setView("booking")}
-            className="ml-1 rounded-full bg-ember px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-ember-dark active:scale-[0.98]"
+            className="flex h-9 shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full bg-ember px-3.5 xl:px-4 text-xs xl:text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-ember-dark active:scale-[0.98]"
           >
-            Check dates
+            <CalendarDays className="h-3.5 w-3.5 shrink-0" />
+            <span>Check dates</span>
           </button>
-        </nav>
+        </div>
 
-        {/* Mobile hamburger & controls */}
-        <div className="flex shrink-0 items-center gap-1 md:hidden">
+        {/* Mobile / Tablet controls (< lg) */}
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2 lg:hidden">
+          <PropertySwitcher compact />
           <VisitorAuthButton compact />
-          <BrandToggle />
           <ThemeToggle />
           <button
-            className="rounded-full p-1.5 text-bark hover:bg-sand/60"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full p-2 text-bark hover:bg-sand/60 transition"
             onClick={() => setOpen(!open)}
             aria-expanded={open}
             aria-label="Toggle menu"
           >
-            {open ? <X className="h-5 w-5 sm:h-6 sm:w-6" /> : <Menu className="h-5 w-5 sm:h-6 sm:w-6" />}
+            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
       </div>
 
+      {/* Mobile Drawer */}
       {open && (
-        <nav className="border-t border-border bg-cream px-4 pb-4 pt-2 md:hidden" aria-label="Mobile">
-          {NAV.map((n) => (
-            <button
-              key={n.name}
-              onClick={() => {
-                setView(n.name);
-                setOpen(false);
-              }}
-              className={cn(
-                "block w-full rounded-lg px-4 py-3 text-left text-base font-medium",
-                view === n.name ? "bg-bark text-cream" : "text-cocoa hover:bg-sand"
-              )}
-            >
-              {n.label}
-            </button>
-          ))}
+        <nav className="border-t border-border bg-cream px-4 pb-5 pt-3 lg:hidden" aria-label="Mobile Navigation">
+          <div className="mb-3 rounded-xl bg-sand/60 p-2.5">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-gold-deep px-1 pb-1.5">
+              Select Sanctuary
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {PROPERTIES.map((prop) => {
+                const isSelected = prop.id === selectedPropertyId;
+                return (
+                  <button
+                    key={prop.id}
+                    onClick={() => {
+                      setSelectedProperty(prop.id);
+                    }}
+                    className={cn(
+                      "rounded-lg p-2 text-left text-xs font-medium transition",
+                      isSelected
+                        ? "bg-gold-deep text-white shadow-xs font-semibold"
+                        : "bg-card text-bark border border-border"
+                    )}
+                  >
+                    <div className="truncate font-semibold">{prop.shortName}</div>
+                    <div className={cn("text-[10px] mt-0.5", isSelected ? "text-white/80" : "text-muted-foreground")}>
+                      {prop.bedrooms} Bedrooms
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-1">
+            {NAV.map((n) => (
+              <button
+                key={n.name}
+                onClick={() => {
+                  setView(n.name);
+                  setOpen(false);
+                }}
+                className={cn(
+                  "block w-full rounded-lg px-4 py-2.5 text-left text-sm font-medium transition",
+                  view === n.name ? "bg-bark text-cream font-semibold" : "text-cocoa hover:bg-sand"
+                )}
+              >
+                {n.label}
+              </button>
+            ))}
+          </div>
+
           <button
             onClick={() => {
               setView("booking");
               setOpen(false);
             }}
-            className="mt-2 block w-full rounded-lg bg-ember px-4 py-3 text-center text-base font-semibold text-primary-foreground"
+            className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-ember px-4 py-3 text-center text-sm font-semibold text-primary-foreground shadow-sm hover:bg-ember-dark"
           >
-            Check dates
+            <CalendarDays className="h-4 w-4" />
+            <span>Check dates</span>
           </button>
         </nav>
       )}

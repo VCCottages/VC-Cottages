@@ -19,32 +19,50 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   metadataBase: new URL(BASE_URL),
-  title: "VC Cottages — Stone Villa Homestay, Coonoor, Nilgiris",
+  title: "VC Cottages — Boutique Hill Retreats & Villas, Coonoor, Nilgiris",
   description:
-    "Book VC Cottages — a 5-bedroom retreat on Bengal 7 Acre, Coonoor, every bedroom with its own attached bathroom. Private bedrooms from ₹3,500/night or the entire villa at ₹25,000/night with complimentary breakfast. Mountain views, bonfire evenings, free Wi-Fi. Direct booking, best rate guaranteed.",
+    "5-bed & 4-bed boutique hill villas in Coonoor with valley views & home breakfast. Rooms from ₹2,500, full villas from ₹12,500. Direct booking, best rate guaranteed.",
   keywords: [
+    "VC Cottages",
+    "Ooty Royal Misty Retreat",
+    "VC Royal Blossom Villa",
     "Ooty homestay",
     "Coonoor villa booking",
     "Nilgiris mountain retreat",
     "tea estate stay Coonoor",
     "vc cottages coonoor",
-    "Coonoor rooms 3500",
+    "Coonoor rooms 2500",
   ],
   alternates: { canonical: "/" },
   openGraph: {
-    title: "VC Cottages — 5-Bedroom Stone Villa, Coonoor, Nilgiris",
+    title: "VC Cottages — Boutique Hill Retreats & Villas, Coonoor",
     description:
-      "A homely stay, peaceful vibes, relaxed moments. Private bedrooms from ₹3,500/night, entire villa ₹25,000/night with breakfast included. Bengal 7 Acre, Coonoor. Direct booking — best rate guaranteed.",
+      "Homely stay, peaceful vibes and misty mountain views in Coonoor. Rooms from ₹2,500/night, villas from ₹12,500/night with complimentary breakfast. Book direct for best rates.",
     url: BASE_URL,
     siteName: "VC Cottages",
     locale: "en_IN",
     type: "website",
+    images: [
+      {
+        url: "/card.jpeg",
+        width: 1200,
+        height: 630,
+        alt: "VC Cottages boutique hill villas in Coonoor Nilgiris",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "VC Cottages — Boutique Hill Retreats & Villas, Coonoor",
+    description:
+      "Homely stay, peaceful vibes and misty mountain views in Coonoor. Rooms from ₹2,500/night, villas from ₹12,500/night.",
+    images: ["/card.jpeg"],
   },
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "VC Host",
+    title: "VC Cottages",
   },
   icons: {
     icon: [

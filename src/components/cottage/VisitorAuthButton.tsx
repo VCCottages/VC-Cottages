@@ -63,8 +63,8 @@ export default function VisitorAuthButton({ compact = false }: { compact?: boole
           <DropdownMenuTrigger asChild>
             <button
               className={cn(
-                "group flex items-center gap-2 rounded-full border border-border bg-background p-1 text-left transition hover:bg-sand focus:outline-none focus:ring-2 focus:ring-gold-deep/30",
-                compact ? "h-10 w-10 justify-center p-0" : "pr-3 pl-1"
+                "group flex shrink-0 whitespace-nowrap items-center gap-2 rounded-full border border-border bg-background p-1 text-left transition hover:bg-sand focus:outline-none focus:ring-2 focus:ring-gold-deep/30",
+                compact ? "h-9 w-9 sm:h-10 sm:w-10 justify-center p-0" : "h-9 sm:h-10 pr-3 pl-1"
               )}
               aria-label="Visitor account menu"
             >
@@ -175,10 +175,10 @@ export default function VisitorAuthButton({ compact = false }: { compact?: boole
       onClick={handleSignIn}
       disabled={signingIn}
       title="Sign in with Google (Optional)"
-      className="inline-flex h-10 items-center gap-2 rounded-full border border-border bg-background px-3.5 text-xs font-semibold text-bark shadow-2xs transition hover:bg-sand hover:text-bark active:scale-95 disabled:opacity-50"
+      className="inline-flex h-9 sm:h-10 shrink-0 whitespace-nowrap items-center gap-2 rounded-full border border-border bg-background px-3 sm:px-3.5 text-xs font-semibold text-bark shadow-2xs transition hover:bg-sand hover:text-bark active:scale-95 disabled:opacity-50"
     >
-      <GoogleIcon className="h-3.5 w-3.5" />
-      <span>Sign in</span>
+      <GoogleIcon className="h-3.5 w-3.5 shrink-0" />
+      <span className="whitespace-nowrap">Sign in</span>
     </button>
   );
 }

@@ -27,9 +27,9 @@ import {
 import {
   Lock, Loader2, LogOut, CalendarOff, CalendarCheck2, Inbox, BookOpen,
   IndianRupee, Users, X, RotateCcw, Ban, ListChecks, Wrench, CheckCheck, BadgeCheck, Hourglass,
-  Camera, ExternalLink, Mail, Send, Eye, ShieldCheck, Download, Search, Filter,
+  Camera, ExternalLink, Mail, Send, Eye, EyeOff, ShieldCheck, Download, Search, Filter,
   Phone, MessageSquare, RefreshCw, Smartphone, Bell, BellRing, Wifi, WifiOff, BarChart3,
-  Calendar, EyeIcon, Menu, Star
+  Calendar, EyeIcon, Menu, Star, ImagePlus
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { TodaysOperations } from "../admin/TodaysOperations";
@@ -39,6 +39,7 @@ import { PushNotificationCard } from "../admin/PushNotificationCard";
 import { BookingVoucherDialog } from "../admin/BookingVoucherDialog";
 import { EmailTemplateManager } from "../admin/EmailTemplateManager";
 import { ReviewsManager } from "../admin/ReviewsManager";
+import { PropertyMediaManager } from "../admin/PropertyMediaManager";
 import { usePushNotifications } from "@/hooks/use-push-notifications";
 import { usePwaInstall } from "@/hooks/use-pwa-install";
 import type { AdminBooking as Booking, BlockedDateRecord as Blocked } from "@/types/admin";
@@ -70,10 +71,20 @@ export default function AdminView() {
   const { toast } = useToast();
   const [authed, setAuthed] = useState(false);
   const [passcode, setPasscode] = useState("");
+  const [showPasscode, setShowPasscode] = useState(false);
   const [checking, setChecking] = useState(false);
 
   useEffect(() => {
-    setAuthed(!!sessionStorage.getItem(PASSCODE_KEY));
+    // Check local storage or existing HttpOnly server-side cookie
+    if (sessionStorage.getItem(PASSCODE_KEY)) {
+      setAuthed(true);
+    } else {
+      fetch("/api/admin/auth")
+        .then((r) => {
+          if (r.ok) setAuthed(true);
+        })
+        .catch(() => {});
+    }
   }, []);
 
   async function login(e: React.FormEvent) {
@@ -94,7 +105,7 @@ export default function AdminView() {
           title: res.status === 429 ? "Too many attempts" : "Wrong passcode",
           description:
             data.error ??
-            "Please check the host passcode and try again (it locks for 10 minutes after 6 failed attempts).",
+            "Please check the host passcode and try again (locks for 10 minutes after 5 failed attempts).",
           variant: "destructive",
         });
       }
@@ -102,6 +113,14 @@ export default function AdminView() {
       setChecking(false);
     }
   }
+
+  const handleLogout = async () => {
+    try {
+      await fetch("/api/admin/auth", { method: "DELETE" });
+    } catch {}
+    sessionStorage.removeItem(PASSCODE_KEY);
+    setAuthed(false);
+  };
 
   if (!authed) {
     return (
@@ -117,12 +136,35 @@ export default function AdminView() {
             Manage bookings, live push alerts, calendar holds and guest inquiries.
           </p>
           <form onSubmit={login} className="mt-6 space-y-4">
-            <Input
-              type="password" value={passcode} onChange={(e) => setPasscode(e.target.value)}
-              placeholder="Host passcode" required aria-label="Host passcode"
-            />
+            <div>
+              <label htmlFor="host-passcode" className="sr-only">
+                Host passcode
+              </label>
+              <div className="relative">
+                <Input
+                  id="host-passcode"
+                  type={showPasscode ? "text" : "password"}
+                  value={passcode}
+                  onChange={(e) => setPasscode(e.target.value)}
+                  placeholder="Host passcode"
+                  required
+                  aria-label="Host passcode"
+                  autoComplete="current-password"
+                  className="pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPasscode((s) => !s)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-bark transition"
+                  aria-label={showPasscode ? "Hide passcode" : "Show passcode"}
+                >
+                  {showPasscode ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
             <button
-              type="submit" disabled={checking}
+              type="submit"
+              disabled={checking}
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-ember py-3 text-base font-semibold text-primary-foreground transition hover:bg-ember-dark disabled:opacity-60"
             >
               {checking ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}
@@ -137,7 +179,7 @@ export default function AdminView() {
     );
   }
 
-  return <AdminDashboard onLogout={() => { sessionStorage.removeItem(PASSCODE_KEY); setAuthed(false); }} />;
+  return <AdminDashboard onLogout={handleLogout} />;
 }
 
 function AdminDashboard({ onLogout }: { onLogout: () => void }) {
@@ -157,10 +199,24 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
 
   // Search & Filtering state
   const [searchQuery, setSearchQuery] = useState("");
+  const [propertyFilter, setPropertyFilter] = useState<"ALL" | "ooty-royal-misty" | "vc-royal-blossom">("ALL");
   const [modeFilter, setModeFilter] = useState<"ALL" | "VILLA" | "ROOM">("ALL");
   const [statusFilter, setStatusFilter] = useState<"ALL" | "CONFIRMED" | "CANCELLED">("ALL");
   const [paymentFilter, setPaymentFilter] = useState<"ALL" | "VERIFIED" | "PENDING">("ALL");
   const [timeFilter, setTimeFilter] = useState<"ALL" | "UPCOMING" | "PAST">("ALL");
+
+  function getBookingProperty(b: Booking) {
+    const isBlossom =
+      b.confirmationCode.startsWith("VC-RB-") ||
+      (b.roomType?.toLowerCase().includes("royal blossom") ?? false) ||
+      (b.specialRequests?.toLowerCase().includes("royal blossom") ?? false);
+    return {
+      id: isBlossom ? "vc-royal-blossom" : "ooty-royal-misty",
+      name: isBlossom ? "VC Royal Blossom Villa" : "Ooty Royal Misty Retreat",
+      badge: isBlossom ? "Royal Blossom" : "Royal Misty",
+      isBlossom,
+    };
+  }
 
   // Selected Booking for Voucher Modal
   const [selectedVoucher, setSelectedVoucher] = useState<Booking | null>(null);
@@ -409,6 +465,12 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
         }
       }
 
+      // Property filter
+      if (propertyFilter !== "ALL") {
+        const prop = getBookingProperty(b);
+        if (prop.id !== propertyFilter) return false;
+      }
+
       // Mode filter
       if (modeFilter !== "ALL") {
         if (modeFilter === "VILLA" && b.mode !== "VILLA" && b.mode !== "villa") return false;
@@ -435,15 +497,21 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
 
       return true;
     });
-  }, [bookings, searchQuery, modeFilter, statusFilter, paymentFilter, timeFilter, todayISO]);
+  }, [bookings, searchQuery, propertyFilter, modeFilter, statusFilter, paymentFilter, timeFilter, todayISO]);
 
   const upcoming = bookings
     .filter((b) => b.status === "CONFIRMED" && b.checkOut >= todayISO)
     .sort((a, b) => a.checkIn.localeCompare(b.checkIn));
-  const revenue = bookings.filter((b) => b.status === "CONFIRMED").reduce((s, b) => s + b.totalAmount, 0);
-  const guestNights = bookings
-    .filter((b) => b.status === "CONFIRMED")
-    .reduce((s, b) => s + b.nights, 0);
+  const confirmedBookings = bookings.filter((b) => b.status === "CONFIRMED");
+  const activeBookingsCount = bookings.filter((b) => b.status !== "CANCELLED").length;
+  const verifiedRevenue = confirmedBookings
+    .filter((b) => b.paymentStatus === "VERIFIED")
+    .reduce((s, b) => s + b.amountPaid, 0);
+  const pendingRevenue = confirmedBookings
+    .filter((b) => b.paymentStatus !== "VERIFIED")
+    .reduce((s, b) => s + b.amountPaid, 0);
+  const revenue = confirmedBookings.reduce((s, b) => s + b.totalAmount, 0);
+  const guestNights = confirmedBookings.reduce((s, b) => s + b.nights, 0);
   const newInquiries = inquiries.filter((i) => i.status === "NEW").length;
   const newConfigReqs = configReqs.filter((c) => c.status === "NEW").length;
   const pendingPayments = bookings.filter(
@@ -459,7 +527,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
           label: "Bookings",
           description: "Guest directory, check-ins, payments & vouchers",
           icon: <BookOpen className="h-4 w-4" />,
-          badge: pendingPayments > 0 ? `${pendingPayments} to verify` : `${bookings.length} stays`,
+          badge: pendingPayments > 0 ? `${pendingPayments} to verify` : `${activeBookingsCount} active`,
           badgeColor: pendingPayments > 0 ? "bg-gold text-bark" : "bg-sand text-bark",
         },
         {
@@ -518,6 +586,14 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
       category: "Content & Website",
       items: [
         {
+          id: "media",
+          label: "Property Media",
+          description: "Upload, view & remove photos for Royal Misty & Royal Blossom",
+          icon: <ImagePlus className="h-4 w-4 text-emerald-600" />,
+          badge: null,
+          badgeColor: "",
+        },
+        {
           id: "uploads",
           label: "Guest Photos",
           description: "Photos uploaded to Cloudflare R2 gallery by guests",
@@ -535,7 +611,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
         },
       ],
     },
-  ], [bookings.length, blocked.length, pendingPayments, newInquiries, isSubscribed, deviceCount, uploads.length, newConfigReqs]);
+  ], [activeBookingsCount, blocked.length, pendingPayments, newInquiries, isSubscribed, deviceCount, uploads.length, newConfigReqs]);
 
   return (
     <div className="anim-fade-up mx-auto max-w-6xl px-4 py-8 sm:px-6 space-y-6">
@@ -590,6 +666,20 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
           )}
 
           <button
+            onClick={() => setActiveTab("media")}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition",
+              activeTab === "media"
+                ? "border-emerald-600 bg-emerald-600 text-cream font-semibold shadow-xs"
+                : "border-border bg-card text-cocoa hover:bg-sand hover:text-bark"
+            )}
+            title="Upload and manage property photos"
+          >
+            <ImagePlus className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Media &amp; Photos</span>
+          </button>
+
+          <button
             onClick={() => setActiveTab("email")}
             className={cn(
               "inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition",
@@ -628,8 +718,12 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
       {/* Stats Cards */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {[
-          { icon: <BookOpen className="h-5 w-5 text-ember" />, label: "Total confirmed stays", value: bookings.filter((b) => b.status === "CONFIRMED").length },
-          { icon: <IndianRupee className="h-5 w-5 text-pine" />, label: "Confirmed revenue", value: formatINR(revenue) },
+          { icon: <BookOpen className="h-5 w-5 text-ember" />, label: "Active bookings", value: activeBookingsCount },
+          {
+            icon: <IndianRupee className="h-5 w-5 text-pine" />,
+            label: pendingRevenue > 0 ? `Verified (₹${pendingRevenue.toLocaleString("en-IN")} pending)` : "Verified bank collections",
+            value: formatINR(verifiedRevenue),
+          },
           { icon: <Users className="h-5 w-5 text-gold-deep" />, label: "Guest nights hosted", value: guestNights },
           { icon: <Inbox className="h-5 w-5 text-cocoa" />, label: "Pending inquiries", value: newInquiries },
         ].map((s) => (
@@ -649,7 +743,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
               value="bookings"
               className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-medium whitespace-nowrap transition-all data-[state=active]:bg-sand data-[state=active]:text-bark data-[state=active]:shadow-xs data-[state=active]:font-semibold text-muted-foreground hover:text-bark hover:bg-sand/50"
             >
-              <BookOpen className="h-4 w-4" /> Bookings ({bookings.length})
+              <BookOpen className="h-4 w-4" /> Bookings ({activeBookingsCount})
               {pendingPayments > 0 && (
                 <span
                   className="ml-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold px-1 text-[10px] font-bold text-bark"
@@ -714,6 +808,13 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
             </TabsTrigger>
 
             <TabsTrigger
+              value="media"
+              className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-medium whitespace-nowrap transition-all data-[state=active]:bg-sand data-[state=active]:text-bark data-[state=active]:shadow-xs data-[state=active]:font-semibold text-muted-foreground hover:text-bark hover:bg-sand/50"
+            >
+              <ImagePlus className="h-4 w-4 text-emerald-600" /> Property Media
+            </TabsTrigger>
+
+            <TabsTrigger
               value="uploads"
               className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-medium whitespace-nowrap transition-all data-[state=active]:bg-sand data-[state=active]:text-bark data-[state=active]:shadow-xs data-[state=active]:font-semibold text-muted-foreground hover:text-bark hover:bg-sand/50"
             >
@@ -764,6 +865,16 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
               </div>
 
               {/* Filter pills */}
+              <select
+                value={propertyFilter}
+                onChange={(e) => setPropertyFilter(e.target.value as any)}
+                className="h-9 rounded-lg border border-input bg-background px-2.5 text-xs shadow-2xs font-medium"
+              >
+                <option value="ALL">All Properties</option>
+                <option value="ooty-royal-misty">Royal Misty Retreat</option>
+                <option value="vc-royal-blossom">Royal Blossom Villa</option>
+              </select>
+
               <select
                 value={timeFilter}
                 onChange={(e) => setTimeFilter(e.target.value as any)}
@@ -828,12 +939,24 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
                     )}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <button
-                        onClick={() => setSelectedVoucher(b)}
-                        className="font-mono text-xs font-bold text-ember underline underline-offset-2"
-                      >
-                        {b.confirmationCode}
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => setSelectedVoucher(b)}
+                          className="font-mono text-xs font-bold text-ember underline underline-offset-2"
+                        >
+                          {b.confirmationCode}
+                        </button>
+                        <span
+                          className={cn(
+                            "rounded-full px-2 py-0.5 text-[10px] font-semibold border",
+                            getBookingProperty(b).isBlossom
+                              ? "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/30 dark:text-rose-300 dark:border-rose-800"
+                              : "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-300 dark:border-emerald-800"
+                          )}
+                        >
+                          {getBookingProperty(b).badge}
+                        </span>
+                      </div>
                       <span
                         className={cn(
                           "rounded-full px-2.5 py-0.5 text-[11px] font-semibold",
@@ -1005,16 +1128,28 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
                         </td>
 
                         <td className="px-4 py-3">
-                          <span
-                            className={cn(
-                              "rounded-full px-2.5 py-0.5 text-xs font-semibold",
-                              b.mode === "ROOM" ? "bg-gold/15 text-gold-deep" : "bg-pine-soft text-pine"
-                            )}
-                          >
-                            {b.mode === "ROOM" ? "Room" : "Entire Villa"}
-                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <span
+                              className={cn(
+                                "rounded-full px-2 py-0.5 text-[10px] font-semibold border",
+                                getBookingProperty(b).isBlossom
+                                  ? "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/30 dark:text-rose-300 dark:border-rose-800"
+                                  : "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-300 dark:border-emerald-800"
+                              )}
+                            >
+                              {getBookingProperty(b).badge}
+                            </span>
+                            <span
+                              className={cn(
+                                "rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                                b.mode === "ROOM" ? "bg-gold/15 text-gold-deep" : "bg-pine-soft text-pine"
+                              )}
+                            >
+                              {b.mode === "ROOM" ? "Room" : "Entire Villa"}
+                            </span>
+                          </div>
                           {b.mode === "ROOM" && b.roomType && (
-                            <span className="mt-1 block text-[11px] text-muted-foreground truncate max-w-[150px]">
+                            <span className="mt-1 block text-[11px] text-muted-foreground truncate max-w-[170px]">
                               {b.roomType}
                             </span>
                           )}
@@ -1293,6 +1428,11 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
               ))}
             </div>
           )}
+        </TabsContent>
+
+        {/* ── TAB: PROPERTY MEDIA (ADD & REMOVE PROPERTY IMAGES) ── */}
+        <TabsContent value="media" className="mt-4">
+          <PropertyMediaManager hostHeaders={hostHeaders} />
         </TabsContent>
 
         {/* ── TAB 7: GUEST PHOTOS (Cloudflare R2) ── */}

@@ -12,7 +12,7 @@ export default function Footer() {
         <div className="grid gap-10 md:grid-cols-4">
           <div className="md:col-span-2">
             <img
-              src="/images/vc-logo.svg"
+              src="/images/logo/vc-logo.svg"
               alt="VC Cottages crest"
               className="h-16 w-auto"
             />

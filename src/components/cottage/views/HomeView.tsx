@@ -1,8 +1,10 @@
 "use client";
 
-import { useStore } from "@/lib/store";
+import { useStore, type PropertyId } from "@/lib/store";
 import {
   COTTAGE,
+  PROPERTIES,
+  getProperty,
   PHOTOS,
   HERO_IMAGE,
   HERO_IMAGE_HOVER,
@@ -25,7 +27,12 @@ import {
   CalendarCheck,
   MessageCircle,
   Sparkles,
+  MapPin,
+  Wifi,
+  Building2,
+  Check,
 } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 const HIGHLIGHT_ICONS: Record<string, React.ReactNode> = {
   CliffsideDeck: <Mountain className="h-6 w-6" />,
@@ -43,20 +50,21 @@ function hideSelf(e: React.SyntheticEvent<HTMLImageElement>) {
 }
 
 export default function HomeView() {
-  const setView = useStore((s) => s.setView);
+  const { setView, selectedPropertyId, setSelectedProperty } = useStore();
+  const current = getProperty(selectedPropertyId);
 
   return (
     <div className="anim-fade-up">
       {/* ── Hero — Exterior.jpeg by default, exterior-2.jpeg on hover ── */}
       <section className="group relative grain min-h-[78vh] sm:min-h-[86vh]">
         <img
-          src={HERO_IMAGE}
+          src={current.heroImage}
           onError={hideSelf}
-          alt="VC Cottages — the villa exterior by day"
+          alt={`${current.name} — exterior by day`}
           className="absolute inset-0 h-full w-full object-cover text-transparent [font-size:0]"
         />
         <img
-          src={HERO_IMAGE_HOVER}
+          src={current.heroImageHover}
           onError={hideSelf}
           alt=""
           aria-hidden
@@ -66,16 +74,16 @@ export default function HomeView() {
         <div className="relative mx-auto flex min-h-[78vh] max-w-6xl flex-col justify-end px-4 pb-14 pt-24 sm:min-h-[86vh] sm:px-6 sm:pb-20">
           <div className="w-full max-w-2xl text-[#faf7ec]">
             <p className="anim-fade-up mb-3 inline-flex items-center gap-2 rounded-full bg-[#faf7ec]/15 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] backdrop-blur-sm">
-              <Sparkles className="h-3.5 w-3.5 text-gold" /> Guest favourite · rated {COTTAGE.rating}/5
+              <Sparkles className="h-3.5 w-3.5 text-gold" /> VC Cottages · 2 Hilltop Properties in Coonoor
             </p>
             <h1 className="anim-fade-up-1 font-display text-4xl font-semibold leading-[1.05] sm:text-6xl">
               VC Cottages
             </h1>
             <p className="anim-fade-up-2 mt-3 font-display text-lg italic text-[#faf7ec]/90 sm:text-2xl break-words">
-              {COTTAGE.tagline}
+              {current.tagline}
             </p>
             <p className="anim-fade-up-2 mt-4 max-w-xl text-sm leading-relaxed text-[#faf7ec]/80 sm:text-base">
-              A homely hillside retreat above Coonoor — mountain views out of every
+              Homely hillside retreats above Coonoor — mountain views out of every
               window, a bonfire corner for chilly Nilgiris evenings, and breakfast
               that tastes like home.
             </p>
@@ -91,19 +99,19 @@ export default function HomeView() {
                 onClick={() => setView("cottage")}
                 className="rounded-full border border-[#faf7ec]/40 px-7 py-3.5 text-base font-semibold text-[#faf7ec] text-center backdrop-blur-sm transition hover:bg-[#faf7ec]/15"
               >
-                Explore the cottage
+                Explore {current.shortName}
               </button>
             </div>
             <div className="anim-fade-up-3 mt-7 flex flex-wrap items-center gap-2 sm:gap-x-4 sm:gap-y-2 text-xs sm:text-sm text-[#faf7ec]/90">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#faf7ec]/12 px-3 py-1 backdrop-blur-sm">
                 <Stars rating={5} className="[&_svg]:h-3.5 [&_svg]:w-3.5" />
-                <span className="font-semibold">{COTTAGE.rating}</span> · {COTTAGE.reviewCount} reviews
+                <span className="font-semibold">{current.rating}</span> · {current.reviewCount} reviews
               </span>
               <span className="inline-flex items-center rounded-full bg-[#faf7ec]/15 px-3 py-1 font-semibold text-gold backdrop-blur-sm whitespace-nowrap">
-                Rooms from {formatINR(PRICING.roomNightFrom)}/night
+                Rooms from {formatINR(current.pricing.roomNightFrom)}/night
               </span>
               <span className="inline-flex items-center rounded-full bg-[#faf7ec]/12 px-3 py-1 backdrop-blur-sm whitespace-nowrap">
-                Entire villa {formatINR(PRICING.villaNight)} · sleeps {COTTAGE.maxGuests}
+                Entire villa {formatINR(current.pricing.villaNight)} · sleeps {current.maxGuests}
               </span>
             </div>
           </div>
@@ -114,10 +122,10 @@ export default function HomeView() {
       <section className="border-b border-border bg-card">
         <div className="mx-auto grid max-w-6xl grid-cols-2 px-4 sm:grid-cols-4 sm:divide-x sm:divide-border sm:px-6">
           {[
-            { icon: <BedDouble className="h-5 w-5 text-ember" />, top: `${COTTAGE.bedrooms} comfortable rooms`, sub: `${COTTAGE.baths} attached bathrooms · hot water 24×7` },
-            { icon: <Users className="h-5 w-5 text-ember" />, top: `Sleeps ${COTTAGE.maxGuests}`, sub: "or a private bedroom for 2 adults + 1 child" },
-            { icon: <Mountain className="h-5 w-5 text-ember" />, top: "Mountain views", sub: "1,850 m in the Nilgiris" },
-            { icon: <Flame className="h-5 w-5 text-ember" />, top: "Bonfire + mountain views", sub: "firewood, chairs & starlit skies" },
+            { icon: <BedDouble className="h-5 w-5 text-ember" />, top: "2 Boutique Retreats", sub: "Ooty Royal Misty & Royal Blossom" },
+            { icon: <Users className="h-5 w-5 text-ember" />, top: "Private Stays or Entire Villa", sub: "From individual rooms to full private groups" },
+            { icon: <Mountain className="h-5 w-5 text-ember" />, top: "Mountain & Valley Views", sub: "1,850 m in Coonoor, Nilgiris" },
+            { icon: <Flame className="h-5 w-5 text-ember" />, top: "Bonfire & Fresh Breakfast", sub: "Home-style food on the house" },
           ].map((s, i) => (
             <div key={i} className="flex items-center gap-3 px-3 py-5 sm:px-5">
               <div className="hidden sm:block">{s.icon}</div>
@@ -130,15 +138,147 @@ export default function HomeView() {
         </div>
       </section>
 
+      {/* ── Our Distinct Properties Showcase ── */}
+      <section className="bg-sand/35 py-16 sm:py-24 border-b border-border">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <div className="max-w-2xl text-center mx-auto mb-12 sm:mb-16">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ember">
+              The VC Cottages Collection
+            </p>
+            <h2 className="mt-2 font-display text-3xl font-semibold text-bark sm:text-5xl">
+              Our Hilltop Sanctuaries
+            </h2>
+            <p className="mt-4 text-sm sm:text-base text-cocoa leading-relaxed">
+              Two distinctive properties located near Bengal Tea Factory in Coonoor. Whether you want a 5-bedroom retreat with a 360° rooftop terrace or a peaceful 4-bedroom blossom garden villa, enjoy authentic Nilgiris hospitality.
+            </p>
+          </div>
+
+          <div className="grid gap-8 lg:grid-cols-2">
+            {PROPERTIES.map((prop) => {
+              const isSelected = prop.id === selectedPropertyId;
+              return (
+                <div
+                  key={prop.id}
+                  className={cn(
+                    "group relative overflow-hidden rounded-3xl border bg-card shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl flex flex-col justify-between",
+                    isSelected ? "border-gold-deep ring-2 ring-gold-deep/30" : "border-border"
+                  )}
+                >
+                  <div>
+                    {/* Image Header with Badges */}
+                    <div className="relative aspect-16/10 w-full overflow-hidden bg-sand">
+                      <img
+                        src={prop.heroImage}
+                        onError={hideSelf}
+                        alt={prop.name}
+                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                      <div className="absolute top-4 left-4 flex flex-wrap gap-2">
+                        <span className="rounded-full bg-bark/85 px-3 py-1 text-xs font-bold text-cream backdrop-blur-md">
+                          {prop.bedrooms} Bedrooms · {prop.baths} Baths
+                        </span>
+                        <span className="rounded-full bg-gold-deep/90 px-3 py-1 text-xs font-bold text-white backdrop-blur-md">
+                          Sleeps up to {prop.maxGuests}
+                        </span>
+                      </div>
+                      <div className="absolute bottom-4 left-4 right-4 text-white">
+                        <h3 className="font-display text-2xl font-semibold sm:text-3xl text-white">
+                          {prop.name}
+                        </h3>
+                        <p className="mt-1 flex items-center gap-1.5 text-xs text-white/80">
+                          <MapPin className="h-3.5 w-3.5 text-gold" />
+                          {prop.location}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Property Specs & Highlights */}
+                    <div className="p-6">
+                      <p className="text-sm leading-relaxed text-cocoa line-clamp-3">
+                        {prop.description}
+                      </p>
+
+                      <div className="mt-6 grid grid-cols-2 gap-3 rounded-2xl bg-sand/60 p-4 border border-border/80">
+                        <div>
+                          <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                            Private Rooms
+                          </div>
+                          <div className="mt-1 text-lg font-bold text-bark">
+                            from {formatINR(prop.pricing.roomNightFrom)}
+                            <span className="text-xs font-normal text-muted-foreground"> /night</span>
+                          </div>
+                          <div className="text-[11px] text-cocoa">
+                            {prop.id === "vc-royal-blossom" ? "GF ₹2,500 · FF ₹3,000" : "GF ₹3,500 · FF ₹4,000–₹4,500"}
+                          </div>
+                        </div>
+
+                        <div>
+                          <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                            Entire Villa
+                          </div>
+                          <div className="mt-1 text-lg font-bold text-ember">
+                            {formatINR(prop.pricing.villaNight)}
+                            <span className="text-xs font-normal text-muted-foreground"> /night</span>
+                          </div>
+                          <div className="text-[11px] text-cocoa">
+                            {prop.id === "vc-royal-blossom" ? "For 12 guests · Free extra beds" : "For 20 guests · Free driver room"}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Key features */}
+                      <div className="mt-4 flex flex-wrap gap-2 text-xs text-cocoa">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-sand px-3 py-1">
+                          <ChefHat className="h-3.5 w-3.5 text-ember" /> Complimentary breakfast
+                        </span>
+                        <span className="inline-flex items-center gap-1 rounded-full bg-sand px-3 py-1">
+                          <Flame className="h-3.5 w-3.5 text-ember" /> Bonfire corner
+                        </span>
+                        <span className="inline-flex items-center gap-1 rounded-full bg-sand px-3 py-1">
+                          <Wifi className="h-3.5 w-3.5 text-ember" /> 40 Mbps Wi-Fi
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Actions */}
+                  <div className="p-6 pt-0 flex flex-col sm:flex-row items-center gap-3">
+                    <button
+                      onClick={() => {
+                        setSelectedProperty(prop.id);
+                        setView("booking");
+                      }}
+                      className="w-full sm:flex-1 rounded-full bg-ember py-3 px-5 text-center text-sm font-semibold text-primary-foreground shadow-md transition hover:bg-ember-dark active:scale-[0.98]"
+                    >
+                      Book this property
+                    </button>
+                    <button
+                      onClick={() => {
+                        setSelectedProperty(prop.id);
+                        setView("cottage");
+                      }}
+                      className="w-full sm:w-auto rounded-full border border-border py-3 px-5 text-center text-sm font-semibold text-bark hover:bg-sand transition"
+                    >
+                      Explore details
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
       {/* ── Intro split ── */}
       <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
         <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ember">The retreat</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ember">{current.shortName}</p>
             <h2 className="mt-2 font-display text-3xl font-semibold leading-tight text-bark sm:text-4xl">
               Three days here slow time right down
             </h2>
-            <p className="mt-5 leading-relaxed text-cocoa">{COTTAGE.description}</p>
+            <p className="mt-5 leading-relaxed text-cocoa">{current.description}</p>
             <p className="mt-4 leading-relaxed text-cocoa">
               Weekends are what we keep this place for. Arrive by afternoon to tea and hot
               pakoras on the balcony as the mist fills the valley, spend Saturday on the tea
@@ -148,10 +288,10 @@ export default function HomeView() {
             </p>
             <div className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:max-w-md">
               {[
-                { icon: <Bath className="h-4 w-4 text-ember" />, t: `Check-in ${COTTAGE.checkInWindow} · out ${COTTAGE.checkOutTime}` },
-                { icon: <CalendarCheck className="h-4 w-4 text-ember" />, t: "Instant booking confirmation" },
+                { icon: <Bath className="h-4 w-4 text-ember" />, t: `Check-in ${current.checkInWindow} · out ${current.checkOutTime}` },
+                { icon: <CalendarCheck className="h-4 w-4 text-ember" />, t: "Fast booking confirmation · Verified by Reception" },
                 { icon: <ChefHat className="h-4 w-4 text-ember" />, t: "Home-style Nilgiris breakfast" },
-                { icon: <MessageCircle className="h-4 w-4 text-ember" />, t: `Reception replies ${COTTAGE.responseTime}` },
+                { icon: <MessageCircle className="h-4 w-4 text-ember" />, t: `Reception replies ${current.responseTime}` },
               ].map((i, idx) => (
                 <p key={idx} className="flex items-center gap-2 text-sm font-medium text-bark">
                   {i.icon} {i.t}
@@ -160,28 +300,30 @@ export default function HomeView() {
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3 sm:gap-4">
-            { }
             <img
-              src={PHOTOS[2].url}
-              alt={PHOTOS[2].caption}
+              src={current.photos[2]?.url || current.heroImage}
+              onError={hideSelf}
+              alt={current.photos[2]?.caption || current.name}
               className="h-48 w-full rounded-xl object-cover shadow-md sm:h-64"
             />
             <img
-              src={PHOTOS[4].url}
-              alt={PHOTOS[4].caption}
+              src={current.photos[4]?.url || current.heroImageHover}
+              onError={hideSelf}
+              alt={current.photos[4]?.caption || current.name}
               className="mt-8 h-48 w-full rounded-xl object-cover shadow-md sm:h-64"
             />
             <img
-              src={PHOTOS[10].url}
-              alt={PHOTOS[10].caption}
+              src={current.photos[5]?.url || current.heroImage}
+              onError={hideSelf}
+              alt={current.photos[5]?.caption || current.name}
               className="-mt-4 h-44 w-full rounded-xl object-cover shadow-md sm:h-56"
             />
             <img
-              src={PHOTOS[1].url}
-              alt={PHOTOS[1].caption}
+              src={current.photos[1]?.url || current.heroImageHover}
+              onError={hideSelf}
+              alt={current.photos[1]?.caption || current.name}
               className="mt-4 h-44 w-full rounded-xl object-cover shadow-md sm:h-56"
             />
-            { }
           </div>
         </div>
       </section>
@@ -218,106 +360,73 @@ export default function HomeView() {
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ember">Gallery</p>
             <h2 className="mt-2 font-display text-3xl font-semibold text-bark sm:text-4xl">
-              Wander through the Retreat
+              Life at VC Cottages
             </h2>
           </div>
           <button
             onClick={() => setView("gallery")}
-            className="group hidden shrink-0 items-center gap-1.5 rounded-full border border-border px-5 py-2.5 text-sm font-semibold text-bark transition hover:bg-sand sm:inline-flex"
+            className="hidden items-center gap-1.5 text-sm font-semibold text-ember hover:underline sm:inline-flex"
           >
-            View all {PHOTOS.length} photos
-            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+            View all photos
+            <ArrowRight className="h-4 w-4" />
           </button>
         </div>
         <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
-          {PHOTOS.slice(0, 7).map((p, i) => (
-            <button
-              key={p.url}
-              onClick={() => setView("gallery")}
-              className={`group relative overflow-hidden rounded-xl shadow-sm ${i === 0 ? "col-span-2 row-span-2" : ""}`}
-              aria-label={`Open photo: ${p.caption}`}
-            >
-              { }
+          {current.photos.slice(0, 4).map((p, idx) => (
+            <div key={idx} className="group relative overflow-hidden rounded-2xl shadow-sm">
               <img
                 src={p.url}
+                onError={hideSelf}
                 alt={p.caption}
-                className={`w-full object-cover transition duration-500 group-hover:scale-105 ${i === 0 ? "h-64 sm:h-[26rem]" : "h-28 sm:h-[7.8rem]"}`}
+                className="h-44 w-full object-cover transition duration-500 group-hover:scale-105 sm:h-60"
               />
-              <span className="absolute inset-0 bg-gradient-to-t from-[#142a1d]/50 to-transparent opacity-0 transition group-hover:opacity-100" />
-            </button>
+              <span className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 transition group-hover:opacity-100" />
+              <p className="absolute bottom-3 left-3 right-3 text-xs font-medium text-cream opacity-0 transition group-hover:opacity-100 line-clamp-1">
+                {p.caption}
+              </p>
+            </div>
           ))}
         </div>
-        <button
-          onClick={() => setView("gallery")}
-          className="mt-5 w-full rounded-full border border-border py-3 text-sm font-semibold text-bark transition hover:bg-sand sm:hidden"
-        >
-          View all {PHOTOS.length} photos
-        </button>
       </section>
 
-      {/* ── Reviews preview: Cozy Nilgiris Evening Atmosphere ── */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-[#111913] via-[#16251a] to-[#0e1610] dark:from-[#140e05] dark:via-[#1e1509] dark:to-[#0f0b04] py-16 sm:py-24 text-[#faf7ec] border-y border-gold/25">
-        <div className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-gold/15 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-20 -left-20 h-72 w-72 rounded-full bg-emerald-500/10 blur-3xl" />
-
-        <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="flex flex-wrap items-end justify-between gap-4">
+      {/* ── Reviews strip ── */}
+      <section className="border-t border-border bg-card py-16 sm:py-24">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4">
             <div>
-              <div className="flex items-center gap-2">
-                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#fae19c]">Guest stories</p>
-                <span className="inline-flex items-center gap-1 rounded-full bg-white/10 border border-emerald-400/30 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300 backdrop-blur-md">
-                  <Sparkles className="h-3 w-3 text-gold" /> Google Verified
-                </span>
-              </div>
-              <h2 className="mt-2 font-display text-3xl font-semibold text-white sm:text-4xl">
-                {COTTAGE.rating} out of 5 — from {COTTAGE.reviewCount} happy stays
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ember">Guest reviews</p>
+              <h2 className="mt-2 font-display text-3xl font-semibold text-bark sm:text-4xl">
+                What guests remember
               </h2>
             </div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <button
-                onClick={() => setView("reviews")}
-                className="rounded-full bg-gradient-to-r from-[#d4af37] via-[#f3c959] to-[#c88a1b] px-6 py-2.5 text-sm font-bold text-[#140e04] shadow-md hover:brightness-105 active:scale-95 transition-all"
-              >
-                Write a Review
-              </button>
-              <button
-                onClick={() => setView("reviews")}
-                className="rounded-full border border-white/25 bg-white/10 hover:bg-white/20 px-6 py-2.5 text-sm font-semibold text-white backdrop-blur-md transition-all"
-              >
-                Read all reviews
-              </button>
-            </div>
+            <button
+              onClick={() => setView("reviews")}
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-ember hover:underline"
+            >
+              See all reviews & Google rating
+              <ArrowRight className="h-4 w-4" />
+            </button>
           </div>
-          <div className="mt-10 grid gap-5 md:grid-cols-3">
-            {REVIEWS.slice(0, 3).map((r) => (
-              <figure
-                key={r.name}
-                className="flex h-full flex-col justify-between rounded-2xl bg-white/[0.06] border border-white/12 p-6 backdrop-blur-md text-white hover:border-gold/40 transition-colors shadow-sm"
-              >
+          <div className="mt-10 grid gap-6 sm:grid-cols-3">
+            {REVIEWS.slice(0, 3).map((r, i) => (
+              <div key={i} className="rounded-2xl border border-border bg-sand/30 p-6 flex flex-col justify-between">
                 <div>
-                  <div className="flex items-center justify-between">
-                    <Stars rating={r.rating} />
-                    <span className="text-[11px] font-semibold text-[#fae19c]">Google Review</span>
-                  </div>
-                  <blockquote className="mt-3.5 text-sm leading-relaxed text-white/90 italic">
-                    “{r.text}”
-                  </blockquote>
+                  <Stars rating={r.rating} />
+                  <p className="mt-4 text-sm leading-relaxed text-cocoa italic">&ldquo;{r.text}&rdquo;</p>
                 </div>
-                <figcaption className="mt-6 flex items-center gap-3 border-t border-white/10 pt-4">
-                  <span
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white shadow-xs"
-                    style={{ backgroundColor: `hsl(${r.avatarHue} 55% 38%)` }}
+                <div className="mt-6 flex items-center gap-3 border-t border-border/60 pt-4">
+                  <div
+                    className="flex h-9 w-9 items-center justify-center rounded-full text-xs font-bold text-white"
+                    style={{ backgroundColor: `hsl(${r.avatarHue ?? 25}, 65%, 45%)` }}
                   >
                     {r.name.charAt(0)}
-                  </span>
-                  <div>
-                    <span className="block text-sm font-semibold text-white">{r.name}</span>
-                    <span className="block text-xs text-white/65">
-                      {r.city} · {r.date}
-                    </span>
                   </div>
-                </figcaption>
-              </figure>
+                  <div>
+                    <p className="text-xs font-semibold text-bark">{r.name}</p>
+                    <p className="text-[11px] text-muted-foreground">{r.city} · {r.date}</p>
+                  </div>
+                </div>
+              </div>
             ))}
           </div>
         </div>

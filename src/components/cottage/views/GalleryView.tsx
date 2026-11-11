@@ -1,9 +1,16 @@
 "use client";
 
 import { useEffect, useMemo, useState, useCallback } from "react";
-import { BedDouble, Home, ImageIcon, Camera } from "lucide-react";
+import { BedDouble, Home, ImageIcon, Camera, Building2 } from "lucide-react";
 import { useStore } from "@/lib/store";
-import { PHOTOS, ROOM_PHOTOS, ROOM_PHOTO_GROUPS, GUEST_MOMENTS, FLOORS, formatINR } from "@/lib/cottage";
+import {
+  PROPERTIES, getProperty, type PropertyId,
+  PHOTOS_MISTY, PHOTOS_BLOSSOM,
+  ROOM_PHOTOS_MISTY, ROOM_PHOTOS_BLOSSOM,
+  GUEST_MOMENTS_MISTY, GUEST_MOMENTS_BLOSSOM,
+  FLOORS_MISTY, FLOORS_BLOSSOM,
+  formatINR,
+} from "@/lib/cottage";
 import { cn } from "@/lib/utils";
 import VisitorPhotoUploader from "@/components/cottage/VisitorPhotoUploader";
 
@@ -12,13 +19,77 @@ const ALBUMS = ["Rooms", "Villa", "Guest Moments"] as const;
 type Album = (typeof ALBUMS)[number];
 
 const VILLA_CATS = ["All", "Exterior", "Living", "Bedrooms", "Bathrooms", "Dining", "Views & Outdoor"] as const;
-const ROOM_CATS = ["All Rooms", ...ROOM_PHOTO_GROUPS] as const;
 
 export default function GalleryView() {
-  const { openLightbox, setLightboxPhotos } = useStore();
+  const { openLightbox, setLightboxPhotos, selectedPropertyId, setSelectedProperty } = useStore();
+  const [propertyFilter, setPropertyFilter] = useState<"all" | PropertyId>(selectedPropertyId || "all");
   const [album, setAlbum] = useState<Album>("Villa");
   const [cat, setCat] = useState<string>("All");
   const [guestUploads, setGuestUploads] = useState<{ url: string; caption: string }[]>([]);
+  const [hostPropertyImages, setHostPropertyImages] = useState<{
+    id: string;
+    propertyId: string;
+    url: string;
+    caption: string;
+    category: string;
+    roomGroup?: string | null;
+  }[]>([]);
+
+  // Keep filter synced with store if changed externally
+  useEffect(() => {
+    if (selectedPropertyId) {
+      setPropertyFilter(selectedPropertyId);
+    }
+  }, [selectedPropertyId]);
+
+  const fetchHostPropertyImages = useCallback(async () => {
+    try {
+      const res = await fetch("/api/property-images");
+      if (res.ok) {
+        const data = await res.json();
+        setHostPropertyImages(data.images || []);
+      }
+    } catch {}
+  }, []);
+
+  const activePhotos = useMemo(() => {
+    const base = propertyFilter === "all" ? [...PHOTOS_MISTY, ...PHOTOS_BLOSSOM] : getProperty(propertyFilter).photos;
+    const dynamicItems = hostPropertyImages
+      .filter((img) => propertyFilter === "all" || img.propertyId === propertyFilter || img.propertyId === "all")
+      .map((img) => ({
+        url: img.url,
+        caption: img.caption,
+        category: (VILLA_CATS.includes(img.category as any) ? img.category : "Exterior") as any,
+      }));
+    return [...dynamicItems, ...base];
+  }, [propertyFilter, hostPropertyImages]);
+
+  const activeRoomPhotos = useMemo(() => {
+    const base = propertyFilter === "all" ? [...ROOM_PHOTOS_MISTY, ...ROOM_PHOTOS_BLOSSOM] : getProperty(propertyFilter).roomPhotos;
+    const dynamicRoomItems = hostPropertyImages
+      .filter(
+        (img) =>
+          (propertyFilter === "all" || img.propertyId === propertyFilter || img.propertyId === "all") &&
+          (img.roomGroup || img.category === "Bedrooms" || img.category === "Bathrooms")
+      )
+      .map((img) => ({
+        url: img.url,
+        caption: img.caption,
+        group: img.roomGroup || (img.category === "Bathrooms" ? "Bathrooms" : "Ground Floor Rooms"),
+      }));
+    return [...dynamicRoomItems, ...base];
+  }, [propertyFilter, hostPropertyImages]);
+
+  const activeGuestMoments = useMemo(() => {
+    if (propertyFilter === "all") return [...GUEST_MOMENTS_MISTY, ...GUEST_MOMENTS_BLOSSOM];
+    return getProperty(propertyFilter).guestMoments;
+  }, [propertyFilter]);
+
+  const activeFloors = useMemo(() => {
+    if (propertyFilter === "vc-royal-blossom") return FLOORS_BLOSSOM;
+    if (propertyFilter === "ooty-royal-misty") return FLOORS_MISTY;
+    return [...FLOORS_MISTY, ...FLOORS_BLOSSOM];
+  }, [propertyFilter]);
 
   const fetchGuestUploads = useCallback(async () => {
     try {
@@ -40,17 +111,18 @@ export default function GalleryView() {
 
   useEffect(() => {
     fetchGuestUploads();
-  }, [fetchGuestUploads]);
+    fetchHostPropertyImages();
+  }, [fetchGuestUploads, fetchHostPropertyImages]);
 
   const list = useMemo<{ url: string; caption: string }[]>(() => {
     if (album === "Guest Moments") {
-      return [...GUEST_MOMENTS, ...guestUploads];
+      return [...activeGuestMoments, ...guestUploads];
     }
     if (album === "Rooms") {
-      return cat === "All Rooms" ? ROOM_PHOTOS : ROOM_PHOTOS.filter((p) => p.group === cat);
+      return cat === "All Rooms" ? activeRoomPhotos : activeRoomPhotos.filter((p) => p.group === cat);
     }
-    return cat === "All" ? PHOTOS : PHOTOS.filter((p) => p.category === cat);
-  }, [album, cat, guestUploads]);
+    return cat === "All" ? activePhotos : activePhotos.filter((p) => p.category === cat);
+  }, [album, cat, activePhotos, activeRoomPhotos, activeGuestMoments, guestUploads]);
 
   useEffect(() => {
     setLightboxPhotos(list.map((p) => ({ url: p.url, caption: p.caption })));
@@ -61,32 +133,73 @@ export default function GalleryView() {
     setCat(a === "Villa" ? "All" : a === "Rooms" ? "All Rooms" : "All Moments");
   };
 
+  const roomGroups = useMemo(() => {
+    return Array.from(new Set(activeRoomPhotos.map((p) => p.group)));
+  }, [activeRoomPhotos]);
+
   // only show chips that actually have photos
   const subCats: string[] =
     album === "Villa"
-      ? VILLA_CATS.filter((c) => c === "All" || PHOTOS.some((p) => p.category === c))
+      ? VILLA_CATS.filter((c) => c === "All" || activePhotos.some((p) => p.category === c))
       : album === "Rooms"
-        ? ROOM_CATS.filter((c) => c === "All Rooms" || ROOM_PHOTOS.some((p) => p.group === c))
+        ? ["All Rooms", ...roomGroups]
         : [];
 
   const totalCount =
     album === "Villa"
-      ? PHOTOS.length
+      ? activePhotos.length
       : album === "Rooms"
-        ? ROOM_PHOTOS.length
-        : GUEST_MOMENTS.length + guestUploads.length;
+        ? activeRoomPhotos.length
+        : activeGuestMoments.length + guestUploads.length;
 
   return (
     <div className="anim-fade-up mx-auto max-w-6xl px-4 py-12 sm:px-6">
       <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ember">Gallery</p>
       <h1 className="mt-2 font-display text-3xl font-semibold text-bark sm:text-4xl">
-        Every corner of the Retreat
+        Every corner of our Hilltop Sanctuaries
       </h1>
       <p className="mt-3 max-w-2xl text-sm leading-relaxed text-cocoa sm:text-base">
-        Browse room by room — ground floor, first floor and the master suite — or see the
-        whole villa and snapshots shared by our guests. Tap any photo to open the full-screen viewer — use arrow keys or swipe
-        to move through the album.
+        Explore room by room across Ooty Royal Misty Retreat and VC Royal Blossom Villa, or see
+        panoramic property vistas and memories shared by our guests. Tap any photo to open the full-screen viewer.
       </p>
+
+      {/* Property Switcher Filter */}
+      <div className="mt-6 flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => {
+            setPropertyFilter("all");
+            setCat(album === "Villa" ? "All" : album === "Rooms" ? "All Rooms" : "All Moments");
+          }}
+          className={cn(
+            "rounded-full px-4 py-2 text-xs font-semibold transition sm:text-sm",
+            propertyFilter === "all"
+              ? "bg-bark text-cream shadow-sm"
+              : "border border-border bg-card text-cocoa hover:bg-sand"
+          )}
+        >
+          All VC Cottages
+        </button>
+        {PROPERTIES.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            onClick={() => {
+              setPropertyFilter(p.id);
+              setSelectedProperty(p.id);
+              setCat(album === "Villa" ? "All" : album === "Rooms" ? "All Rooms" : "All Moments");
+            }}
+            className={cn(
+              "rounded-full px-4 py-2 text-xs font-semibold transition sm:text-sm",
+              propertyFilter === p.id
+                ? "bg-ember text-cream shadow-sm"
+                : "border border-border bg-card text-cocoa hover:bg-sand"
+            )}
+          >
+            {p.name}
+          </button>
+        ))}
+      </div>
 
       {/* Album switch — Rooms | Villa | Guest Moments */}
       <div className="mt-7 flex max-w-full items-center overflow-x-auto pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
@@ -96,10 +209,10 @@ export default function GalleryView() {
             const active = album === a;
             const count =
               a === "Rooms"
-                ? ROOM_PHOTOS.length
+                ? activeRoomPhotos.length
                 : a === "Villa"
-                  ? PHOTOS.length
-                  : GUEST_MOMENTS.length + guestUploads.length;
+                  ? activePhotos.length
+                  : activeGuestMoments.length + guestUploads.length;
             return (
               <button
                 key={a}
@@ -136,8 +249,8 @@ export default function GalleryView() {
             c === "All" || c === "All Rooms"
               ? totalCount
               : album === "Villa"
-                ? PHOTOS.filter((p) => p.category === c).length
-                : ROOM_PHOTOS.filter((p) => p.group === c).length;
+                ? activePhotos.filter((p) => p.category === c).length
+                : activeRoomPhotos.filter((p) => p.group === c).length;
           return (
             <button
               key={c}
@@ -159,12 +272,12 @@ export default function GalleryView() {
       {/* Floor & rate hint — rooms album only, mirrors the booking floor picker */}
       {album === "Rooms" && (
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          {FLOORS.map((f) => {
+          {activeFloors.map((f, idx) => {
             const from = Math.min(...f.rooms.map((r) => r.rate));
             const names = Array.from(new Set(f.rooms.map((r) => r.label))).join(" · ");
             return (
               <span
-                key={f.id}
+                key={`${f.id}-${idx}`}
                 className="rounded-full bg-sand px-3 py-1.5 text-xs font-medium text-cocoa"
               >
                 <span className="font-semibold text-bark">{f.label}</span>

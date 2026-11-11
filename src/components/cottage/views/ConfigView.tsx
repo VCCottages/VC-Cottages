@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
   CheckCircle2, ClipboardList, Loader2, RotateCcw, Save, Settings2,
-  ShieldCheck, PenLine, ListChecks, Sparkles,
+  ShieldCheck, PenLine, ListChecks, Sparkles, ArrowLeft,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -155,6 +155,27 @@ export default function ConfigView() {
 
   return (
     <div className="anim-fade-up mx-auto max-w-4xl px-4 py-12 sm:px-6">
+      {/* ── Navigation Back to Dashboard ── */}
+      <div className="mb-6">
+        <button
+          type="button"
+          onClick={() => {
+            if (typeof window !== "undefined" && window.location.pathname.startsWith("/admin")) {
+              setView("admin");
+            } else {
+              if (typeof window !== "undefined") {
+                window.location.href = "/admin";
+              } else {
+                setView("admin");
+              }
+            }
+          }}
+          className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-3.5 py-2 text-xs font-semibold text-cocoa transition hover:bg-sand hover:text-bark active:scale-95 shadow-2xs"
+        >
+          <ArrowLeft className="h-4 w-4" /> Return to Host Dashboard
+        </button>
+      </div>
+
       {/* ── Header ── */}
       <div className="flex items-center gap-3">
         <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-bark text-cream">

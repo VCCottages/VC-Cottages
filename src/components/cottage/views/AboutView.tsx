@@ -90,7 +90,7 @@ export default function AboutView() {
               250+ weekends hosted
             </span>
             <span className="rounded-full bg-sand px-4 py-1.5 text-sm font-medium text-bark">
-              Superhost since 2022
+              Verified Nilgiris Retreat
             </span>
           </div>
           <figure className="mt-8 max-w-md overflow-hidden rounded-2xl border border-border bg-cream shadow-lg">
@@ -113,7 +113,7 @@ export default function AboutView() {
           <div className="relative flex items-center gap-4">
             <div className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-gold/40 bg-gold/15 p-2 shadow-xs">
               <img
-                src="/images/vc-logo.svg"
+                src="/images/logo/vc-logo.svg"
                 alt="VC Cottages crest"
                 className="h-full w-auto object-contain"
               />
@@ -255,7 +255,7 @@ export default function AboutView() {
             )}
           </div>
           <p className="mt-1.5 text-sm text-muted-foreground">
-            Dates not working? Group bigger than 15? Long-stay rates? Write to us — we read
+            Dates not working? Group bigger than 20? Long-stay rates? Write to us — we read
             everything personally.
           </p>
           <form onSubmit={submit} className="mt-6 space-y-4">
@@ -356,7 +356,7 @@ export default function AboutView() {
           <Heart className="h-4 w-4 fill-[#b54728] text-[#b54728]" /> Book your weekend
         </button>
         <p className="relative mt-4 text-xs text-white/60">
-          <ChevronDown className="mr-1 inline h-3 w-3" /> Scroll of honour: over 300 weekends hosted, zero bad ones
+          <ChevronDown className="mr-1 inline h-3 w-3" /> Scroll of honour: 250+ happy weekends hosted across Coonoor
         </p>
       </section>
     </div>

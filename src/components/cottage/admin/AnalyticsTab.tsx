@@ -44,8 +44,12 @@ export function AnalyticsTab({ bookings }: AnalyticsTabProps) {
     () => confirmedBookings.reduce((sum, b) => sum + b.totalAmount, 0),
     [confirmedBookings]
   );
-  const totalPaid = useMemo(
-    () => confirmedBookings.reduce((sum, b) => sum + b.amountPaid, 0),
+  const verifiedPaid = useMemo(
+    () => confirmedBookings.filter((b) => b.paymentStatus === "VERIFIED").reduce((sum, b) => sum + b.amountPaid, 0),
+    [confirmedBookings]
+  );
+  const pendingPaid = useMemo(
+    () => confirmedBookings.filter((b) => b.paymentStatus !== "VERIFIED").reduce((sum, b) => sum + b.amountPaid, 0),
     [confirmedBookings]
   );
   const totalDue = useMemo(
@@ -129,9 +133,21 @@ export function AnalyticsTab({ bookings }: AnalyticsTabProps) {
             <IndianRupee className="h-5 w-5 text-emerald-600" />
           </div>
           <p className="mt-2 font-display text-2xl font-bold text-bark">{formatINR(totalRevenue)}</p>
-          <div className="mt-2 flex items-center justify-between text-[11px] text-muted-foreground border-t border-border pt-2">
-            <span>Collected: {formatINR(totalPaid)}</span>
-            <span className="font-semibold text-amber-700">Due: {formatINR(totalDue)}</span>
+          <div className="mt-2 space-y-1 text-[11px] border-t border-border pt-2">
+            <div className="flex items-center justify-between text-muted-foreground">
+              <span>Verified in Bank:</span>
+              <span className="font-semibold text-emerald-700">{formatINR(verifiedPaid)}</span>
+            </div>
+            {pendingPaid > 0 && (
+              <div className="flex items-center justify-between text-amber-700 font-medium">
+                <span>Pending Verification:</span>
+                <span>{formatINR(pendingPaid)}</span>
+              </div>
+            )}
+            <div className="flex items-center justify-between text-muted-foreground">
+              <span>Due at Check-in:</span>
+              <span className="font-semibold text-bark">{formatINR(totalDue)}</span>
+            </div>
           </div>
         </div>
 

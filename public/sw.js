@@ -7,7 +7,7 @@ const PRECACHE_ASSETS = [
   "/icons/icon-192.png",
   "/icons/icon-512.png",
   "/icons/badge-72.png",
-  "/images/vc-logo.png",
+  "/images/logo/vc-logo.png",
 ];
 
 // Install: precache offline fallback and essential icons

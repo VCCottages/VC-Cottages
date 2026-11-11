@@ -22,7 +22,7 @@ export default function AdminPage() {
             href="/"
             className="flex items-center gap-1 rounded-full bg-cream/10 px-2.5 py-1 text-[11px] font-semibold text-cream hover:bg-cream/20 transition"
           >
-            <Home className="h-3 w-3" /> Guest Portal
+            <Home className="h-3 w-3" /> Guest Website
           </Link>
         </div>
       </header>

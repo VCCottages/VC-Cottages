@@ -31,12 +31,14 @@ function createTransporter() {
 }
 
 function getLogoAttachment() {
-  const logoPath = path.join(process.cwd(), "public", "images", "vc-logo.png");
-  if (fs.existsSync(logoPath)) {
+  const logoPath = path.join(process.cwd(), "public", "images", "logo", "vc-logo.png");
+  const fallbackPath = path.join(process.cwd(), "public", "images", "vc-logo.png");
+  const resolvedPath = fs.existsSync(logoPath) ? logoPath : (fs.existsSync(fallbackPath) ? fallbackPath : null);
+  if (resolvedPath) {
     return [
       {
         filename: "vc-logo.png",
-        path: logoPath,
+        path: resolvedPath,
         cid: "vclogo",
       },
     ];

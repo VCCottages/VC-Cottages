@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useStore } from "@/lib/store";
 import {
   COTTAGE,
+  PROPERTIES,
+  getProperty,
   PHOTOS,
   AMENITIES,
   HIGHLIGHTS,
@@ -26,6 +28,7 @@ import {
   Mountain, Flame, Wifi, ChefHat, Car, UtensilsCrossed, BedDouble, ShowerHead,
   FlameKindling, Trees, Dog, WashingMachine, Music, Sparkles, ChevronDown, ShieldCheck,
   Clock, MapPin, CalendarCheck, Users, BadgeCheck, Leaf, X, Tv, Telescope, KeyRound,
+  Building2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -41,20 +44,48 @@ const HIGHLIGHT_ICONS: Record<string, React.ComponentType<{ className?: string }
 type Availability = { roomUnavailable: string[]; villaUnavailable: string[] };
 
 export default function CottageView() {
-  const { setView, setDraft, draft, openLightbox, setLightboxPhotos } = useStore();
+  const { setView, setDraft, draft, openLightbox, setLightboxPhotos, selectedPropertyId, setSelectedProperty } = useStore();
+  const current = getProperty(selectedPropertyId);
+  const other = PROPERTIES.find((p) => p.id !== selectedPropertyId) || PROPERTIES[0];
+
   const [roomUnavail, setRoomUnavail] = useState<Set<string>>(new Set());
   const [villaUnavail, setVillaUnavail] = useState<Set<string>>(new Set());
   const [loadingAvail, setLoadingAvail] = useState(true);
   const [showAllAmenities, setShowAllAmenities] = useState(false);
   const [showAllReviews, setShowAllReviews] = useState(false);
-
-  useEffect(() => {
-    setLightboxPhotos(PHOTOS.map((p) => ({ url: p.url, caption: p.caption })));
-  }, [setLightboxPhotos]);
+  const [dynamicPhotos, setDynamicPhotos] = useState<{ url: string; caption: string }[]>([]);
 
   useEffect(() => {
     let live = true;
-    fetch("/api/availability")
+    fetch(`/api/property-images?propertyId=${current.id}`)
+      .then((r) => r.json())
+      .then((d) => {
+        if (live && d.ok && Array.isArray(d.images)) {
+          setDynamicPhotos(
+            d.images.map((img: any) => ({
+              url: img.url,
+              caption: img.caption || current.name,
+            }))
+          );
+        }
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [current.id, current.name]);
+
+  const allPhotos = useMemo(() => {
+    return [...dynamicPhotos, ...current.photos];
+  }, [dynamicPhotos, current.photos]);
+
+  useEffect(() => {
+    setLightboxPhotos(allPhotos.map((p) => ({ url: p.url, caption: p.caption })));
+  }, [setLightboxPhotos, allPhotos]);
+
+  useEffect(() => {
+    let live = true;
+    fetch(`/api/availability?property=${current.id}`)
       .then((r) => r.json())
       .then((d: Availability) => {
         if (live) {
@@ -67,25 +98,45 @@ export default function CottageView() {
     return () => {
       live = false;
     };
-  }, []);
+  }, [current.id]);
 
   const avail = draft.mode === "room" ? roomUnavail : villaUnavail;
 
   const openGallery = () => {
-    setLightboxPhotos(PHOTOS.map((p) => ({ url: p.url, caption: p.caption })));
+    setLightboxPhotos(allPhotos.map((p) => ({ url: p.url, caption: p.caption })));
     openLightbox(0);
   };
 
   const goBooking = () => {
-    setDraft({ checkIn: draft.checkIn, checkOut: draft.checkOut });
+    setDraft({ checkIn: draft.checkIn, checkOut: draft.checkOut, propertyId: current.id });
     setView("booking");
   };
 
-  const main = PHOTOS[0];
-  const side = PHOTOS.slice(1, 6);
+  const main = allPhotos[0] || { url: current.heroImage, caption: current.name };
+  const side = allPhotos.slice(1, 6);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-28 pt-8 sm:px-6 lg:pb-16">
+    <div className="mx-auto max-w-6xl px-4 pb-28 pt-6 sm:px-6 lg:pb-16">
+      {/* ── Property Switcher Banner ── */}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gold-deep/30 bg-gold-deep/10 p-3 sm:px-5">
+        <div className="flex items-center gap-2">
+          <Building2 className="h-4 w-4 text-gold-deep shrink-0" />
+          <span className="text-xs sm:text-sm font-semibold text-bark">
+            Currently Viewing: <span className="text-gold-deep font-bold">{current.name}</span>
+          </span>
+          <span className="hidden sm:inline-block rounded-full bg-sand px-2.5 py-0.5 text-[11px] font-medium text-cocoa">
+            {current.bedrooms} Bedrooms · Max {current.maxGuests} Guests
+          </span>
+        </div>
+        <button
+          onClick={() => {
+            setSelectedProperty(other.id);
+          }}
+          className="rounded-full bg-card border border-border px-4 py-1.5 text-xs font-semibold text-bark shadow-2xs hover:bg-sand transition"
+        >
+          Switch to {other.shortName} →
+        </button>
+      </div>
       {/* ── Photo mosaic ── */}
       <section className="relative">
         <button
@@ -109,21 +160,20 @@ export default function CottageView() {
             <button
               key={p.url}
               onClick={() => {
-                setLightboxPhotos(PHOTOS.map((x) => ({ url: x.url, caption: x.caption })));
+                setLightboxPhotos(allPhotos.map((x) => ({ url: x.url, caption: x.caption })));
                 openLightbox(i + 1);
               }}
               className="group relative overflow-hidden rounded-xl"
               aria-label={`Open photo: ${p.caption}`}
             >
-              { }
               <img
                 src={p.url}
                 alt={p.caption}
                 className="h-24 w-full object-cover transition duration-500 group-hover:scale-105 sm:h-44"
               />
-              {i === side.length - 1 && (
+              {i === side.length - 1 && allPhotos.length > 5 && (
                 <span className="absolute inset-0 flex items-center justify-center bg-bark/50 text-sm font-semibold text-cream backdrop-blur-[2px]">
-                  +{PHOTOS.length - 5} photos
+                  +{allPhotos.length - 5} photos
                 </span>
               )}
             </button>
@@ -131,8 +181,8 @@ export default function CottageView() {
         </div>
       </section>
 
-      {/* ── 360° virtual tour ── */}
-      <PanoramaCard />
+      {/* ── 360° virtual tour (only shown if property has panorama) ── */}
+      {current.panoramaEmbed && <PanoramaCard />}
 
       <div className="mt-10 grid gap-12 lg:grid-cols-[1fr_380px]">
         {/* ── Main column ── */}
@@ -141,31 +191,31 @@ export default function CottageView() {
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1 rounded-full bg-pine-soft px-3 py-1 text-xs font-semibold text-pine">
-                  <BadgeCheck className="h-3.5 w-3.5" /> Guest favourite · {COTTAGE.rating}/5
+                  <BadgeCheck className="h-3.5 w-3.5" /> Guest favourite · {current.rating}/5
                 </span>
                 <span className="inline-flex items-center gap-1 rounded-full bg-ember-soft px-3 py-1 text-xs font-semibold text-ember">
-                  <Leaf className="h-3.5 w-3.5" /> {COTTAGE.propertyType}
+                  <Leaf className="h-3.5 w-3.5" /> {current.propertyType}
                 </span>
               </div>
               <h1 className="mt-3 font-display text-3xl font-semibold text-bark sm:text-4xl">
-                {COTTAGE.name}
+                {current.name}
               </h1>
               <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
                 <span className="inline-flex items-center gap-1">
-                  <MapPin className="h-4 w-4" /> {COTTAGE.location}
+                  <MapPin className="h-4 w-4" /> {current.location}
                 </span>
-                <RatingBadge rating={COTTAGE.rating} reviewCount={COTTAGE.reviewCount} />
+                <RatingBadge rating={current.rating} reviewCount={current.reviewCount} />
               </p>
             </div>
             <div className="flex items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3">
               <span className="flex h-11 w-11 items-center justify-center rounded-full bg-ember font-display text-lg font-bold text-primary-foreground">
-                {COTTAGE.host.initials}
+                {current.host.initials}
               </span>
               <div>
-                <p className="text-sm font-semibold text-bark">{COTTAGE.host.name}</p>
+                <p className="text-sm font-semibold text-bark">{current.host.name}</p>
                 <p className="text-xs text-muted-foreground">
                   <Clock className="mr-1 inline h-3 w-3" />
-                  Responds {COTTAGE.responseTime}
+                  Responds {current.responseTime}
                 </p>
               </div>
             </div>
@@ -173,16 +223,16 @@ export default function CottageView() {
 
           <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 border-y border-border py-4 text-sm font-medium text-cocoa">
             <span className="inline-flex items-center gap-2">
-              <Users className="h-4 w-4 text-ember" /> Up to {COTTAGE.maxGuests} guests
+              <Users className="h-4 w-4 text-ember" /> Up to {current.maxGuests} guests
             </span>
             <span className="inline-flex items-center gap-2">
-              <BedDouble className="h-4 w-4 text-ember" /> {COTTAGE.bedrooms} bedrooms · {COTTAGE.beds} beds
+              <BedDouble className="h-4 w-4 text-ember" /> {current.bedrooms} bedrooms · {current.beds} beds
             </span>
             <span className="inline-flex items-center gap-2">
-              <ShowerHead className="h-4 w-4 text-ember" /> {COTTAGE.baths} attached bathrooms
+              <ShowerHead className="h-4 w-4 text-ember" /> {current.baths} attached bathrooms
             </span>
             <span className="inline-flex items-center gap-2">
-              <CalendarCheck className="h-4 w-4 text-ember" /> Check-in {COTTAGE.checkInWindow} · check-out {COTTAGE.checkOutTime}
+              <CalendarCheck className="h-4 w-4 text-ember" /> Check-in {current.checkInWindow} · check-out {current.checkOutTime}
             </span>
           </div>
 
@@ -210,25 +260,49 @@ export default function CottageView() {
           {/* Description */}
           <section className="mt-10">
             <h2 className="font-display text-2xl font-semibold text-bark">About this space</h2>
-            <p className="mt-4 leading-relaxed text-cocoa">{COTTAGE.description}</p>
+            <p className="mt-4 leading-relaxed text-cocoa">{current.description}</p>
             <p className="mt-4 leading-relaxed text-cocoa">
-              The villa sleeps up to {COTTAGE.maxGuests} across {COTTAGE.bedrooms} bedrooms — and
+              The retreat sleeps up to {current.maxGuests} across {current.bedrooms} comfortable bedrooms — and
               every bedroom has its own attached bathroom and toilet, so nobody queues in
-              the morning. Rooms are finished in warm woods and marble tones: comfy double
-              beds with premium linen, wall-mounted TVs, wardrobes, dressers and bedside
+              the morning. Rooms are finished in warm woods: comfy double
+              beds with premium linen, wall-mounted TVs, wardrobes and bedside
               lamps, and the upper-floor balconies look out over the hills as the dusk
-              light fades. The ground-floor rooms step right out towards the sit-out
-              portico, the sitting corners are made for slow chai, and every bathroom is
-              stocked with 24×7 hot water. The bonfire corner is where evenings end —
-              chairs in a circle, flames up, hills dark all around.
+              light fades. The ground-floor rooms step right out towards the garden sit-out,
+              and every bathroom is stocked with 24×7 hot water. The bonfire corner is where
+              evenings end — chairs in a circle, flames up, chilly Nilgiris hills all around.
             </p>
-            <p className="mt-4 leading-relaxed text-cocoa">
-              Outside, potted geraniums and dahlias line the porch, the terrace has an iron
-              fire pit for stargazing, and a private path winds down through the tea
-              plantation — open landscapes and tea estates in every direction, with no
-              busy roads in sight. Murugan, our caretaker, leads the 7 AM estate walk most
-              mornings — ask him where the toy train crosses the viaduct for the best photo.
-            </p>
+          </section>
+
+          {/* Bedrooms & Layout */}
+          <section className="mt-10">
+            <h2 className="font-display text-2xl font-semibold text-bark">Bedrooms &amp; Layout</h2>
+            <div className="mt-5 space-y-5">
+              {current.floors.map((fl) => (
+                <div key={fl.id} className="rounded-2xl border border-border bg-card p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+                    <h3 className="font-display text-lg font-bold text-bark">{fl.label}</h3>
+                    <span className="text-xs text-muted-foreground">{fl.tagline}</span>
+                  </div>
+                  <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                    {fl.rooms.map((rm) => (
+                      <div key={rm.id} className="flex gap-3 rounded-xl border border-border/80 bg-sand/30 p-3">
+                        <img
+                          src={rm.photo}
+                          alt={rm.label}
+                          className="h-20 w-24 rounded-lg object-cover shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <h4 className="text-sm font-bold text-bark truncate">{rm.label}</h4>
+                          <p className="text-xs text-muted-foreground">{rm.bed}</p>
+                          <p className="mt-1 text-xs font-semibold text-ember">₹{rm.rate.toLocaleString("en-IN")}/night</p>
+                          <p className="mt-0.5 text-[11px] text-cocoa line-clamp-1">{rm.detail}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
           </section>
 
           {/* Amenities */}
@@ -264,11 +338,11 @@ export default function CottageView() {
 
           {/* Availability */}
           <section className="mt-12" id="availability">
-            <h2 className="font-display text-2xl font-semibold text-bark">Availability</h2>
+            <h2 className="font-display text-2xl font-semibold text-bark">Availability · {current.shortName}</h2>
             <p className="mt-1.5 text-sm text-muted-foreground">
               Crossed-out dates are booked or blocked — shown for{" "}
               {draft.mode === "room" ? "bedroom" : "entire-villa"} bookings. Maximum{" "}
-              {COTTAGE.maxNights} nights per booking.
+              {current.maxNights} nights per booking.
             </p>
             <div className="mt-5 rounded-2xl border border-border bg-card p-4 sm:p-6">
               {loadingAvail ? (
@@ -280,10 +354,10 @@ export default function CottageView() {
                   unavailable={avail}
                   checkIn={draft.checkIn}
                   checkOut={draft.checkOut}
-                  onPick={(ci, co) => setDraft({ checkIn: ci, checkOut: co })}
+                  onPick={(ci, co) => setDraft({ checkIn: ci, checkOut: co, propertyId: current.id })}
                   months={2}
-                  minNights={minNightsFor(draft.mode)}
-                  maxNights={COTTAGE.maxNights}
+                  minNights={minNightsFor(draft.mode, current.id)}
+                  maxNights={current.maxNights}
                 />
               )}
               {draft.checkIn && draft.checkOut && (
@@ -291,7 +365,7 @@ export default function CottageView() {
                   onClick={goBooking}
                   className="mt-5 w-full rounded-xl bg-ember py-3.5 text-base font-semibold text-primary-foreground shadow transition hover:bg-ember-dark active:scale-[0.99] sm:w-auto sm:px-10"
                 >
-                  Continue to book →
+                  Continue to book {current.shortName} →
                 </button>
               )}
             </div>
@@ -302,7 +376,7 @@ export default function CottageView() {
             <h2 className="font-display text-2xl font-semibold text-bark">House rules &amp; policies</h2>
             <div className="mt-5 grid gap-4 sm:grid-cols-3">
               {[
-                { icon: <Clock className="h-5 w-5 text-ember" />, t: "Check-in / out", d: `Standard check-in ${COTTAGE.checkInWindow} · check-out ${COTTAGE.checkOutTime}. Early check-in on request.` },
+                { icon: <Clock className="h-5 w-5 text-ember" />, t: "Check-in / out", d: `Standard check-in ${current.checkInWindow} · check-out ${current.checkOutTime}. Early check-in on request.` },
                 { icon: <ShieldCheck className="h-5 w-5 text-ember" />, t: "Cancellation", d: "Free cancellation up to 24 hours before check-in — full refund. Within 24 hours or no-show: non-refundable." },
                 { icon: <Users className="h-5 w-5 text-ember" />, t: "Good to know", d: "Smoking indoors not allowed. Pets are not permitted. Quiet hours 10 PM – 7 AM. Parties in the outdoor sit-out area till 10 PM only." },
               ].map((r) => (
@@ -321,7 +395,7 @@ export default function CottageView() {
               <div>
                 <h2 className="font-display text-2xl font-semibold text-bark">
                   <Stars rating={5} className="mr-2 inline-flex" />
-                  {COTTAGE.rating} · {COTTAGE.reviewCount} reviews
+                  {current.rating} · {current.reviewCount} reviews
                 </h2>
                 <p className="mt-0.5 text-xs text-muted-foreground">
                   Google Maps verified ratings &amp; guest feedback
@@ -335,7 +409,7 @@ export default function CottageView() {
                   Write a Review
                 </button>
                 <a
-                  href={COTTAGE.googleReviewUrl}
+                  href={current.googleReviewUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground hover:bg-muted transition-colors"
@@ -343,7 +417,7 @@ export default function CottageView() {
                   Review on Google ↗
                 </a>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-pine-soft px-3 py-1 text-xs font-semibold text-pine">
-                  <Flame className="h-3.5 w-3.5" /> Booked {COTTAGE.bookedTimesThisMonth}× this month
+                  <Flame className="h-3.5 w-3.5" /> Booked {current.bookedTimesThisMonth}× this month
                 </span>
               </div>
             </div>
@@ -385,15 +459,15 @@ export default function CottageView() {
           <section className="mt-12">
             <h2 className="font-display text-2xl font-semibold text-bark">Where you&apos;ll be</h2>
             <p className="mt-2 text-sm leading-relaxed text-cocoa">
-              {COTTAGE.address} — 10 minutes from Coonoor station and Sim&apos;s Park, 20
+              {current.address} — 10 minutes from Coonoor station and Sim&apos;s Park, 20
               minutes from Ooty town. Dolphin&apos;s Nose and Lamb&apos;s Rock viewpoints are a
               15-minute drive, and the Nilgiri Mountain Railway&apos;s viaduct crossing lies
               right below the estate.
             </p>
             <div className="mt-5 overflow-hidden rounded-2xl border border-border">
               <iframe
-                title="Map — VC Cottages, Coonoor"
-                src={COTTAGE.mapEmbed}
+                title={`Map — ${current.name}`}
+                src={current.mapEmbed}
                 className="h-72 w-full"
                 loading="lazy"
               />
@@ -404,7 +478,7 @@ export default function CottageView() {
         {/* ── Desktop booking widget ── */}
         <aside className="hidden lg:block">
           <div className="sticky top-24">
-            <BookingWidget unavailable={avail} loading={loadingAvail} />
+            <BookingWidget property={current} unavailable={avail} loading={loadingAvail} />
           </div>
         </aside>
       </div>
@@ -414,8 +488,8 @@ export default function CottageView() {
         <div className="flex items-center justify-between gap-3 px-1">
           <div>
             <p className="text-sm font-bold text-bark">
-              from {formatINR(PRICING.roomNightFrom)}
-              <span className="text-xs font-normal text-muted-foreground"> / room · villa {formatINR(PRICING.villaNight)}</span>
+              from {formatINR(current.pricing.roomNightFrom)}
+              <span className="text-xs font-normal text-muted-foreground"> / room · villa {formatINR(current.pricing.villaNight)}</span>
             </p>
             <p className="text-xs text-muted-foreground">
               {draft.checkIn && draft.checkOut ? (
@@ -424,14 +498,17 @@ export default function CottageView() {
                 </span>
               ) : (
                 <>
-                  <Stars rating={COTTAGE.rating} className="mr-1 inline-flex [&_svg]:h-3 [&_svg]:w-3" />
-                  {COTTAGE.reviewCount} reviews
+                  <Stars rating={current.rating} className="mr-1 inline-flex [&_svg]:h-3 [&_svg]:w-3" />
+                  {current.reviewCount} reviews
                 </>
               )}
             </p>
           </div>
           <button
-            onClick={() => setView("booking")}
+            onClick={() => {
+              setDraft({ propertyId: current.id });
+              setView("booking");
+            }}
             className="rounded-full bg-ember px-7 py-3 text-sm font-semibold text-primary-foreground shadow transition hover:bg-ember-dark active:scale-[0.98]"
           >
             {draft.checkIn && draft.checkOut ? "Book stay" : "Reserve"}
@@ -443,9 +520,11 @@ export default function CottageView() {
 }
 
 function BookingWidget({
+  property,
   unavailable,
   loading,
 }: {
+  property: ReturnType<typeof getProperty>;
   unavailable: Set<string>;
   loading: boolean;
 }) {
@@ -456,7 +535,7 @@ function BookingWidget({
 
   const quote =
     draft.checkIn && draft.checkOut
-      ? quoteStay(draft.checkIn, draft.checkOut, draft.guests, mode, draft.roomTypeId)
+      ? quoteStay(draft.checkIn, draft.checkOut, draft.guests, mode, draft.roomTypeId, property.id)
       : null;
 
   return (
@@ -466,18 +545,18 @@ function BookingWidget({
           {mode === "room" ? (
             <>
               <span className="text-base font-normal text-muted-foreground">from </span>
-              {formatINR(PRICING.roomNightFrom)}
+              {formatINR(property.pricing.roomNightFrom)}
             </>
           ) : (
-            formatINR(PRICING.villaNight)
+            formatINR(property.pricing.villaNight)
           )}{" "}
           <span className="font-sans text-sm font-normal text-muted-foreground">
             / {mode === "room" ? "room" : "villa"} · night
           </span>
         </p>
         <span className="inline-flex items-center gap-1 text-sm">
-          <span className="font-semibold">★ {COTTAGE.rating}</span>
-          <span className="text-muted-foreground">· {COTTAGE.reviewCount}</span>
+          <span className="font-semibold">★ {property.rating}</span>
+          <span className="text-muted-foreground">· {property.reviewCount}</span>
         </span>
       </div>
 
@@ -498,8 +577,8 @@ function BookingWidget({
       </div>
       <p className="mt-2 text-xs text-muted-foreground">
         {mode === "room"
-          ? `Sleeps 2 adults + 1 child (extra bed ${formatINR(PRICING.extraMattressFee)}/n) · breakfast included`
-          : `All 5 bedrooms · up to ${PRICING.villaMaxGuests} members · breakfast, bonfire & driver room included`}
+          ? `From ${formatINR(property.pricing.roomNightFrom)}/night · breakfast included`
+          : property.pricing.villaPerkNote}
       </p>
 
       <div className="mt-4 overflow-hidden rounded-xl border border-border">
@@ -510,13 +589,13 @@ function BookingWidget({
         >
           <span className="px-4 py-3">
             <span className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Check-in · {COTTAGE.checkInWindow}
+              Check-in · {property.checkInWindow}
             </span>
             <span className="text-sm font-medium text-bark">{draft.checkIn ?? "Add date"}</span>
           </span>
           <span className="px-4 py-3">
             <span className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Check-out · by {COTTAGE.checkOutTime}
+              Check-out · by {property.checkOutTime}
             </span>
             <span className="text-sm font-medium text-bark">{draft.checkOut ?? "Add date"}</span>
           </span>
@@ -542,10 +621,10 @@ function BookingWidget({
               unavailable={unavailable}
               checkIn={draft.checkIn}
               checkOut={draft.checkOut}
-              onPick={(ci, co) => setDraft({ checkIn: ci, checkOut: co })}
+              onPick={(ci, co) => setDraft({ checkIn: ci, checkOut: co, propertyId: property.id })}
               months={1}
-              minNights={minNightsFor(mode)}
-              maxNights={COTTAGE.maxNights}
+              minNights={minNightsFor(mode, property.id)}
+              maxNights={property.maxNights}
             />
           )}
         </div>
@@ -555,7 +634,7 @@ function BookingWidget({
         <div className="mt-3 flex items-center justify-between rounded-xl border border-border bg-cream/60 px-4 py-3">
           <div>
             <p className="text-sm font-medium text-bark">Guests</p>
-            <p className="text-xs text-muted-foreground">Max {maxGuestsFor(mode)}</p>
+            <p className="text-xs text-muted-foreground">Max {maxGuestsFor(mode, property.id)}</p>
           </div>
           <div className="flex items-center gap-3">
             <button
@@ -568,9 +647,9 @@ function BookingWidget({
             </button>
             <span className="w-6 text-center font-semibold">{draft.guests}</span>
             <button
-              onClick={() => setDraft({ guests: Math.min(maxGuestsFor(mode), draft.guests + 1) })}
+              onClick={() => setDraft({ guests: Math.min(maxGuestsFor(mode, property.id), draft.guests + 1) })}
               className="h-9 w-9 rounded-full border border-border text-lg font-semibold text-bark transition hover:bg-sand disabled:opacity-30"
-              disabled={draft.guests >= maxGuestsFor(mode)}
+              disabled={draft.guests >= maxGuestsFor(mode, property.id)}
               aria-label="Add guest"
             >
               +
@@ -606,10 +685,13 @@ function BookingWidget({
       )}
 
       <button
-        onClick={() => setView("booking")}
+        onClick={() => {
+          setDraft({ propertyId: property.id });
+          setView("booking");
+        }}
         className="mt-4 w-full rounded-xl bg-ember py-3.5 text-base font-semibold text-primary-foreground shadow transition hover:bg-ember-dark active:scale-[0.99]"
       >
-        {draft.checkIn && draft.checkOut ? "Continue to book" : "Check availability"}
+        {draft.checkIn && draft.checkOut ? `Continue to book ${property.shortName}` : "Check availability"}
       </button>
       <p className="mt-3 text-center text-xs text-muted-foreground">
         You won&apos;t be charged yet · Best rate guaranteed

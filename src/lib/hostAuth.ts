@@ -7,6 +7,8 @@ import crypto from "crypto";
 // hashed to a fixed length before comparing) and never leaks the passcode.
 
 const HOST_PASSCODE = process.env.HOST_PASSCODE ?? "royal2026";
+const SESSION_SECRET = process.env.NEXTAUTH_SECRET || process.env.SESSION_SECRET || HOST_PASSCODE;
+export const HOST_COOKIE_NAME = "vc_host_session";
 
 function safeCompare(a: string, b: string): boolean {
   const ha = crypto.createHash("sha256").update(a).digest();
@@ -19,8 +21,41 @@ export function passcodeMatches(passcode: string): boolean {
   return !!passcode && safeCompare(passcode, HOST_PASSCODE);
 }
 
+/** Issues a signed, timestamped session token valid for 24 hours. */
+export function createSessionToken(): string {
+  const timestamp = Date.now().toString();
+  const signature = crypto.createHmac("sha256", SESSION_SECRET).update(timestamp).digest("hex");
+  return `${timestamp}.${signature}`;
+}
+
+/** Validates a signed session token. Rejects expired (>24h) or forged tokens. */
+export function verifySessionToken(token: string): boolean {
+  if (!token || !token.includes(".")) return false;
+  const [timestampStr, signature] = token.split(".");
+  const timestamp = Number(timestampStr);
+  if (isNaN(timestamp)) return false;
+
+  const now = Date.now();
+  // Valid for 24 hours (86,400,000 ms)
+  if (now - timestamp > 24 * 60 * 60 * 1000 || timestamp > now + 60 * 1000) {
+    return false;
+  }
+
+  const expected = crypto.createHmac("sha256", SESSION_SECRET).update(timestampStr).digest("hex");
+  if (signature.length !== expected.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected));
+}
+
 export function isHost(req: NextRequest): boolean {
-  return passcodeMatches(req.headers.get("x-host-passcode") ?? "");
+  // Check header first (backward compatibility)
+  const header = req.headers.get("x-host-passcode");
+  if (header && passcodeMatches(header)) return true;
+
+  // Check HttpOnly session cookie
+  const cookie = req.cookies.get(HOST_COOKIE_NAME)?.value;
+  if (cookie && verifySessionToken(cookie)) return true;
+
+  return false;
 }
 
 export function hostUnauthorized(): NextResponse {
@@ -28,11 +63,9 @@ export function hostUnauthorized(): NextResponse {
 }
 
 // ─── Simple in-memory rate limiter (per IP, sliding lockout) ───
-// Protects the login gate against brute force. 6 failed attempts lock the
-// IP out for 10 minutes. State resets on server restart, which is fine for
-// this single-instance deployment.
-
-const MAX_ATTEMPTS = 6;
+// Protects the login gate against brute force. 5 failed attempts lock the
+// IP out for 10 minutes.
+const MAX_ATTEMPTS = 5;
 const LOCKOUT_MS = 10 * 60 * 1000;
 const attempts = new Map<string, { count: number; firstAt: number; lockedUntil: number }>();
 

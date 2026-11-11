@@ -54,9 +54,11 @@ type ReviewStats = {
 };
 
 const STAY_OPTIONS = [
-  "Full 5-Bedroom Villa",
-  "Master Suite (Mountain View)",
+  "Ooty Royal Misty Retreat (Entire Villa)",
+  "VC Royal Blossom Villa (Entire Villa)",
+  "First Floor Balcony Bedroom",
   "Ground Floor Bedroom",
+  "Royal Master Suite",
   "Family Vacation",
   "Romantic Getaway",
   "Workation & Retreat",

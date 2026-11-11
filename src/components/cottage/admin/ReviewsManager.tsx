@@ -244,16 +244,16 @@ export function ReviewsManager({ hostHeaders }: ReviewsManagerProps) {
         </div>
       </div>
 
-      {/* ── Pre-Launch Reminder Notice: Google Business Profile Verification ── */}
-      <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs">
+      {/* ── Google Business Reviews Integration Status ── */}
+      <div className="rounded-2xl border border-border bg-card p-4 text-xs">
         <div className="flex items-start gap-3">
-          <Info className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
+          <Info className="h-4 w-4 shrink-0 text-gold-deep mt-0.5" />
           <div className="space-y-1">
             <span className="font-semibold text-bark">
-              Pre-Launch Checklist Item: Google Business Profile Verification
+              Google Business Profile Sync
             </span>
             <p className="text-cocoa leading-relaxed">
-              Once you finish verifying <strong>VC Cottages</strong> with Google, copy your official direct review link (e.g. <code>https://g.page/r/.../review</code> or your Place ID link) and replace <code>GOOGLE_REVIEW_URL</code> in <code>.env</code> before launching to production!
+              Reviews submitted by guests on your official Google listing can be linked directly using your Place ID or Google review URL configured in your environment.
             </p>
           </div>
         </div>

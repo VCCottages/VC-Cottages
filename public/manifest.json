@@ -1,12 +1,12 @@
 {
-  "name": "VC Cottages Host Admin",
-  "short_name": "VC Host",
-  "description": "Host Management & Reservation Dashboard for VC Cottages Coonoor",
-  "start_url": "/admin",
+  "name": "VC Cottages Coonoor",
+  "short_name": "VC Cottages",
+  "description": "Peaceful hill homestays in Coonoor, The Nilgiris. Direct booking with best rates guaranteed.",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#241503",
-  "theme_color": "#241503",
+  "background_color": "#171106",
+  "theme_color": "#171106",
   "orientation": "portrait-primary",
   "icons": [
     {
@@ -36,26 +36,26 @@
   ],
   "shortcuts": [
     {
-      "name": "Bookings",
-      "short_name": "Bookings",
-      "description": "View and manage cottage bookings",
-      "url": "/admin#bookings",
+      "name": "Book Your Stay",
+      "short_name": "Book Stay",
+      "description": "Check availability and book direct",
+      "url": "/#booking",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
     },
     {
-      "name": "Block Dates",
-      "short_name": "Block Dates",
-      "description": "Hold dates or manage availability",
-      "url": "/admin#calendar",
+      "name": "Photo Gallery",
+      "short_name": "Gallery",
+      "description": "Browse photos of rooms and tea valley views",
+      "url": "/#gallery",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
     },
     {
-      "name": "Inquiries",
-      "short_name": "Inquiries",
-      "description": "Read guest inquiries",
-      "url": "/admin#inquiries",
+      "name": "About & Location",
+      "short_name": "About",
+      "description": "Directions, host contact & amenities in Coonoor",
+      "url": "/#about",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
     }
   ],
-  "categories": ["business", "productivity", "travel"]
+  "categories": ["travel", "lifestyle"]
 }

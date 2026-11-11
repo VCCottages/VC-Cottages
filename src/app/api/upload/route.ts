@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getPresignedUploadUrl } from "@/lib/r2";
+import { getPresignedUploadUrl, deleteR2Object } from "@/lib/r2";
 import { db } from "@/lib/db";
+import { isHost, hostUnauthorized } from "@/lib/hostAuth";
 import { sendPushNotificationToAdmins } from "@/lib/push";
 import { v4 as uuidv4 } from "uuid";
 
@@ -97,4 +98,36 @@ export async function GET() {
     return NextResponse.json({ uploads: [] }, { status: 500 });
   }
 }
+
+// DELETE /api/upload -> Host removes a visitor upload
+export async function DELETE(req: NextRequest) {
+  if (!isHost(req)) return hostUnauthorized();
+
+  try {
+    const body = await req.json().catch(() => ({}));
+    const { searchParams } = new URL(req.url);
+    const id = body.id || searchParams.get("id");
+
+    if (!id) {
+      return NextResponse.json({ error: "Upload ID required." }, { status: 400 });
+    }
+
+    const item = await db.visitorUpload.findUnique({ where: { id } });
+    if (!item) {
+      return NextResponse.json({ error: "Upload not found." }, { status: 404 });
+    }
+
+    if (item.fileKey) {
+      await deleteR2Object({ fileKey: item.fileKey });
+    }
+
+    await db.visitorUpload.delete({ where: { id } });
+
+    return NextResponse.json({ ok: true, message: "Photo deleted." });
+  } catch (error) {
+    console.error("Delete upload error:", error);
+    return NextResponse.json({ error: "Failed to delete upload." }, { status: 500 });
+  }
+}
+
 
