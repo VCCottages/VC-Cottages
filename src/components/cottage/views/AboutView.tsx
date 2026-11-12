@@ -105,7 +105,7 @@ export default function AboutView() {
             </figcaption>
           </figure>
         </div>
-        <div className="relative overflow-hidden rounded-3xl border border-border/80 bg-card p-6 text-card-foreground shadow-xl transition-all sm:p-8">
+        <div className="relative overflow-hidden rounded-3xl border border-border/80 bg-card p-6 text-card-foreground shadow-xl transition-all sm:p-8 isolate">
           {/* Ambient subtle glow */}
           <div className="pointer-events-none absolute -right-14 -top-14 h-48 w-48 rounded-full bg-gold/10 blur-3xl" />
 

@@ -5,6 +5,7 @@ import {
   ROOMS_TOTAL, minNightsFor, maxGuestsFor, roomTypeById, type BookingMode,
   getProperty, type PropertyId,
 } from "@/lib/cottage";
+import { calculateDynamicQuote, PropertyPricingData, SeasonalRuleData } from "@/lib/pricingEngine";
 import { isHost, hostUnauthorized } from "@/lib/hostAuth";
 import { sendBookingConfirmationEmail, sendHostNewBookingAlertEmail } from "@/lib/email";
 import { sendPushNotificationToAdmins } from "@/lib/push";
@@ -79,13 +80,15 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // per-night inventory for this property
-    const [blocked, bookings] = await Promise.all([
+    // per-night inventory and dynamic pricing data for this property
+    const [blocked, bookings, dbPricing, seasonalRules] = await Promise.all([
       db.blockedDate.findMany({ select: { date: true } }),
       db.booking.findMany({
         where: { status: "CONFIRMED", checkOut: { gte: checkIn }, checkIn: { lte: checkOut } },
         select: { mode: true, roomType: true, checkIn: true, checkOut: true },
       }),
+      db.propertyPricing.findUnique({ where: { propertyId } }),
+      db.seasonalRule.findMany({ where: { isActive: true } }),
     ]);
 
     const propBookings = bookings.filter((b) => {
@@ -148,10 +151,55 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: conflictMsg }, { status: 409 });
     }
 
-    // authoritative pricing — never trust client amounts
-    const quote = quoteStay(checkIn, checkOut, guests, mode, roomTypeId, propertyId);
+    // authoritative pricing with dynamic seasonal & weekend rules — never trust client amounts
+    const pricingConfig: PropertyPricingData | null = dbPricing
+      ? {
+          propertyId,
+          villaNight: dbPricing.villaNight,
+          roomRates: (dbPricing.roomRates as Record<string, number>) || {},
+          extraGuestFee: dbPricing.extraGuestFee,
+          extraMattressFee: dbPricing.extraMattressFee,
+          villaIncludedGuests: dbPricing.villaIncludedGuests,
+          villaMaxGuests: dbPricing.villaMaxGuests,
+          roomMaxGuests: dbPricing.roomMaxGuests,
+          advancePercent: dbPricing.advancePercent,
+          weekendPricingActive: dbPricing.weekendPricingActive,
+          weekendType: dbPricing.weekendType as any,
+          weekendValue: dbPricing.weekendValue,
+          weekendDays: dbPricing.weekendDays,
+        }
+      : null;
+
+    const formattedRules: SeasonalRuleData[] = seasonalRules.map((r) => ({
+      id: r.id,
+      name: r.name,
+      propertyId: r.propertyId,
+      startDate: r.startDate,
+      endDate: r.endDate,
+      ruleType: r.ruleType as any,
+      percentageChange: r.percentageChange,
+      villaNightOverride: r.villaNightOverride,
+      roomRatesOverride: r.roomRatesOverride as any,
+      minNights: r.minNights,
+      weekendsOnly: r.weekendsOnly,
+      isActive: r.isActive,
+      color: r.color,
+      notes: r.notes,
+    }));
+
+    const quote =
+      calculateDynamicQuote(checkIn, checkOut, guests, mode, roomTypeId, propertyId, pricingConfig, formattedRules) ||
+      quoteStay(checkIn, checkOut, guests, mode, roomTypeId, propertyId);
+
     if (!quote) {
       return NextResponse.json({ error: "Could not price this stay." }, { status: 400 });
+    }
+
+    if (quote.minNightsRequired && nights < quote.minNightsRequired) {
+      return NextResponse.json(
+        { error: `A minimum stay of ${quote.minNightsRequired} nights is required for these selected dates (Peak / Seasonal policy).` },
+        { status: 400 }
+      );
     }
 
     // payment split — advance = 25% of total (rounded), balance at check-in

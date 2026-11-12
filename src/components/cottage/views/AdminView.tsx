@@ -40,17 +40,13 @@ import { BookingVoucherDialog } from "../admin/BookingVoucherDialog";
 import { EmailTemplateManager } from "../admin/EmailTemplateManager";
 import { ReviewsManager } from "../admin/ReviewsManager";
 import { PropertyMediaManager } from "../admin/PropertyMediaManager";
+import RatesPricingTab from "../admin/RatesPricingTab";
 import { usePushNotifications } from "@/hooks/use-push-notifications";
 import { usePwaInstall } from "@/hooks/use-pwa-install";
 import type { AdminBooking as Booking, BlockedDateRecord as Blocked } from "@/types/admin";
 type Inquiry = {
   id: string; name: string; email: string; phone: string;
   message: string; status: string; createdAt: string;
-};
-type ConfigReq = {
-  id: string; itemKey: string; section: string; label: string;
-  currentValue: string; requestedValue: string;
-  clientName: string; clientContact: string; status: string; createdAt: string;
 };
 type UploadItem = {
   id: string; url: string; caption: string | null;
@@ -188,7 +184,6 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [blocked, setBlocked] = useState<Blocked[]>([]);
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
-  const [configReqs, setConfigReqs] = useState<ConfigReq[]>([]);
   const [uploads, setUploads] = useState<UploadItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -248,14 +243,13 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
     if (!isSilent) setLoading(true);
     setRefreshing(true);
     try {
-      const [b, bl, iq, cr, up] = await Promise.all([
+      const [b, bl, iq, up] = await Promise.all([
         fetch("/api/bookings", { headers: hostHeaders() }),
         fetch("/api/blocked-dates", { headers: hostHeaders() }),
         fetch("/api/inquiries", { headers: hostHeaders() }),
-        fetch("/api/config-requests", { headers: hostHeaders() }),
         fetch("/api/upload"),
       ]);
-      if ([b, bl, iq, cr].some((r) => r.status === 401)) {
+      if ([b, bl, iq].some((r) => r.status === 401)) {
         onLogout();
         toast({
           title: "Session expired",
@@ -264,17 +258,15 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
         });
         return;
       }
-      const [bd, bld, iqd, crd, upd] = await Promise.all([
+      const [bd, bld, iqd, upd] = await Promise.all([
         b.json(),
         bl.json(),
         iq.json(),
-        cr.json(),
         up.json().catch(() => ({ uploads: [] })),
       ]);
       setBookings(bd.bookings ?? []);
       setBlocked(bld.blocked ?? []);
       setInquiries(iqd.inquiries ?? []);
-      setConfigReqs(crd.requests ?? []);
       setUploads(upd.uploads ?? []);
       setLastRefreshed(new Date());
     } finally {
@@ -371,23 +363,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
     if (res.ok) load(true);
   }
 
-  async function markConfigReq(id: string, status: string) {
-    const res = await fetch(`/api/config-requests/${id}`, {
-      method: "PATCH", headers: hostHeaders(),
-      body: JSON.stringify({ status }),
-    });
-    if (res.ok) load(true);
-  }
 
-  async function deleteConfigReq(id: string) {
-    const res = await fetch(`/api/config-requests/${id}`, {
-      method: "DELETE", headers: hostHeaders(),
-    });
-    if (res.ok) {
-      toast({ title: "Request discarded" });
-      load(true);
-    }
-  }
 
   // Export Bookings to CSV
   function exportCSV() {
@@ -513,7 +489,6 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
   const revenue = confirmedBookings.reduce((s, b) => s + b.totalAmount, 0);
   const guestNights = confirmedBookings.reduce((s, b) => s + b.nights, 0);
   const newInquiries = inquiries.filter((i) => i.status === "NEW").length;
-  const newConfigReqs = configReqs.filter((c) => c.status === "NEW").length;
   const pendingPayments = bookings.filter(
     (b) => b.status === "CONFIRMED" && b.paymentStatus !== "VERIFIED"
   ).length;
@@ -537,6 +512,14 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
           icon: <Calendar className="h-4 w-4" />,
           badge: blocked.length > 0 ? `${blocked.length} holds` : null,
           badgeColor: "bg-sand text-bark",
+        },
+        {
+          id: "pricing",
+          label: "Rates & Seasons",
+          description: "Base room & villa prices, weekend surcharges & seasonal periods",
+          icon: <IndianRupee className="h-4 w-4 text-gold" />,
+          badge: null,
+          badgeColor: "",
         },
       ],
     },
@@ -601,17 +584,9 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
           badge: uploads.length > 0 ? `${uploads.length} photos` : null,
           badgeColor: "bg-sand text-bark",
         },
-        {
-          id: "requests",
-          label: "Site Requests",
-          description: "Website config change requests saved by owner",
-          icon: <ListChecks className="h-4 w-4" />,
-          badge: newConfigReqs > 0 ? `${newConfigReqs} new` : null,
-          badgeColor: "bg-ember text-primary-foreground",
-        },
       ],
     },
-  ], [activeBookingsCount, blocked.length, pendingPayments, newInquiries, isSubscribed, deviceCount, uploads.length, newConfigReqs]);
+  ], [activeBookingsCount, blocked.length, pendingPayments, newInquiries, isSubscribed, deviceCount, uploads.length]);
 
   return (
     <div className="anim-fade-up mx-auto max-w-6xl px-3 sm:px-6 py-6 sm:py-8 space-y-6 w-full max-w-full min-w-0 overflow-x-hidden">
@@ -651,7 +626,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
           >
             <Menu className="h-3.5 w-3.5 text-ember" />
             <span>All Tabs Menu</span>
-            {(pendingPayments > 0 || newInquiries > 0 || newConfigReqs > 0) && (
+            {(pendingPayments > 0 || newInquiries > 0) && (
               <span className="h-2 w-2 rounded-full bg-ember animate-pulse" />
             )}
           </button>
@@ -827,15 +802,10 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
             </TabsTrigger>
 
             <TabsTrigger
-              value="requests"
+              value="pricing"
               className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-medium whitespace-nowrap transition-all data-[state=active]:bg-sand data-[state=active]:text-bark data-[state=active]:shadow-xs data-[state=active]:font-semibold text-muted-foreground hover:text-bark hover:bg-sand/50"
             >
-              <ListChecks className="h-4 w-4" /> Site Requests
-              {newConfigReqs > 0 && (
-                <span className="ml-1 flex h-4 w-4 items-center justify-center rounded-full bg-ember text-[10px] font-bold text-primary-foreground">
-                  {newConfigReqs}
-                </span>
-              )}
+              <IndianRupee className="h-4 w-4 text-gold" /> Rates &amp; Seasons
             </TabsTrigger>
           </TabsList>
         </div>
@@ -1345,89 +1315,9 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
           <EmailTemplateManager />
         </TabsContent>
 
-        {/* ── TAB 6: SITE CONFIG REQUESTS ── */}
-        <TabsContent value="requests" className="mt-4">
-          <p className="mb-4 rounded-xl bg-sand/60 px-4 py-3 text-sm text-cocoa">
-            Changes the owner saved on the{" "}
-            <button onClick={() => setView("config")} className="font-semibold text-ember underline underline-offset-2">
-              Website Configuration
-            </button>{" "}
-            page land here. Mark each one as you start / finish it.
-          </p>
-          {configReqs.length === 0 ? (
-            <EmptyState
-              icon={<ListChecks className="h-8 w-8" />}
-              title="No configuration requests yet"
-              text="When the owner saves changes on the Website Configuration page, they appear here."
-            />
-          ) : (
-            <div className="nice-scroll max-h-[36rem] space-y-3 overflow-y-auto pr-1">
-              {configReqs.map((c) => (
-                <div
-                  key={c.id}
-                  className={cn(
-                    "rounded-2xl border bg-card p-5 shadow-2xs",
-                    c.status === "NEW" ? "border-ember/40 shadow-sm" : "border-border"
-                  )}
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div>
-                      <p className="font-semibold text-bark">
-                        {c.label}
-                        <span className="ml-2 rounded-full bg-sand px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-cocoa">
-                          {c.section}
-                        </span>
-                        {c.status === "NEW" && (
-                          <span className="ml-2 rounded-full bg-ember px-2 py-0.5 text-[10px] font-bold uppercase text-primary-foreground">
-                            New
-                          </span>
-                        )}
-                      </p>
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        {c.clientName} · {c.clientContact} ·{" "}
-                        {new Date(c.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
-                      </p>
-                    </div>
-                    <div className="flex gap-2">
-                      {c.status === "NEW" && (
-                        <button
-                          onClick={() => markConfigReq(c.id, "IN_PROGRESS")}
-                          className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-cocoa transition hover:bg-sand"
-                        >
-                          <Wrench className="h-3 w-3" /> Start
-                        </button>
-                      )}
-                      {c.status !== "DONE" && (
-                        <button
-                          onClick={() => markConfigReq(c.id, "DONE")}
-                          className="inline-flex items-center gap-1 rounded-lg border border-pine/40 px-3 py-1.5 text-xs font-medium text-pine transition hover:bg-pine-soft"
-                        >
-                          <CheckCheck className="h-3 w-3" /> Done
-                        </button>
-                      )}
-                      <button
-                        onClick={() => deleteConfigReq(c.id)}
-                        className="rounded-lg p-1.5 text-destructive transition hover:bg-destructive/10"
-                        aria-label="Discard request"
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </div>
-                  <div className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
-                    <p className="rounded-lg bg-sand/60 px-3 py-2 text-xs leading-relaxed text-cocoa">
-                      <span className="block text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Currently</span>
-                      {c.currentValue}
-                    </p>
-                    <p className="rounded-lg bg-ember-soft/40 px-3 py-2 text-xs leading-relaxed text-bark">
-                      <span className="block text-[10px] font-bold uppercase tracking-wider text-ember">Change to</span>
-                      {c.requestedValue}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+        {/* ── TAB: RATES & SEASONAL PRICING ── */}
+        <TabsContent value="pricing" className="mt-4">
+          <RatesPricingTab hostHeaders={hostHeaders} onRefreshNeeded={() => load(true)} />
         </TabsContent>
 
         {/* ── TAB: PROPERTY MEDIA (ADD & REMOVE PROPERTY IMAGES) ── */}

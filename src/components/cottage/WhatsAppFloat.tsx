@@ -9,14 +9,11 @@ export default function WhatsAppFloat() {
 
   // Mobile placement depends on the page:
   //  · cottage — a fixed Reserve bar sits at the bottom, keep the bubble above it
-  //  · config  — a tall sticky save bar occupies the bottom, hide the bubble there
   //  · elsewhere — standard bottom-right spot
   const pos =
-    view === "config"
-      ? "hidden sm:flex bottom-5 right-5"
-      : view === "cottage"
-        ? "flex bottom-24 right-4 sm:bottom-5 sm:right-5"
-        : "flex bottom-5 right-4 sm:bottom-5 sm:right-5";
+    view === "cottage"
+      ? "flex bottom-24 right-4 sm:bottom-5 sm:right-5"
+      : "flex bottom-5 right-4 sm:bottom-5 sm:right-5";
 
   return (
     <a

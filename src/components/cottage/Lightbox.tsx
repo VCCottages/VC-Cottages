@@ -20,6 +20,7 @@ export default function Lightbox() {
   const [isZoomed, setIsZoomed] = useState(false);
   const [showControls, setShowControls] = useState(true);
   const containerRef = useRef<HTMLDivElement>(null);
+  const nativeFsActive = useRef(false);
 
   // Touch swipe support
   const touchStartX = useRef<number | null>(null);
@@ -45,8 +46,10 @@ export default function Lightbox() {
         const el = containerRef.current || document.documentElement;
         if (el.requestFullscreen) {
           await el.requestFullscreen();
+          nativeFsActive.current = true;
         } else if ((el as any).webkitRequestFullscreen) {
           await (el as any).webkitRequestFullscreen();
+          nativeFsActive.current = true;
         }
       } else {
         if (document.exitFullscreen) {
@@ -54,6 +57,7 @@ export default function Lightbox() {
         } else if ((document as any).webkitExitFullscreen) {
           await (document as any).webkitExitFullscreen();
         }
+        nativeFsActive.current = false;
       }
     } catch {
       // Ignored for iOS Safari or restricted environments
@@ -65,7 +69,8 @@ export default function Lightbox() {
   // Listen to fullscreen changes (e.g. user presses Esc on keyboard)
   useEffect(() => {
     const handleFsChange = () => {
-      if (!document.fullscreenElement && isFullscreen) {
+      if (!document.fullscreenElement && nativeFsActive.current) {
+        nativeFsActive.current = false;
         setIsFullscreen(false);
       }
     };
@@ -75,7 +80,7 @@ export default function Lightbox() {
       document.removeEventListener("fullscreenchange", handleFsChange);
       document.removeEventListener("webkitfullscreenchange", handleFsChange);
     };
-  }, [isFullscreen]);
+  }, []);
 
   // Keyboard navigation & body scroll lock
   useEffect(() => {

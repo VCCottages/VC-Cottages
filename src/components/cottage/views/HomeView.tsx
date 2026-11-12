@@ -50,7 +50,7 @@ function hideSelf(e: React.SyntheticEvent<HTMLImageElement>) {
 }
 
 export default function HomeView() {
-  const { setView, selectedPropertyId, setSelectedProperty } = useStore();
+  const { setView, selectedPropertyId, setSelectedProperty, pricingConfig } = useStore();
   const current = getProperty(selectedPropertyId);
 
   return (
@@ -208,11 +208,15 @@ export default function HomeView() {
                             Private Rooms
                           </div>
                           <div className="mt-1 text-lg font-bold text-bark">
-                            from {formatINR(prop.pricing.roomNightFrom)}
+                            from {formatINR(
+                              pricingConfig[prop.id] && Object.values(pricingConfig[prop.id].roomRates).length > 0
+                                ? Math.min(...Object.values(pricingConfig[prop.id].roomRates))
+                                : prop.pricing.roomNightFrom
+                            )}
                             <span className="text-xs font-normal text-muted-foreground"> /night</span>
                           </div>
                           <div className="text-[11px] text-cocoa">
-                            {prop.id === "vc-royal-blossom" ? "GF ₹2,500 · FF ₹3,000" : "GF ₹3,500 · FF ₹4,000–₹4,500"}
+                            {prop.id === "vc-royal-blossom" ? "GF & Balcony FF · Breakfast included" : "Step-free GF & Balcony FF · Breakfast included"}
                           </div>
                         </div>
 
@@ -221,11 +225,11 @@ export default function HomeView() {
                             Entire Villa
                           </div>
                           <div className="mt-1 text-lg font-bold text-ember">
-                            {formatINR(prop.pricing.villaNight)}
+                            {formatINR(pricingConfig[prop.id]?.villaNight ?? prop.pricing.villaNight)}
                             <span className="text-xs font-normal text-muted-foreground"> /night</span>
                           </div>
                           <div className="text-[11px] text-cocoa">
-                            {prop.id === "vc-royal-blossom" ? "For 12 guests · Free extra beds" : "For 20 guests · Free driver room"}
+                            {prop.id === "vc-royal-blossom" ? "For up to 12 guests · Free extra beds" : "For up to 15 guests · Free driver room"}
                           </div>
                         </div>
                       </div>
@@ -436,7 +440,7 @@ export default function HomeView() {
       </section>
 
       {/* ── CTA banner ── */}
-      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
+      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24 overflow-hidden">
         <div className="relative overflow-hidden rounded-3xl bg-ember px-4 py-12 text-center text-primary-foreground shadow-xl sm:px-12 sm:py-14">
           <div className="pointer-events-none absolute -left-10 -top-10 h-48 w-48 rounded-full bg-cream/10" />
           <div className="pointer-events-none absolute -bottom-16 -right-10 h-64 w-64 rounded-full bg-bark/15" />

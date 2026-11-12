@@ -2,8 +2,10 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import type { PropertyPricingData, SeasonalRuleData } from "./pricingEngine";
+import { DEFAULT_PRICING } from "./pricingEngine";
 
-export type ViewName = "home" | "cottage" | "gallery" | "booking" | "about" | "policies" | "admin" | "config" | "reviews";
+export type ViewName = "home" | "cottage" | "gallery" | "booking" | "about" | "policies" | "admin" | "reviews";
 export type DraftMode = "room" | "villa";
 export type PropertyId = "ooty-royal-misty" | "vc-royal-blossom";
 
@@ -29,9 +31,15 @@ type StoreState = {
   closeLightbox: () => void;
   lightboxPhotos: { url: string; caption: string }[];
   setLightboxPhotos: (p: { url: string; caption: string }[]) => void;
+  // Dynamic Pricing & Seasonal Rules
+  pricingConfig: Record<PropertyId, PropertyPricingData>;
+  seasonalRules: SeasonalRuleData[];
+  setPricingConfig: (config: Record<PropertyId, PropertyPricingData>) => void;
+  setSeasonalRules: (rules: SeasonalRuleData[]) => void;
+  fetchPricing: () => Promise<void>;
 };
 
-const VALID: ViewName[] = ["home", "cottage", "gallery", "booking", "about", "policies", "admin", "config", "reviews"];
+const VALID: ViewName[] = ["home", "cottage", "gallery", "booking", "about", "policies", "admin", "reviews"];
 
 function viewFromHash(): ViewName {
   if (typeof window === "undefined") return "home";
@@ -41,7 +49,7 @@ function viewFromHash(): ViewName {
 
 export const useStore = create<StoreState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       view: "home",
       setView: (v) => {
         if (typeof window !== "undefined") {
@@ -85,6 +93,23 @@ export const useStore = create<StoreState>()(
       closeLightbox: () => set({ lightboxIndex: null }),
       lightboxPhotos: [],
       setLightboxPhotos: (p) => set({ lightboxPhotos: p }),
+      // Pricing
+      pricingConfig: DEFAULT_PRICING,
+      seasonalRules: [],
+      setPricingConfig: (cfg) => set({ pricingConfig: cfg }),
+      setSeasonalRules: (rules) => set({ seasonalRules: rules }),
+      fetchPricing: async () => {
+        try {
+          const res = await fetch("/api/pricing");
+          if (res.ok) {
+            const data = await res.json();
+            if (data.pricing) set({ pricingConfig: data.pricing });
+            if (data.rules) set({ seasonalRules: data.rules });
+          }
+        } catch (e) {
+          console.error("fetchPricing error:", e);
+        }
+      },
     }),
     {
       name: "vc_cottages_booking_store",

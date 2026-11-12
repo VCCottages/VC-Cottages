@@ -20,6 +20,7 @@ import {
   roomTypeById,
   type BookingMode,
 } from "@/lib/cottage";
+import { calculateDynamicQuote } from "@/lib/pricingEngine";
 import { Stars, RatingBadge } from "../Stars";
 import AvailabilityCalendar from "../AvailabilityCalendar";
 import PanoramaCard from "../PanoramaCard";
@@ -44,9 +45,16 @@ const HIGHLIGHT_ICONS: Record<string, React.ComponentType<{ className?: string }
 type Availability = { roomUnavailable: string[]; villaUnavailable: string[] };
 
 export default function CottageView() {
-  const { setView, setDraft, draft, openLightbox, setLightboxPhotos, selectedPropertyId, setSelectedProperty } = useStore();
+  const {
+    setView, setDraft, draft, openLightbox, setLightboxPhotos, selectedPropertyId, setSelectedProperty,
+    pricingConfig, seasonalRules, fetchPricing,
+  } = useStore();
   const current = getProperty(selectedPropertyId);
   const other = PROPERTIES.find((p) => p.id !== selectedPropertyId) || PROPERTIES[0];
+
+  useEffect(() => {
+    fetchPricing();
+  }, [fetchPricing]);
 
   const [roomUnavail, setRoomUnavail] = useState<Set<string>>(new Set());
   const [villaUnavail, setVillaUnavail] = useState<Set<string>>(new Set());
@@ -336,7 +344,9 @@ export default function CottageView() {
                         <div className="min-w-0 flex-1">
                           <h4 className="text-sm font-bold text-bark truncate">{rm.label}</h4>
                           <p className="text-xs text-muted-foreground truncate">{rm.bed}</p>
-                          <p className="mt-0.5 text-xs font-semibold text-ember">₹{rm.rate.toLocaleString("en-IN")}/night</p>
+                          <p className="mt-0.5 text-xs font-semibold text-ember">
+                            ₹{(pricingConfig[current.id]?.roomRates[rm.roomTypeId] ?? rm.rate).toLocaleString("en-IN")}/night
+                          </p>
                           <p className="mt-0.5 text-[11px] text-cocoa leading-tight line-clamp-2 break-words">{rm.detail}</p>
                         </div>
                       </div>
@@ -570,14 +580,30 @@ function BookingWidget({
   unavailable: Set<string>;
   loading: boolean;
 }) {
-  const { draft, setDraft, setView } = useStore();
+  const { draft, setDraft, setView, pricingConfig, seasonalRules } = useStore();
   const [openCal, setOpenCal] = useState(false);
   const [openGuests, setOpenGuests] = useState(false);
   const mode: BookingMode = draft.mode;
 
+  const currentPricing = pricingConfig[property.id];
+  const startingRoomRate = currentPricing && Object.values(currentPricing.roomRates).length > 0
+    ? Math.min(...Object.values(currentPricing.roomRates))
+    : property.pricing.roomNightFrom;
+  const currentVillaRate = currentPricing?.villaNight ?? property.pricing.villaNight;
+
   const quote =
     draft.checkIn && draft.checkOut
-      ? quoteStay(draft.checkIn, draft.checkOut, draft.guests, mode, draft.roomTypeId, property.id)
+      ? calculateDynamicQuote(
+          draft.checkIn,
+          draft.checkOut,
+          draft.guests,
+          mode,
+          draft.roomTypeId,
+          property.id,
+          currentPricing,
+          seasonalRules
+        ) ||
+        quoteStay(draft.checkIn, draft.checkOut, draft.guests, mode, draft.roomTypeId, property.id)
       : null;
 
   return (
@@ -587,10 +613,10 @@ function BookingWidget({
           {mode === "room" ? (
             <>
               <span className="text-base font-normal text-muted-foreground">from </span>
-              {formatINR(property.pricing.roomNightFrom)}
+              {formatINR(startingRoomRate)}
             </>
           ) : (
-            formatINR(property.pricing.villaNight)
+            formatINR(currentVillaRate)
           )}{" "}
           <span className="font-sans text-sm font-normal text-muted-foreground">
             / {mode === "room" ? "room" : "villa"} · night

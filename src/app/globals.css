@@ -233,11 +233,13 @@ html[data-brand="royal"].dark .nice-scroll::-webkit-scrollbar-thumb {
   *, ::before, ::after {
     @apply border-border outline-ring/50;
     box-sizing: border-box;
+    min-width: 0;
   }
   html {
     width: 100%;
     max-width: 100%;
     overflow-x: hidden;
+    overflow-x: clip;
     scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
   }
@@ -245,6 +247,7 @@ html[data-brand="royal"].dark .nice-scroll::-webkit-scrollbar-thumb {
     width: 100%;
     max-width: 100%;
     overflow-x: hidden;
+    overflow-x: clip;
     position: relative;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior-x: none;
@@ -257,6 +260,7 @@ html[data-brand="royal"].dark .nice-scroll::-webkit-scrollbar-thumb {
 html, body, main {
   max-width: 100%;
   overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .font-display {

@@ -251,7 +251,7 @@ export default function ReviewsView() {
       <div className="mx-auto max-w-6xl px-3 sm:px-6 w-full max-w-full min-w-0">
 
         {/* ── Page Hero: Atmospheric Nilgiris Night & Gold Header ── */}
-        <div className="relative overflow-hidden rounded-3xl border border-gold/30 bg-gradient-to-br from-[#111913] via-[#18281d] to-[#241a0d] p-5 sm:p-12 text-[#faf7ec] shadow-2xl">
+        <div className="relative overflow-hidden rounded-3xl border border-gold/30 bg-gradient-to-br from-[#111913] via-[#18281d] to-[#241a0d] p-5 sm:p-12 text-[#faf7ec] shadow-2xl isolate">
           {/* Subtle warm ambient glow */}
           <div className="pointer-events-none absolute -right-16 -top-16 h-72 w-72 rounded-full bg-gold/20 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-16 -left-16 h-72 w-72 rounded-full bg-emerald-500/10 blur-3xl" />

@@ -57,17 +57,46 @@ model Inquiry {
   createdAt DateTime @default(now())
 }
 
-model ConfigRequest {
-  id             String   @id @default(cuid())
-  itemKey        String // stable key, e.g. "prices.roomNight"
-  section        String // section title, e.g. "Prices"
-  label          String // human-readable item name
-  currentValue   String // what the site shows today
-  requestedValue String // what the client asked to change it to
-  clientName     String
-  clientContact  String // phone / WhatsApp / email of the person who saved
-  status         String   @default("NEW") // NEW | IN_PROGRESS | DONE
-  createdAt      DateTime @default(now())
+model PropertyPricing {
+  id                  String   @id @default(cuid())
+  propertyId          String   @unique // ooty-royal-misty | vc-royal-blossom
+  villaNight          Int      // Base villa night rate in INR
+  roomRates           Json     // { "gf-bedroom": 3500, "ff-balcony": 4000, ... }
+  extraGuestFee       Int      // Extra guest fee for villa
+  extraMattressFee    Int      // Extra mattress fee for room
+  villaIncludedGuests Int      @default(10)
+  villaMaxGuests      Int      @default(15)
+  roomMaxGuests       Int      @default(3)
+  advancePercent      Int      @default(25)
+  // Weekend pricing
+  weekendPricingActive Boolean @default(false)
+  weekendType          String  @default("PERCENTAGE") // PERCENTAGE | FIXED_SURCHARGE
+  weekendValue         Float   @default(15) // e.g. 15 for 15% or 1500 for flat INR
+  weekendDays          String  @default("FRI,SAT") // Comma-separated: "FRI,SAT" or "SAT,SUN"
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+model SeasonalRule {
+  id                 String   @id @default(cuid())
+  name               String   // e.g. "Summer Season Peak", "Diwali Holidays", "Christmas & New Year Peak"
+  propertyId         String   @default("all") // all | ooty-royal-misty | vc-royal-blossom
+  startDate          String   // YYYY-MM-DD
+  endDate            String   // YYYY-MM-DD
+  ruleType           String   @default("PERCENTAGE") // PERCENTAGE | FIXED
+  percentageChange   Float    @default(20) // e.g. 20 for +20%, -15 for 15% off
+  villaNightOverride Int?     // If FIXED: custom villa night rate
+  roomRatesOverride  Json?    // If FIXED: custom room rates { "gf-bedroom": 4500, ... }
+  minNights          Int?     // Minimum stay during this season (e.g. 2 or 3 nights)
+  weekendsOnly       Boolean  @default(false) // Apply only to weekend nights in this date range
+  isActive           Boolean  @default(true)
+  color              String?  @default("amber") // amber | emerald | rose | purple | sky
+  notes              String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([propertyId])
+  @@index([startDate, endDate])
 }
 
 model PropertyImage {

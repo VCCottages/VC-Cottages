@@ -15,9 +15,8 @@ import AboutView from "@/components/cottage/views/AboutView";
 import PoliciesView from "@/components/cottage/views/PoliciesView";
 import ReviewsView from "@/components/cottage/views/ReviewsView";
 
-// Lazy-load admin/config so host code and config schemas never bloat the public visitor bundle
+// Lazy-load admin so host code never bloats the public visitor bundle
 const AdminView = dynamic(() => import("@/components/cottage/views/AdminView"), { ssr: false });
-const ConfigView = dynamic(() => import("@/components/cottage/views/ConfigView"), { ssr: false });
 
 export default function Home() {
   const { view, setView } = useStore();
@@ -32,7 +31,7 @@ export default function Home() {
         window.location.replace("/admin");
         return;
       }
-      if (["home", "cottage", "gallery", "booking", "about", "policies", "config", "reviews"].includes(h)) {
+      if (["home", "cottage", "gallery", "booking", "about", "policies", "reviews"].includes(h)) {
         useStore.setState({ view: h as ReturnType<typeof useStore.getState>["view"] });
       }
     };
@@ -42,9 +41,9 @@ export default function Home() {
   }, []);
 
   return (
-    <div className="flex min-h-screen w-full max-w-full flex-col bg-cream overflow-x-hidden">
+    <div className="flex min-h-screen w-full max-w-full flex-col bg-cream overflow-x-clip">
       <Header />
-      <main className="flex-1 w-full max-w-full min-w-0 overflow-x-hidden">
+      <main className="flex-1 w-full max-w-full min-w-0 overflow-x-clip">
         {view === "home" && <HomeView />}
         {view === "cottage" && <CottageView />}
         {view === "gallery" && <GalleryView />}
@@ -53,7 +52,6 @@ export default function Home() {
         {view === "about" && <AboutView />}
         {view === "policies" && <PoliciesView />}
         {view === "admin" && <AdminView />}
-        {view === "config" && <ConfigView />}
       </main>
       <Footer />
       <WhatsAppFloat />

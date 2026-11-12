@@ -13,6 +13,7 @@ import {
   UPI, upiLink, FLOORS, floorById, floorIdForRoomType, type FloorId, type Room,
   PROPERTIES, getProperty, type PropertyId,
 } from "@/lib/cottage";
+import { calculateDynamicQuote } from "@/lib/pricingEngine";
 import AvailabilityCalendar from "../AvailabilityCalendar";
 import TapToPayModal from "../TapToPayModal";
 import { Stars } from "../Stars";
@@ -50,9 +51,16 @@ type Confirmation = {
 };
 
 export default function BookingView() {
-  const { draft, setDraft, setView, selectedPropertyId, setSelectedProperty } = useStore();
+  const {
+    draft, setDraft, setView, selectedPropertyId, setSelectedProperty,
+    pricingConfig, seasonalRules, fetchPricing,
+  } = useStore();
   const { toast } = useToast();
   const { data: session } = useSession();
+
+  useEffect(() => {
+    fetchPricing();
+  }, [fetchPricing]);
   const [step, setStep] = useState<Step>(1);
   const [roomUnavail, setRoomUnavail] = useState<Set<string>>(new Set());
   const [villaUnavail, setVillaUnavail] = useState<Set<string>>(new Set());
@@ -83,23 +91,28 @@ export default function BookingView() {
 
   const activePropertyId: PropertyId = (draft.propertyId || selectedPropertyId || "ooty-royal-misty") as PropertyId;
   const currentProperty = getProperty(activePropertyId);
+  const currentPricing = pricingConfig[activePropertyId];
+  const startingRoomRate = currentPricing && Object.values(currentPricing.roomRates).length > 0
+    ? Math.min(...Object.values(currentPricing.roomRates))
+    : currentProperty.pricing.roomNightFrom;
+  const currentVillaRate = currentPricing?.villaNight ?? currentProperty.pricing.villaNight;
 
   const MODES = useMemo(() => [
     {
       id: "room" as BookingMode,
       icon: BedDouble,
       title: "A private bedroom",
-      price: `from ${formatINR(currentProperty.pricing.roomNightFrom)}/night`,
+      price: `from ${formatINR(startingRoomRate)}/night`,
       blurb: `Choose a floor below, then pick your bedroom (${currentProperty.bedrooms} bedrooms available)`,
       perks: currentProperty.id === "vc-royal-blossom"
         ? [
-            "4 bedrooms across 2 floors · ₹2,500 (GF) & ₹3,000 (FF) / night",
-            "Sleeps 2 adults + 1 child · extra bed ₹400/night",
+            "4 bedrooms across 2 floors · breakfast included",
+            "Sleeps 2 adults + 1 child · attached bathrooms",
             "Complimentary home-style Nilgiris breakfast included",
           ]
         : [
-            "5 bedrooms across 2 floors · ₹3,500 – ₹4,500 per night",
-            "Sleeps 2 adults + 1 child · extra bed ₹500/night",
+            "5 bedrooms across 2 floors · breakfast included",
+            "Sleeps 2 adults + 1 child · attached bathrooms",
             "Complimentary home-style Nilgiris breakfast included",
           ],
     },
@@ -107,13 +120,13 @@ export default function BookingView() {
       id: "villa" as BookingMode,
       icon: Home,
       title: "The entire villa",
-      price: `${formatINR(currentProperty.pricing.villaNight)}/night`,
+      price: `${formatINR(currentVillaRate)}/night`,
       blurb: currentProperty.id === "vc-royal-blossom"
         ? "All 4 bedrooms, blossom garden, bonfire corner to yourselves"
         : "All 5 bedrooms, bonfire corner & 360° view deck to yourselves",
       perks: currentProperty.id === "vc-royal-blossom"
         ? [
-            `Up to ${currentProperty.pricing.villaMaxGuests} guests · ₹12,500/night`,
+            `Up to ${currentProperty.pricing.villaMaxGuests} guests · ${formatINR(currentVillaRate)}/night`,
             "Complimentary breakfast + bonfire evenings",
             "One additional bed included free for each room",
             "Dedicated driver accommodation included",
@@ -125,7 +138,7 @@ export default function BookingView() {
             "Whole 5-bedroom property to yourselves",
           ],
     },
-  ], [currentProperty]);
+  ], [currentProperty, startingRoomRate, currentVillaRate]);
 
   // Auto-fill guest details from Google Session if empty
   useEffect(() => {
@@ -224,9 +237,19 @@ export default function BookingView() {
   const quote = useMemo(
     () =>
       draft.checkIn && draft.checkOut
-        ? quoteStay(draft.checkIn, draft.checkOut, draft.guests, mode, draft.roomTypeId, currentProperty.id)
+        ? calculateDynamicQuote(
+            draft.checkIn,
+            draft.checkOut,
+            draft.guests,
+            mode,
+            draft.roomTypeId,
+            currentProperty.id,
+            currentPricing,
+            seasonalRules
+          ) ||
+          quoteStay(draft.checkIn, draft.checkOut, draft.guests, mode, draft.roomTypeId, currentProperty.id)
         : null,
-    [draft.checkIn, draft.checkOut, draft.guests, mode, draft.roomTypeId, currentProperty.id]
+    [draft.checkIn, draft.checkOut, draft.guests, mode, draft.roomTypeId, currentProperty.id, currentPricing, seasonalRules]
   );
 
   // Room bookings must have a floor picked before moving on
@@ -549,7 +572,7 @@ export default function BookingView() {
                   <div className="mt-3 grid grid-cols-1 min-[380px]:grid-cols-2 gap-2.5 w-full max-w-full min-w-0">
                     {currentProperty.floors.map((f) => {
                       const active = pickedFloor === f.id;
-                      const from = Math.min(...f.rooms.map((r) => r.rate));
+                      const from = Math.min(...f.rooms.map((r) => currentPricing?.roomRates[r.roomTypeId] ?? r.rate));
                       const FloorIcon = f.id === "ground" ? Home : Building2;
                       return (
                         <button
@@ -600,13 +623,14 @@ export default function BookingView() {
                         {floorById(pickedFloor, currentProperty.id).rooms.map((room) => {
                           const active =
                             (pickedRoom ?? floorById(pickedFloor, currentProperty.id).rooms[0].id) === room.id;
+                          const roomRate = currentPricing?.roomRates[room.roomTypeId] ?? room.rate;
                           return (
                             <button
                               key={room.id}
                               type="button"
                               onClick={() => pickRoom(room)}
                               aria-pressed={active}
-                              aria-label={`${room.label} — ${floorById(pickedFloor, currentProperty.id).label}, ${formatINR(room.rate)} per night`}
+                              aria-label={`${room.label} — ${floorById(pickedFloor, currentProperty.id).label}, ${formatINR(roomRate)} per night`}
                               className={cn(
                                 "flex w-full max-w-full min-w-0 items-center gap-2.5 rounded-xl border-2 p-2 text-left transition sm:gap-4 sm:p-3",
                                 active
@@ -631,7 +655,7 @@ export default function BookingView() {
                                     )}
                                   </span>
                                   <span className="font-display text-sm font-semibold text-ember">
-                                    {formatINR(room.rate)}
+                                    {formatINR(roomRate)}
                                     <span className="ml-0.5 font-sans text-[11px] font-normal text-muted-foreground">/night</span>
                                   </span>
                                 </span>
@@ -1424,6 +1448,17 @@ export default function BookingView() {
 
             {quote ? (
               <div className="mt-4 space-y-2.5 text-sm">
+                {quote.seasonalRulesApplied && quote.seasonalRulesApplied.length > 0 && (
+                  <div className="rounded-lg bg-amber-500/10 border border-amber-500/20 px-2.5 py-1.5 text-xs text-amber-500 font-semibold flex items-center gap-1.5">
+                    <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                    <span>Special Period: {quote.seasonalRulesApplied.join(", ")}</span>
+                  </div>
+                )}
+                {quote.hasWeekendRates && (
+                  <div className="rounded-lg bg-purple-500/10 border border-purple-500/20 px-2.5 py-1 text-[11px] text-purple-400 font-medium flex items-center gap-1.5">
+                    <span>Includes weekend rate adjustment</span>
+                  </div>
+                )}
                 <div className="flex justify-between text-cocoa">
                   <span>
                     {formatINR(quote.nightRate)} × {quote.nights} night{quote.nights > 1 ? "s" : ""}
