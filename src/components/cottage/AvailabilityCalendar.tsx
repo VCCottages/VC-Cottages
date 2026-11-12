@@ -312,20 +312,20 @@ export default function AvailabilityCalendar({
         {/* Quick getaway presets chips (Mobile-friendly shortcuts) */}
         {presets.length > 0 && !checkOut && (
           <div
-            className="mt-3.5 flex w-full max-w-full min-w-0 items-center gap-2 overflow-x-auto py-1.5 no-scrollbar"
+            className="mt-3.5 flex w-full max-w-full min-w-0 items-center gap-2 overflow-x-auto py-1.5 no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
             style={{ scrollbarWidth: "none", msOverflowStyle: "none", overscrollBehaviorX: "contain", WebkitOverflowScrolling: "touch" }}
           >
             <span className="shrink-0 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-gold-deep">
-              <Sparkles className="h-3.5 w-3.5 text-gold-deep shrink-0" /> Quick:
+              <Sparkles className="h-4 w-4 text-gold-deep shrink-0" /> Quick:
             </span>
             {presets.map((p) => (
               <button
                 key={p.id}
                 type="button"
                 onClick={() => applyPreset(p)}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-sand/60 px-4 py-2 text-xs sm:text-sm font-semibold text-bark shadow-2xs transition hover:border-gold hover:bg-sand active:scale-95"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-sand/60 px-4 py-2.5 text-xs sm:text-sm font-semibold text-bark shadow-2xs transition hover:border-gold hover:bg-sand active:scale-95 min-h-[38px]"
               >
-                <span className="text-sm">{p.icon}</span>
+                <span className="text-base">{p.icon}</span>
                 <span>{p.label}</span>
               </button>
             ))}
@@ -353,7 +353,7 @@ export default function AvailabilityCalendar({
       {/* Mobile view: Jump buttons & month arrow controls */}
       <div className="mt-4 flex w-full max-w-full items-center justify-between gap-2.5 sm:hidden">
         <div
-          className="flex flex-1 min-w-0 items-center gap-1.5 overflow-x-auto py-1.5 no-scrollbar"
+          className="flex flex-1 min-w-0 items-center gap-1.5 overflow-x-auto py-1.5 no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
           style={{ scrollbarWidth: "none", msOverflowStyle: "none", overscrollBehaviorX: "contain", WebkitOverflowScrolling: "touch" }}
         >
           {quickMonths.map((qm) => (
@@ -362,7 +362,7 @@ export default function AvailabilityCalendar({
               type="button"
               onClick={() => setCursor(qm.date)}
               className={cn(
-                "shrink-0 rounded-full px-4 py-2 text-xs sm:text-sm font-bold whitespace-nowrap transition-all shadow-2xs",
+                "shrink-0 rounded-full px-4 py-2 text-xs sm:text-sm font-bold whitespace-nowrap transition-all shadow-2xs min-h-[38px]",
                 qm.isCurrent
                   ? "bg-bark text-cream shadow-xs scale-[1.02] ring-1 ring-gold/40"
                   : "bg-sand/70 text-cocoa hover:bg-sand hover:text-bark"

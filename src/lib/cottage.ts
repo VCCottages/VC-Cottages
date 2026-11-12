@@ -892,6 +892,8 @@ export const PROPERTY_BLOSSOM: Property = {
   floors: FLOORS_BLOSSOM,
   heroImage: "/images/royal-blossom/exterior.webp",
   heroImageHover: "/images/royal-blossom/exterior-night.webp",
+  panoramaEmbed: "https://panoraven.com/en/embed/tByLjWWNj3",
+  panoramaPoster: "/images/royal-misty/terrace-view-deck.webp",
   photos: PHOTOS_BLOSSOM,
   roomPhotos: ROOM_PHOTOS_BLOSSOM,
   guestMoments: GUEST_MOMENTS_BLOSSOM,

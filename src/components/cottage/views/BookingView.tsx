@@ -370,7 +370,7 @@ export default function BookingView() {
       </h1>
 
       {/* Stepper */}
-      <ol className="mt-5 sm:mt-8 flex items-center gap-0 overflow-x-auto pb-1 w-full max-w-full">
+      <ol className="mt-5 sm:mt-8 flex items-center gap-0 overflow-x-auto pb-1 w-full max-w-full min-w-0 no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
         {STEPS.map((s, i) => (
           <li key={s.n} className="flex items-center">
             <button
@@ -399,19 +399,19 @@ export default function BookingView() {
         ))}
       </ol>
 
-      <div className="mt-6 sm:mt-8 grid gap-6 sm:gap-8 lg:grid-cols-[1fr_360px] w-full max-w-full min-w-0">
+      <div className="mt-6 sm:mt-8 grid w-full max-w-full min-w-0 gap-6 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="w-full max-w-full min-w-0">
           {/* ── Step 1: mode, dates & guests ── */}
           {step === 1 && (
             <section className="rounded-2xl border border-border bg-card p-4 sm:p-7 w-full max-w-full min-w-0">
               {/* Property Choice Switcher */}
-              <div className="mb-6 rounded-2xl border border-border bg-sand/30 p-3.5 sm:p-5 w-full max-w-full">
-                <div className="flex items-center justify-between">
+              <div className="mb-6 rounded-2xl border border-border bg-sand/30 p-3.5 sm:p-5 w-full max-w-full min-w-0">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
                   <div>
                     <span className="text-[11px] font-bold uppercase tracking-wider text-gold-deep">
                       Select Sanctuary
                     </span>
-                    <h3 className="font-display text-lg font-semibold text-bark">
+                    <h3 className="font-display text-base sm:text-lg font-semibold text-bark break-words">
                       Which property are you booking?
                     </h3>
                   </div>
@@ -419,7 +419,7 @@ export default function BookingView() {
                     VC Cottages · Coonoor
                   </span>
                 </div>
-                <div className="mt-3 grid gap-3 sm:grid-cols-2 w-full max-w-full">
+                <div className="mt-3 grid gap-3 sm:grid-cols-2 w-full max-w-full min-w-0">
                   {PROPERTIES.map((prop) => {
                     const isSelected = prop.id === currentProperty.id;
                     return (
@@ -452,7 +452,7 @@ export default function BookingView() {
                         />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-1">
-                            <span className="font-display text-sm font-bold text-bark line-clamp-1">
+                            <span className="font-display text-sm font-bold text-bark line-clamp-1 break-words">
                               {prop.name}
                             </span>
                             <span
@@ -462,7 +462,7 @@ export default function BookingView() {
                               )}
                             />
                           </div>
-                          <p className="mt-0.5 text-xs text-muted-foreground line-clamp-1">
+                          <p className="mt-0.5 text-xs text-muted-foreground line-clamp-1 break-words">
                             {prop.propertyType}
                           </p>
                           <div className="mt-1 flex flex-wrap items-center justify-between gap-1 text-xs">
@@ -480,14 +480,14 @@ export default function BookingView() {
                 </div>
               </div>
 
-              <h2 className="font-display text-xl font-semibold text-bark">
+              <h2 className="font-display text-lg sm:text-xl font-semibold text-bark break-words">
                 How would you like to stay?
               </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
+              <p className="mt-1 text-xs sm:text-sm text-muted-foreground break-words">
                 Both ways feel like home at {currentProperty.shortName} — pick what suits your crew.
               </p>
 
-              <div className="mt-5 grid gap-3 sm:grid-cols-2 w-full max-w-full">
+              <div className="mt-5 grid gap-3 sm:grid-cols-2 w-full max-w-full min-w-0">
                 {MODES.map((m) => {
                   const Icon = m.icon;
                   const active = mode === m.id;
@@ -505,13 +505,13 @@ export default function BookingView() {
                       )}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="flex items-center gap-2 font-semibold text-bark">
-                          <Icon className={cn("h-5 w-5", active ? "text-ember" : "text-cocoa")} />
-                          {m.title}
+                        <span className="flex items-center gap-2 font-semibold text-bark min-w-0">
+                          <Icon className={cn("h-5 w-5 shrink-0", active ? "text-ember" : "text-cocoa")} />
+                          <span className="truncate">{m.title}</span>
                         </span>
                         <span
                           className={cn(
-                            "h-4 w-4 rounded-full border-2",
+                            "h-4 w-4 shrink-0 rounded-full border-2",
                             active ? "border-ember bg-ember" : "border-border"
                           )}
                         />
@@ -519,11 +519,12 @@ export default function BookingView() {
                       <p className="mt-1.5 font-display text-lg font-semibold text-ember">
                         {m.price}
                       </p>
-                      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{m.blurb}</p>
+                      <p className="mt-1 text-xs leading-relaxed text-muted-foreground break-words">{m.blurb}</p>
                       <ul className="mt-2.5 space-y-1 text-xs text-cocoa">
                         {m.perks.map((p) => (
-                          <li key={p} className="flex items-start gap-1.5">
-                            <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-pine" /> {p}
+                          <li key={p} className="flex items-start gap-1.5 min-w-0">
+                            <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-pine" />
+                            <span className="break-words">{p}</span>
                           </li>
                         ))}
                       </ul>
@@ -534,18 +535,18 @@ export default function BookingView() {
 
               {/* ── Floor-first room picker (room mode only): two floors, then rooms ── */}
               {mode === "room" && (
-                <div className="mt-5">
-                  <h3 className="font-display text-lg font-semibold text-bark">
+                <div className="mt-5 w-full max-w-full min-w-0">
+                  <h3 className="font-display text-base sm:text-lg font-semibold text-bark break-words">
                     Pick your floor
                   </h3>
-                  <p className="mt-1 text-xs text-muted-foreground">
+                  <p className="mt-1 text-xs text-muted-foreground break-words">
                     {currentProperty.id === "vc-royal-blossom"
                       ? "Ground floor has 2 bedrooms (₹2,500), first floor has 2 balcony bedrooms (₹3,000) — breakfast included."
                       : "Ground floor has 2 bedrooms (₹3,500), first floor has 3 bedrooms (₹4,000 – ₹4,500) — breakfast included."}
                   </p>
 
                   {/* Two floor options */}
-                  <div className="mt-3 grid grid-cols-1 min-[380px]:grid-cols-2 gap-2.5 w-full max-w-full">
+                  <div className="mt-3 grid grid-cols-1 min-[380px]:grid-cols-2 gap-2.5 w-full max-w-full min-w-0">
                     {currentProperty.floors.map((f) => {
                       const active = pickedFloor === f.id;
                       const from = Math.min(...f.rooms.map((r) => r.rate));
@@ -581,7 +582,7 @@ export default function BookingView() {
                           <span className="mt-0.5 block text-xs text-muted-foreground">
                             from {formatINR(from)}/night
                           </span>
-                          <span className="mt-1 block text-[11px] leading-snug text-muted-foreground">
+                          <span className="mt-1 block text-[11px] leading-snug text-muted-foreground break-words">
                             {f.tagline}
                           </span>
                         </button>
@@ -591,11 +592,11 @@ export default function BookingView() {
 
                   {/* Bedrooms on the picked floor */}
                   {pickedFloor && (
-                    <div className="mt-4" role="region" aria-label={`Bedrooms on the ${floorById(pickedFloor, currentProperty.id).label}`}>
-                      <h4 className="text-sm font-semibold text-bark">
+                    <div className="mt-4 w-full max-w-full min-w-0" role="region" aria-label={`Bedrooms on the ${floorById(pickedFloor, currentProperty.id).label}`}>
+                      <h4 className="text-sm font-semibold text-bark break-words">
                         Bedrooms on the {floorById(pickedFloor, currentProperty.id).label}
                       </h4>
-                      <div className="mt-2.5 space-y-2.5">
+                      <div className="mt-2.5 space-y-2.5 w-full max-w-full min-w-0">
                         {floorById(pickedFloor, currentProperty.id).rooms.map((room) => {
                           const active =
                             (pickedRoom ?? floorById(pickedFloor, currentProperty.id).rooms[0].id) === room.id;
@@ -634,7 +635,7 @@ export default function BookingView() {
                                     <span className="ml-0.5 font-sans text-[11px] font-normal text-muted-foreground">/night</span>
                                   </span>
                                 </span>
-                                <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
+                                <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground break-words line-clamp-2">
                                   {room.detail}
                                 </span>
                               </span>
@@ -642,7 +643,7 @@ export default function BookingView() {
                           );
                         })}
                       </div>
-                      <p className="mt-2.5 flex items-start gap-1.5 text-[11px] leading-relaxed text-muted-foreground">
+                      <p className="mt-2.5 flex items-start gap-1.5 text-[11px] leading-relaxed text-muted-foreground break-words">
                         <BedDouble className="mt-0.5 h-3 w-3 shrink-0 text-cocoa" />
                         Your bedroom preference is noted — Reception confirms the exact room at
                         check-in (same floor, same rate). Every bedroom has an attached bathroom
@@ -666,7 +667,7 @@ export default function BookingView() {
                   <Moon className="h-3.5 w-3.5 text-ember" /> Min {minNightsFor(mode, currentProperty.id)} night{minNightsFor(mode, currentProperty.id) > 1 ? "s" : ""} stay
                 </span>
               </div>
-              <div className="mt-5">
+              <div className="mt-5 w-full max-w-full min-w-0">
                 {loadingAvail ? (
                   <div className="flex h-64 items-center justify-center text-sm text-muted-foreground">
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading availability…
@@ -684,11 +685,11 @@ export default function BookingView() {
                 )}
               </div>
 
-              <div className="mt-6 rounded-xl bg-sand/60 p-4">
+              <div className="mt-6 rounded-xl bg-sand/60 p-3.5 sm:p-4 w-full max-w-full min-w-0">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <p className="text-sm font-semibold text-bark">Guests</p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-xs text-muted-foreground break-words">
                       {mode === "room"
                         ? `2 adults included · max ${currentProperty.pricing.roomMaxGuests} guests (extra bed ${formatINR(currentProperty.pricing.extraMattressFee)}/night)`
                         : `Up to ${currentProperty.pricing.villaMaxGuests} members — ${currentProperty.pricing.villaPerkNote}`}
@@ -715,24 +716,17 @@ export default function BookingView() {
                   </div>
                 </div>
                 {mode === "room" && (
-                  <p className="mt-3 flex items-start gap-1.5 border-t border-border pt-3 text-xs text-cocoa">
+                  <p className="mt-3 flex items-start gap-1.5 border-t border-border pt-3 text-xs text-cocoa break-words">
                     <Coffee className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gold-deep" />
                     Complimentary home-style Nilgiris breakfast is included with your bedroom
                     too — on the house, every morning.
                   </p>
                 )}
                 {mode === "villa" && (
-                  <p className="mt-3 flex items-start gap-1.5 border-t border-border pt-3 text-xs text-cocoa">
+                  <p className="mt-3 flex items-start gap-1.5 border-t border-border pt-3 text-xs text-cocoa break-words">
                     <Coffee className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gold-deep" />
                     Complimentary home-style breakfast for everyone · bonfire evenings and dedicated
                     driver accommodation included.
-                  </p>
-                )}
-                {mode === "villa" && (
-                  <p className="mt-3 flex items-start gap-1.5 border-t border-border pt-3 text-xs text-cocoa">
-                    <Coffee className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gold-deep" />
-                    Complimentary home-style breakfast for everyone · bonfire evenings and a
-                    free separate room for your drivers included.
                   </p>
                 )}
               </div>
@@ -756,7 +750,7 @@ export default function BookingView() {
 
           {/* ── Step 2: guest details ── */}
           {step === 2 && (
-            <section className="rounded-2xl border border-border bg-card p-4 sm:p-7">
+            <section className="rounded-2xl border border-border bg-card p-4 sm:p-7 w-full max-w-full min-w-0">
               <h2 className="font-display text-xl font-semibold text-bark">Who&apos;s coming?</h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 We&apos;ll send your confirmation here — book as a guest or sign in with Google optionally.
@@ -906,7 +900,7 @@ export default function BookingView() {
 
           {/* ── Step 3: UPI payment with manual verification ── */}
           {step === 3 && (
-            <section className="rounded-2xl border border-border bg-card p-4 sm:p-7">
+            <section className="rounded-2xl border border-border bg-card p-4 sm:p-7 w-full max-w-full min-w-0">
               <div className="flex items-center justify-between">
                 <h2 className="font-display text-xl font-semibold text-bark">Payment</h2>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-gold-soft px-3 py-1 text-xs font-semibold text-gold-deep">
@@ -1084,7 +1078,7 @@ export default function BookingView() {
 
           {/* ── Step 4: confirmation ── */}
           {step === 4 && confirmation && (
-            <section className="overflow-hidden rounded-3xl border border-border bg-card shadow-2xl transition-all">
+            <section className="overflow-hidden rounded-3xl border border-border bg-card shadow-2xl transition-all w-full max-w-full min-w-0">
               {/* Luxury celebratory header banner (consistent dark forest / gold in both modes) */}
               <div className="relative overflow-hidden bg-gradient-to-br from-[#122e1e] via-[#0d2317] to-[#07150d] px-4 py-8 sm:px-10 sm:py-10 text-center text-white border-b border-gold/30">
                 {/* Ambient glow effect */}

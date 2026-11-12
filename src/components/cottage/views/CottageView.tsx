@@ -199,11 +199,11 @@ export default function CottageView() {
         />
       )}
 
-      <div className="mt-8 sm:mt-10 grid gap-10 lg:grid-cols-[1fr_380px]">
+      <div className="mt-6 sm:mt-10 grid w-full max-w-full min-w-0 gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
         {/* ── Main column ── */}
-        <div>
-          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-            <div>
+        <div className="w-full max-w-full min-w-0">
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 w-full max-w-full min-w-0">
+            <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1 rounded-full bg-pine-soft px-3 py-1 text-xs font-semibold text-pine">
                   <BadgeCheck className="h-3.5 w-3.5" /> Guest favourite · {current.rating}/5
@@ -212,7 +212,7 @@ export default function CottageView() {
                   <Leaf className="h-3.5 w-3.5" /> {current.propertyType}
                 </span>
               </div>
-              <h1 className="mt-3 font-display text-2xl sm:text-4xl font-semibold text-bark">
+              <h1 className="mt-3 font-display text-2xl sm:text-4xl font-semibold text-bark break-words">
                 {current.name}
               </h1>
               <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm text-muted-foreground">
@@ -237,39 +237,39 @@ export default function CottageView() {
           </div>
 
           {/* Key Specs: 2-column grid on mobile, flex on desktop */}
-          <div className="mt-5 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-x-5 sm:gap-y-2 border-y border-border py-4 text-xs sm:text-sm font-medium text-cocoa">
-            <div className="flex items-center gap-2 rounded-xl bg-sand/40 p-2 sm:bg-transparent sm:p-0">
+          <div className="mt-5 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-x-5 sm:gap-y-2 border-y border-border py-4 text-xs sm:text-sm font-medium text-cocoa w-full max-w-full min-w-0">
+            <div className="flex items-center gap-2 rounded-xl bg-sand/40 p-2 sm:bg-transparent sm:p-0 min-w-0">
               <Users className="h-4 w-4 text-ember shrink-0" />
               <span className="truncate">Up to {current.maxGuests} guests</span>
             </div>
-            <div className="flex items-center gap-2 rounded-xl bg-sand/40 p-2 sm:bg-transparent sm:p-0">
+            <div className="flex items-center gap-2 rounded-xl bg-sand/40 p-2 sm:bg-transparent sm:p-0 min-w-0">
               <BedDouble className="h-4 w-4 text-ember shrink-0" />
               <span className="truncate">{current.bedrooms} beds · {current.beds} beds</span>
             </div>
-            <div className="flex items-center gap-2 rounded-xl bg-sand/40 p-2 sm:bg-transparent sm:p-0">
+            <div className="flex items-center gap-2 rounded-xl bg-sand/40 p-2 sm:bg-transparent sm:p-0 min-w-0">
               <ShowerHead className="h-4 w-4 text-ember shrink-0" />
               <span className="truncate">{current.baths} attached baths</span>
             </div>
-            <div className="flex items-center gap-2 rounded-xl bg-sand/40 p-2 sm:bg-transparent sm:p-0 col-span-2 sm:col-span-1">
+            <div className="flex items-center gap-2 rounded-xl bg-sand/40 p-2 sm:bg-transparent sm:p-0 col-span-2 sm:col-span-1 min-w-0">
               <CalendarCheck className="h-4 w-4 text-ember shrink-0" />
               <span className="truncate">In {current.checkInWindow} · Out {current.checkOutTime}</span>
             </div>
           </div>
 
           {/* Highlights */}
-          <section className="mt-8 sm:mt-10">
+          <section className="mt-8 sm:mt-10 w-full max-w-full min-w-0">
             <h2 className="font-display text-xl sm:text-2xl font-semibold text-bark">What makes it special</h2>
-            <div className="mt-4 sm:mt-5 grid gap-3 sm:gap-5 sm:grid-cols-2">
+            <div className="mt-4 sm:mt-5 grid gap-3 sm:gap-5 sm:grid-cols-2 w-full max-w-full min-w-0">
               {HIGHLIGHTS.map((h) => {
                 const Icon = HIGHLIGHT_ICONS[h.icon] ?? Sparkles;
                 return (
-                  <div key={h.title} className="flex gap-3.5 rounded-xl bg-sand/50 p-3.5 sm:p-4">
-                    <div className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-lg bg-card text-ember shadow-xs">
+                  <div key={h.title} className="flex gap-3.5 rounded-xl bg-sand/50 p-3.5 sm:p-4 w-full max-w-full min-w-0 items-start">
+                    <div className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-lg bg-card text-ember shadow-xs mt-0.5">
                       <Icon className="h-5 w-5" />
                     </div>
-                    <div>
+                    <div className="min-w-0 flex-1">
                       <h3 className="text-sm font-semibold text-bark">{h.title}</h3>
-                      <p className="mt-1 text-xs sm:text-sm leading-relaxed text-cocoa">{h.text}</p>
+                      <p className="mt-1 text-xs sm:text-sm leading-relaxed text-cocoa break-words">{h.text}</p>
                     </div>
                   </div>
                 );
@@ -278,10 +278,10 @@ export default function CottageView() {
           </section>
 
           {/* Description */}
-          <section className="mt-8 sm:mt-10">
+          <section className="mt-8 sm:mt-10 w-full max-w-full min-w-0">
             <h2 className="font-display text-xl sm:text-2xl font-semibold text-bark">About this space</h2>
-            <p className="mt-3 leading-relaxed text-cocoa text-sm sm:text-base">{current.description}</p>
-            <p className="mt-3 leading-relaxed text-cocoa text-sm sm:text-base">
+            <p className="mt-3 leading-relaxed text-cocoa text-sm sm:text-base break-words">{current.description}</p>
+            <p className="mt-3 leading-relaxed text-cocoa text-sm sm:text-base break-words">
               The retreat sleeps up to {current.maxGuests} across {current.bedrooms} comfortable bedrooms — and
               every bedroom has its own attached bathroom and toilet, so nobody queues in
               the morning. Rooms are finished in warm woods: comfy double
@@ -294,18 +294,18 @@ export default function CottageView() {
           </section>
 
           {/* Bedrooms & Layout */}
-          <section className="mt-8 sm:mt-10">
+          <section className="mt-8 sm:mt-10 w-full max-w-full min-w-0">
             <h2 className="font-display text-xl sm:text-2xl font-semibold text-bark">Bedrooms &amp; Layout</h2>
-            <div className="mt-4 sm:mt-5 space-y-4 sm:space-y-5">
+            <div className="mt-4 sm:mt-5 space-y-4 sm:space-y-5 w-full max-w-full min-w-0">
               {current.floors.map((fl) => (
-                <div key={fl.id} className="rounded-2xl border border-border bg-card p-4 sm:p-5">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+                <div key={fl.id} className="rounded-2xl border border-border bg-card p-3.5 sm:p-5 w-full max-w-full min-w-0">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 border-b border-border pb-3 w-full max-w-full min-w-0">
                     <h3 className="font-display text-base sm:text-lg font-bold text-bark">{fl.label}</h3>
-                    <span className="text-xs text-muted-foreground">{fl.tagline}</span>
+                    <span className="text-xs text-muted-foreground break-words">{fl.tagline}</span>
                   </div>
-                  <div className="mt-3 sm:mt-4 grid gap-3 sm:grid-cols-2">
+                  <div className="mt-3 sm:mt-4 grid gap-3 sm:grid-cols-2 w-full max-w-full min-w-0">
                     {fl.rooms.map((rm) => (
-                      <div key={rm.id} className="flex gap-3 rounded-xl border border-border/80 bg-sand/30 p-2.5 sm:p-3 items-center">
+                      <div key={rm.id} className="flex gap-2.5 sm:gap-3 rounded-xl border border-border/80 bg-sand/30 p-2.5 sm:p-3 items-center w-full max-w-full min-w-0">
                         <button
                           type="button"
                           onClick={() => {
@@ -337,7 +337,7 @@ export default function CottageView() {
                           <h4 className="text-sm font-bold text-bark truncate">{rm.label}</h4>
                           <p className="text-xs text-muted-foreground truncate">{rm.bed}</p>
                           <p className="mt-0.5 text-xs font-semibold text-ember">₹{rm.rate.toLocaleString("en-IN")}/night</p>
-                          <p className="mt-0.5 text-[11px] text-cocoa line-clamp-1">{rm.detail}</p>
+                          <p className="mt-0.5 text-[11px] text-cocoa leading-tight line-clamp-2 break-words">{rm.detail}</p>
                         </div>
                       </div>
                     ))}
@@ -379,14 +379,14 @@ export default function CottageView() {
           <TaxiSection />
 
           {/* Availability */}
-          <section className="mt-12" id="availability">
-            <h2 className="font-display text-2xl font-semibold text-bark">Availability · {current.shortName}</h2>
-            <p className="mt-1.5 text-sm text-muted-foreground">
+          <section className="mt-8 sm:mt-12 w-full max-w-full min-w-0" id="availability">
+            <h2 className="font-display text-xl sm:text-2xl font-semibold text-bark">Availability · {current.shortName}</h2>
+            <p className="mt-1 text-xs sm:text-sm text-muted-foreground break-words">
               Crossed-out dates are booked or blocked — shown for{" "}
               {draft.mode === "room" ? "bedroom" : "entire-villa"} bookings. Maximum{" "}
               {current.maxNights} nights per booking.
             </p>
-            <div className="mt-5 rounded-2xl border border-border bg-card p-4 sm:p-6">
+            <div className="mt-4 sm:mt-5 rounded-2xl border border-border bg-card p-3 sm:p-6 w-full max-w-full min-w-0 overflow-hidden">
               {loadingAvail ? (
                 <div className="flex h-64 items-center justify-center text-sm text-muted-foreground">
                   Loading calendar…
@@ -414,26 +414,26 @@ export default function CottageView() {
           </section>
 
           {/* House rules */}
-          <section className="mt-12">
-            <h2 className="font-display text-2xl font-semibold text-bark">House rules &amp; policies</h2>
-            <div className="mt-5 grid gap-4 sm:grid-cols-3">
+          <section className="mt-8 sm:mt-12 w-full max-w-full min-w-0">
+            <h2 className="font-display text-xl sm:text-2xl font-semibold text-bark">House rules &amp; policies</h2>
+            <div className="mt-4 sm:mt-5 grid gap-3 sm:gap-4 sm:grid-cols-3 w-full max-w-full min-w-0">
               {[
                 { icon: <Clock className="h-5 w-5 text-ember" />, t: "Check-in / out", d: `Standard check-in ${current.checkInWindow} · check-out ${current.checkOutTime}. Early check-in on request.` },
                 { icon: <ShieldCheck className="h-5 w-5 text-ember" />, t: "Cancellation", d: "Free cancellation up to 24 hours before check-in — full refund. Within 24 hours or no-show: non-refundable." },
                 { icon: <Users className="h-5 w-5 text-ember" />, t: "Good to know", d: "Smoking indoors not allowed. Pets are not permitted. Quiet hours 10 PM – 7 AM. Parties in the outdoor sit-out area till 10 PM only." },
               ].map((r) => (
-                <div key={r.t} className="rounded-xl border border-border bg-card p-5">
+                <div key={r.t} className="rounded-xl border border-border bg-card p-4 sm:p-5 w-full max-w-full min-w-0">
                   {r.icon}
-                  <h3 className="mt-3 text-sm font-semibold text-bark">{r.t}</h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-cocoa">{r.d}</p>
+                  <h3 className="mt-2.5 sm:mt-3 text-sm font-semibold text-bark">{r.t}</h3>
+                  <p className="mt-1 text-xs sm:text-sm leading-relaxed text-cocoa break-words">{r.d}</p>
                 </div>
               ))}
             </div>
           </section>
 
           {/* Reviews */}
-          <section className="mt-10 sm:mt-12">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <section className="mt-8 sm:mt-12 w-full max-w-full min-w-0">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 w-full max-w-full min-w-0">
               <div>
                 <h2 className="font-display text-xl sm:text-2xl font-semibold text-bark">
                   <Stars rating={5} className="mr-2 inline-flex" />
@@ -463,9 +463,9 @@ export default function CottageView() {
                 </span>
               </div>
             </div>
-            <div className="mt-6 grid gap-4 sm:gap-5 sm:grid-cols-2">
+            <div className="mt-5 sm:mt-6 grid gap-4 sm:gap-5 sm:grid-cols-2 w-full max-w-full min-w-0">
               {(showAllReviews ? REVIEWS : REVIEWS.slice(0, 4)).map((r) => (
-                <figure key={r.name} className="rounded-2xl border border-border bg-card p-4 sm:p-6 shadow-2xs">
+                <figure key={r.name} className="rounded-2xl border border-border bg-card p-4 sm:p-6 shadow-2xs w-full max-w-full min-w-0">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                       <span
@@ -474,14 +474,14 @@ export default function CottageView() {
                       >
                         {r.name.charAt(0)}
                       </span>
-                      <div>
-                        <p className="text-sm font-bold text-foreground">{r.name}</p>
-                        <p className="text-xs text-muted-foreground">{r.city} · {r.date}</p>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-bold text-foreground truncate">{r.name}</p>
+                        <p className="text-xs text-muted-foreground truncate">{r.city} · {r.date}</p>
                       </div>
                     </div>
                     <Stars rating={r.rating} />
                   </div>
-                  <blockquote className="mt-3 sm:mt-4 text-xs sm:text-sm leading-relaxed text-foreground/85 border-l-2 border-gold/40 pl-3 italic">
+                  <blockquote className="mt-3 sm:mt-4 text-xs sm:text-sm leading-relaxed text-foreground/85 border-l-2 border-gold/40 pl-3 italic break-words">
                     “{r.text}”
                   </blockquote>
                 </figure>
@@ -498,19 +498,19 @@ export default function CottageView() {
           </section>
 
           {/* Location */}
-          <section className="mt-12">
-            <h2 className="font-display text-2xl font-semibold text-bark">Where you&apos;ll be</h2>
-            <p className="mt-2 text-sm leading-relaxed text-cocoa">
+          <section className="mt-8 sm:mt-12 w-full max-w-full min-w-0">
+            <h2 className="font-display text-xl sm:text-2xl font-semibold text-bark">Where you&apos;ll be</h2>
+            <p className="mt-2 text-xs sm:text-sm leading-relaxed text-cocoa break-words">
               {current.address} — 10 minutes from Coonoor station and Sim&apos;s Park, 20
               minutes from Ooty town. Dolphin&apos;s Nose and Lamb&apos;s Rock viewpoints are a
               15-minute drive, and the Nilgiri Mountain Railway&apos;s viaduct crossing lies
               right below the estate.
             </p>
-            <div className="mt-5 overflow-hidden rounded-2xl border border-border">
+            <div className="mt-4 sm:mt-5 overflow-hidden rounded-2xl border border-border w-full max-w-full min-w-0">
               <iframe
                 title={`Map — ${current.name}`}
                 src={current.mapEmbed}
-                className="h-72 w-full"
+                className="h-64 sm:h-72 w-full max-w-full"
                 loading="lazy"
               />
             </div>
