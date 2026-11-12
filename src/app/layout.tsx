@@ -4,6 +4,7 @@ import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 import { ThemeProvider } from "@/components/cottage/ThemeProvider";
 import AuthProvider from "@/components/cottage/AuthProvider";
+import { Analytics } from "@vercel/analytics/next";
 import { BASE_URL } from "@/lib/siteUrl";
 
 const fraunces = Fraunces({
@@ -133,6 +134,7 @@ export default function RootLayout({
           <AuthProvider>
             {children}
             <Toaster />
+            <Analytics />
           </AuthProvider>
         </ThemeProvider>
       </body>
