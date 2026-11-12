@@ -122,8 +122,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark" data-brand="royal" suppressHydrationWarning>
-      <body className={`${fraunces.variable} ${inter.variable} antialiased bg-background text-foreground min-h-screen overflow-x-hidden`}>
+    <html lang="en" className="dark max-w-full overflow-x-clip" data-brand="royal" suppressHydrationWarning>
+      <body className={`${fraunces.variable} ${inter.variable} antialiased bg-background text-foreground min-h-screen w-full max-w-full overflow-x-clip relative`}>
         <script dangerouslySetInnerHTML={{ __html: brandInit }} />
         <script
           type="application/ld+json"

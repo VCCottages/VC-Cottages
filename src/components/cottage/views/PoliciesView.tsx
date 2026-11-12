@@ -139,7 +139,7 @@ export default function PoliciesView() {
   const setView = useStore((s) => s.setView);
 
   return (
-    <div className="anim-fade-up mx-auto max-w-3xl px-4 py-12 sm:px-6">
+    <div className="anim-fade-up mx-auto max-w-3xl px-3 sm:px-6 py-8 sm:py-12 w-full max-w-full min-w-0 overflow-x-clip">
       <button
         onClick={() => setView("home")}
         className="inline-flex items-center gap-1.5 text-sm font-medium text-cocoa transition hover:text-bark"

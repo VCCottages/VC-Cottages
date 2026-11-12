@@ -7,10 +7,10 @@ import { Heart, Lock, ShieldCheck, Star } from "lucide-react";
 export default function Footer() {
   const setView = useStore((s) => s.setView);
   return (
-    <footer className="mt-auto border-t border-border bg-bark text-cream">
-      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-        <div className="grid gap-10 md:grid-cols-4">
-          <div className="md:col-span-2">
+    <footer className="mt-auto border-t border-border bg-bark text-cream w-full max-w-full overflow-hidden">
+      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 w-full max-w-full min-w-0">
+        <div className="grid gap-10 md:grid-cols-4 w-full max-w-full">
+          <div className="md:col-span-2 min-w-0">
             <img
               src="/images/logo/vc-logo.svg"
               alt="VC Cottages crest"
@@ -23,8 +23,8 @@ export default function Footer() {
               {COTTAGE.tagline}. A family-run stone villa in {COTTAGE.region} — for
               misty mornings, warm fires and slow afternoons.
             </p>
-            <div className="mt-4 flex items-center gap-2 text-sm text-cream/80">
-              <Star className="h-4 w-4 fill-gold text-gold" />
+            <div className="mt-4 flex flex-wrap items-center gap-2 text-xs sm:text-sm text-cream/80">
+              <Star className="h-4 w-4 fill-gold text-gold shrink-0" />
               <span className="font-semibold">{COTTAGE.rating}</span>
               <span>· guest rating out of 5 · {COTTAGE.reviewCount} happy stays hosted</span>
             </div>

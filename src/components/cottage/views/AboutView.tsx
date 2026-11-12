@@ -65,7 +65,7 @@ export default function AboutView() {
   }
 
   return (
-    <div className="anim-fade-up mx-auto max-w-6xl px-4 py-12 sm:px-6">
+    <div className="anim-fade-up mx-auto max-w-6xl px-3 sm:px-6 py-8 sm:py-12 w-full max-w-full min-w-0 overflow-x-clip">
       {/* Host story */}
       <section className="grid items-center gap-10 lg:grid-cols-2">
         <div>

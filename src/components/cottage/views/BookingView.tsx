@@ -357,7 +357,7 @@ export default function BookingView() {
   ];
 
   return (
-    <div className="anim-fade-up mx-auto max-w-5xl px-3 sm:px-6 py-6 sm:py-12">
+    <div className="anim-fade-up mx-auto max-w-5xl px-3 sm:px-6 py-6 sm:py-12 w-full max-w-full min-w-0">
       <button
         onClick={() => (step === 1 ? setView("cottage") : setStep((step - 1) as Step))}
         className="inline-flex items-center gap-1.5 text-sm font-medium text-cocoa transition hover:text-bark"
@@ -370,7 +370,7 @@ export default function BookingView() {
       </h1>
 
       {/* Stepper */}
-      <ol className="mt-5 sm:mt-8 flex items-center gap-0 overflow-x-auto pb-1 max-w-full">
+      <ol className="mt-5 sm:mt-8 flex items-center gap-0 overflow-x-auto pb-1 w-full max-w-full">
         {STEPS.map((s, i) => (
           <li key={s.n} className="flex items-center">
             <button
@@ -399,13 +399,13 @@ export default function BookingView() {
         ))}
       </ol>
 
-      <div className="mt-6 sm:mt-8 grid gap-6 sm:gap-8 lg:grid-cols-[1fr_360px]">
-        <div>
+      <div className="mt-6 sm:mt-8 grid gap-6 sm:gap-8 lg:grid-cols-[1fr_360px] w-full max-w-full min-w-0">
+        <div className="w-full max-w-full min-w-0">
           {/* ── Step 1: mode, dates & guests ── */}
           {step === 1 && (
-            <section className="rounded-2xl border border-border bg-card p-4 sm:p-7">
+            <section className="rounded-2xl border border-border bg-card p-4 sm:p-7 w-full max-w-full min-w-0">
               {/* Property Choice Switcher */}
-              <div className="mb-6 rounded-2xl border border-border bg-sand/30 p-3.5 sm:p-5">
+              <div className="mb-6 rounded-2xl border border-border bg-sand/30 p-3.5 sm:p-5 w-full max-w-full">
                 <div className="flex items-center justify-between">
                   <div>
                     <span className="text-[11px] font-bold uppercase tracking-wider text-gold-deep">
@@ -419,7 +419,7 @@ export default function BookingView() {
                     VC Cottages · Coonoor
                   </span>
                 </div>
-                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <div className="mt-3 grid gap-3 sm:grid-cols-2 w-full max-w-full">
                   {PROPERTIES.map((prop) => {
                     const isSelected = prop.id === currentProperty.id;
                     return (
@@ -439,7 +439,7 @@ export default function BookingView() {
                           setPickedRoom(firstRoom.id);
                         }}
                         className={cn(
-                          "relative flex items-start gap-3 rounded-xl border-2 p-3.5 text-left transition",
+                          "relative flex w-full max-w-full min-w-0 items-start gap-3 rounded-xl border-2 p-3 sm:p-3.5 text-left transition",
                           isSelected
                             ? "border-ember bg-ember-soft/60 shadow-sm"
                             : "border-border bg-card hover:border-gold/60"
@@ -465,7 +465,7 @@ export default function BookingView() {
                           <p className="mt-0.5 text-xs text-muted-foreground line-clamp-1">
                             {prop.propertyType}
                           </p>
-                          <div className="mt-1 flex items-center justify-between text-xs">
+                          <div className="mt-1 flex flex-wrap items-center justify-between gap-1 text-xs">
                             <span className="font-semibold text-ember">
                               Villa: {formatINR(prop.pricing.villaNight)}
                             </span>
@@ -487,7 +487,7 @@ export default function BookingView() {
                 Both ways feel like home at {currentProperty.shortName} — pick what suits your crew.
               </p>
 
-              <div className="mt-5 grid gap-3 sm:grid-cols-2">
+              <div className="mt-5 grid gap-3 sm:grid-cols-2 w-full max-w-full">
                 {MODES.map((m) => {
                   const Icon = m.icon;
                   const active = mode === m.id;
@@ -498,7 +498,7 @@ export default function BookingView() {
                       onClick={() => switchMode(m.id)}
                       aria-pressed={active}
                       className={cn(
-                        "rounded-xl border-2 p-4 text-left transition",
+                        "w-full max-w-full min-w-0 rounded-xl border-2 p-3.5 sm:p-4 text-left transition",
                         active
                           ? "border-ember bg-ember-soft/60 shadow-sm"
                           : "border-border bg-card hover:border-gold/60"
@@ -545,7 +545,7 @@ export default function BookingView() {
                   </p>
 
                   {/* Two floor options */}
-                  <div className="mt-3 grid grid-cols-2 gap-2.5">
+                  <div className="mt-3 grid grid-cols-1 min-[380px]:grid-cols-2 gap-2.5 w-full max-w-full">
                     {currentProperty.floors.map((f) => {
                       const active = pickedFloor === f.id;
                       const from = Math.min(...f.rooms.map((r) => r.rate));
@@ -557,7 +557,7 @@ export default function BookingView() {
                           onClick={() => pickFloor(f.id)}
                           aria-pressed={active}
                           className={cn(
-                            "rounded-xl border-2 p-3.5 text-left transition sm:p-4",
+                            "w-full max-w-full min-w-0 rounded-xl border-2 p-3 text-left transition sm:p-4",
                             active
                               ? "border-ember bg-ember-soft/60 shadow-sm"
                               : "border-border bg-card hover:border-gold/60"
@@ -607,7 +607,7 @@ export default function BookingView() {
                               aria-pressed={active}
                               aria-label={`${room.label} — ${floorById(pickedFloor, currentProperty.id).label}, ${formatINR(room.rate)} per night`}
                               className={cn(
-                                "flex w-full items-center gap-3 rounded-xl border-2 p-2.5 text-left transition sm:gap-4 sm:p-3",
+                                "flex w-full max-w-full min-w-0 items-center gap-2.5 rounded-xl border-2 p-2 text-left transition sm:gap-4 sm:p-3",
                                 active
                                   ? "border-ember bg-ember-soft/60 shadow-sm"
                                   : "border-border bg-card hover:border-gold/60"
@@ -616,7 +616,7 @@ export default function BookingView() {
                               <img
                                 src={room.photo}
                                 alt={`${room.label} — ${floorById(pickedFloor, currentProperty.id).label} bedroom`}
-                                className="h-16 w-20 shrink-0 rounded-lg object-cover sm:h-20 sm:w-28"
+                                className="h-16 w-16 shrink-0 rounded-lg object-cover sm:h-20 sm:w-28"
                                 loading="lazy"
                               />
                               <span className="min-w-0 flex-1">
@@ -1242,7 +1242,7 @@ export default function BookingView() {
                         </div>
 
                         {confirmation.amountDue > 0 && (
-                          <div className="flex justify-between items-center pt-2 border-t border-amber-500/30 text-sm bg-amber-500/10 -mx-4 -mb-4 p-3 rounded-b-xl">
+                          <div className="flex justify-between items-center pt-2.5 border-t border-amber-500/30 text-sm bg-amber-500/10 p-3 rounded-xl mt-2">
                             <span className="font-medium text-amber-800 dark:text-amber-200">
                               Payable at Check-in:
                             </span>
@@ -1397,8 +1397,8 @@ export default function BookingView() {
         </div>
 
         {/* ── Price breakdown sidebar ── */}
-        <aside className={cn("lg:sticky lg:top-24 lg:self-start", step === 4 && "hidden")}>
-          <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+        <aside className={cn("w-full max-w-full min-w-0 lg:sticky lg:top-24 lg:self-start", step === 4 && "hidden")}>
+          <div className="rounded-2xl border border-border bg-card p-4 sm:p-6 shadow-sm w-full max-w-full min-w-0">
             <div className="flex items-center gap-4">
               <span className="text-sm">
                 <Stars rating={currentProperty.rating} className="mr-1.5 inline-flex [&_svg]:h-3.5 [&_svg]:w-3.5" />

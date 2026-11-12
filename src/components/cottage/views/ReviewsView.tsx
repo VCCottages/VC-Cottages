@@ -247,8 +247,8 @@ export default function ReviewsView() {
   };
 
   return (
-    <div className="anim-fade-up min-h-screen pb-20 pt-8 sm:pt-12">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+    <div className="anim-fade-up min-h-screen pb-20 pt-6 sm:pt-12 w-full max-w-full min-w-0 overflow-x-clip">
+      <div className="mx-auto max-w-6xl px-3 sm:px-6 w-full max-w-full min-w-0">
 
         {/* ── Page Hero: Atmospheric Nilgiris Night & Gold Header ── */}
         <div className="relative overflow-hidden rounded-3xl border border-gold/30 bg-gradient-to-br from-[#111913] via-[#18281d] to-[#241a0d] p-5 sm:p-12 text-[#faf7ec] shadow-2xl">

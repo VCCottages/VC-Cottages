@@ -54,9 +54,9 @@ export default function HomeView() {
   const current = getProperty(selectedPropertyId);
 
   return (
-    <div className="anim-fade-up">
+    <div className="anim-fade-up w-full max-w-full min-w-0 overflow-x-clip">
       {/* ── Hero — Exterior.jpeg by default, exterior-2.jpeg on hover ── */}
-      <section className="group relative grain min-h-[78vh] sm:min-h-[86vh]">
+      <section className="group relative grain min-h-[78vh] sm:min-h-[86vh] w-full max-w-full overflow-hidden">
         <img
           src={current.heroImage}
           onError={hideSelf}
@@ -119,19 +119,19 @@ export default function HomeView() {
       </section>
 
       {/* ── Quick stats bar ── */}
-      <section className="border-b border-border bg-card">
-        <div className="mx-auto grid max-w-6xl grid-cols-2 px-4 sm:grid-cols-4 sm:divide-x sm:divide-border sm:px-6">
+      <section className="border-b border-border bg-card w-full max-w-full">
+        <div className="mx-auto grid max-w-6xl grid-cols-2 px-3 sm:grid-cols-4 sm:divide-x sm:divide-border sm:px-6 w-full max-w-full">
           {[
             { icon: <BedDouble className="h-5 w-5 text-ember" />, top: "2 Boutique Retreats", sub: "Ooty Royal Misty & Royal Blossom" },
             { icon: <Users className="h-5 w-5 text-ember" />, top: "Private Stays or Entire Villa", sub: "From individual rooms to full private groups" },
             { icon: <Mountain className="h-5 w-5 text-ember" />, top: "Mountain & Valley Views", sub: "1,850 m in Coonoor, Nilgiris" },
             { icon: <Flame className="h-5 w-5 text-ember" />, top: "Bonfire & Fresh Breakfast", sub: "Home-style food on the house" },
           ].map((s, i) => (
-            <div key={i} className="flex items-center gap-3 px-3 py-5 sm:px-5">
-              <div className="hidden sm:block">{s.icon}</div>
-              <div>
-                <p className="text-sm font-semibold text-bark">{s.top}</p>
-                <p className="text-xs text-muted-foreground">{s.sub}</p>
+            <div key={i} className="flex items-center gap-2 sm:gap-3 px-2 py-4 sm:px-5 min-w-0">
+              <div className="hidden sm:block shrink-0">{s.icon}</div>
+              <div className="min-w-0">
+                <p className="text-xs sm:text-sm font-semibold text-bark truncate">{s.top}</p>
+                <p className="text-[11px] sm:text-xs text-muted-foreground truncate">{s.sub}</p>
               </div>
             </div>
           ))}
@@ -202,7 +202,7 @@ export default function HomeView() {
                         {prop.description}
                       </p>
 
-                      <div className="mt-6 grid grid-cols-2 gap-3 rounded-2xl bg-sand/60 p-4 border border-border/80">
+                      <div className="mt-6 grid grid-cols-1 min-[440px]:grid-cols-2 gap-3 rounded-2xl bg-sand/60 p-3.5 sm:p-4 border border-border/80 w-full max-w-full">
                         <div>
                           <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
                             Private Rooms

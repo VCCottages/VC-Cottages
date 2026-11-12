@@ -428,13 +428,13 @@ export default function AvailabilityCalendar({
       </div>
 
       {/* ── Calendar Grids with Continuous Range Ribbon ── */}
-      <div className={cn("mt-4 grid gap-6", displayedMonths > 1 ? "sm:grid-cols-2" : "")}>
-        {monthGrids.map((g) => (
-          <div key={g.key} className="select-none">
+      <div className={cn("mt-4 grid gap-6 w-full max-w-full min-w-0", displayedMonths > 1 ? "sm:grid-cols-2" : "")}>
+        {monthGrids.map((g, idx) => (
+          <div key={g.key} className={cn("select-none w-full max-w-full min-w-0", idx > 0 && "hidden sm:block")}>
             <p className="mb-2 text-center font-display text-base font-semibold text-bark">
               {g.label}
             </p>
-            <div className="grid grid-cols-7 gap-y-1 text-center">
+            <div className="grid grid-cols-7 gap-y-1 text-center w-full max-w-full">
               {WEEKDAYS.map((d) => (
                 <span
                   key={d}
@@ -490,7 +490,7 @@ export default function AvailabilityCalendar({
                       aria-label={format(d, "EEEE, d MMMM yyyy")}
                       aria-disabled={disabled}
                       className={cn(
-                        "relative z-10 flex h-9 w-9 sm:h-10 sm:w-10 max-w-full items-center justify-center rounded-full text-xs sm:text-sm font-medium transition-all select-none",
+                        "relative z-10 flex h-8 w-8 min-[380px]:h-9 min-[380px]:w-9 sm:h-10 sm:w-10 max-w-full items-center justify-center rounded-full text-xs sm:text-sm font-medium transition-all select-none",
                         disabled &&
                           "cursor-not-allowed text-muted-foreground/35 line-through decoration-muted-foreground/30",
                         !disabled &&

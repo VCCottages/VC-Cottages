@@ -6,7 +6,7 @@ import { ArrowLeft, Home } from "lucide-react";
 
 export default function AdminPage() {
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen w-full max-w-full flex flex-col overflow-x-clip">
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-bark px-4 py-2 text-xs text-cream/80 backdrop-blur-md">
         <Link
           href="/"
@@ -26,7 +26,7 @@ export default function AdminPage() {
           </Link>
         </div>
       </header>
-      <main className="flex-1">
+      <main className="flex-1 w-full max-w-full min-w-0 overflow-x-clip">
         <AdminView />
       </main>
     </div>

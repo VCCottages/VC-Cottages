@@ -124,7 +124,7 @@ export default function AdminView() {
 
   if (!authed) {
     return (
-      <div className="anim-fade-up mx-auto flex max-w-md flex-col items-center px-4 py-20 sm:py-24">
+      <div className="anim-fade-up mx-auto flex w-full max-w-md min-w-0 flex-col items-center px-3 sm:px-4 py-16 sm:py-24">
         <div className="w-full rounded-2xl border border-border bg-card p-8 shadow-sm">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-bark text-cream">
             <Lock className="h-6 w-6" />
@@ -614,7 +614,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
   ], [activeBookingsCount, blocked.length, pendingPayments, newInquiries, isSubscribed, deviceCount, uploads.length, newConfigReqs]);
 
   return (
-    <div className="anim-fade-up mx-auto max-w-6xl px-4 py-8 sm:px-6 space-y-6">
+    <div className="anim-fade-up mx-auto max-w-6xl px-3 sm:px-6 py-6 sm:py-8 space-y-6 w-full max-w-full min-w-0 overflow-x-clip">
       {/* Top Bar: Title, PWA & Sync Status, Actions */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-5">
         <div>

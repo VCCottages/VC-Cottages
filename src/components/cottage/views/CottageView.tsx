@@ -122,7 +122,7 @@ export default function CottageView() {
   const side = allPhotos.slice(1, 6);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-28 pt-6 sm:px-6 lg:pb-16">
+    <div className="mx-auto max-w-6xl px-3 sm:px-6 pb-28 pt-6 lg:pb-16 w-full max-w-full min-w-0 overflow-x-clip">
       {/* ── Property Switcher Banner ── */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gold-deep/30 bg-gold-deep/10 p-3 sm:px-5">
         <div className="flex items-center gap-2">
@@ -490,14 +490,14 @@ export default function CottageView() {
       </div>
 
       {/* ── Mobile sticky booking bar ── */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(20,42,29,0.14)] backdrop-blur lg:hidden">
-        <div className="flex items-center justify-between gap-3 px-1">
-          <div>
-            <p className="text-sm font-bold text-bark">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(20,42,29,0.14)] backdrop-blur lg:hidden w-full max-w-full">
+        <div className="flex items-center justify-between gap-2 px-1 max-w-full">
+          <div className="min-w-0 flex-1">
+            <p className="text-xs sm:text-sm font-bold text-bark truncate">
               from {formatINR(current.pricing.roomNightFrom)}
-              <span className="text-xs font-normal text-muted-foreground"> / room · villa {formatINR(current.pricing.villaNight)}</span>
+              <span className="text-[11px] sm:text-xs font-normal text-muted-foreground"> / room · villa {formatINR(current.pricing.villaNight)}</span>
             </p>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-muted-foreground truncate">
               {draft.checkIn && draft.checkOut ? (
                 <span className="font-semibold text-ember">
                   {formatDateShort(draft.checkIn)} → {formatDateShort(draft.checkOut)} ({nightsBetween(draft.checkIn, draft.checkOut)}n)
@@ -515,7 +515,7 @@ export default function CottageView() {
               setDraft({ propertyId: current.id });
               setView("booking");
             }}
-            className="rounded-full bg-ember px-7 py-3 text-sm font-semibold text-primary-foreground shadow transition hover:bg-ember-dark active:scale-[0.98]"
+            className="shrink-0 rounded-full bg-ember px-5 sm:px-7 py-2.5 sm:py-3 text-xs sm:text-sm font-semibold text-primary-foreground shadow transition hover:bg-ember-dark active:scale-[0.98]"
           >
             {draft.checkIn && draft.checkOut ? "Book stay" : "Reserve"}
           </button>
