@@ -844,15 +844,15 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
         <TabsContent value="bookings" className="mt-4 space-y-4">
           {/* Search and Filters Bar */}
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4">
-            <div className="flex flex-1 flex-wrap items-center gap-2.5 min-w-[280px]">
-              <div className="relative flex-1 min-w-[200px] max-w-sm">
+            <div className="flex flex-1 flex-wrap items-center gap-2.5 min-w-0 w-full lg:w-auto">
+              <div className="relative flex-1 min-w-[180px] w-full sm:max-w-sm">
                 <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
                   type="text"
                   placeholder="Search guest, code, phone, UTR..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-9 h-9 text-xs"
+                  className="pl-9 h-9 text-xs w-full"
                 />
                 {searchQuery && (
                   <button
@@ -868,7 +868,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
               <select
                 value={propertyFilter}
                 onChange={(e) => setPropertyFilter(e.target.value as any)}
-                className="h-9 rounded-lg border border-input bg-background px-2.5 text-xs shadow-2xs font-medium"
+                className="h-9 w-full sm:w-auto rounded-lg border border-input bg-background px-2.5 text-xs shadow-2xs font-medium"
               >
                 <option value="ALL">All Properties</option>
                 <option value="ooty-royal-misty">Royal Misty Retreat</option>
@@ -878,7 +878,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
               <select
                 value={timeFilter}
                 onChange={(e) => setTimeFilter(e.target.value as any)}
-                className="h-9 rounded-lg border border-input bg-background px-2.5 text-xs shadow-2xs"
+                className="h-9 w-full sm:w-auto rounded-lg border border-input bg-background px-2.5 text-xs shadow-2xs"
               >
                 <option value="ALL">All Dates</option>
                 <option value="UPCOMING">Upcoming Only</option>
@@ -888,7 +888,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
               <select
                 value={modeFilter}
                 onChange={(e) => setModeFilter(e.target.value as any)}
-                className="h-9 rounded-lg border border-input bg-background px-2.5 text-xs shadow-2xs"
+                className="h-9 w-full sm:w-auto rounded-lg border border-input bg-background px-2.5 text-xs shadow-2xs"
               >
                 <option value="ALL">All Modes</option>
                 <option value="VILLA">Entire Villa</option>
@@ -898,7 +898,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
               <select
                 value={paymentFilter}
                 onChange={(e) => setPaymentFilter(e.target.value as any)}
-                className="h-9 rounded-lg border border-input bg-background px-2.5 text-xs shadow-2xs"
+                className="h-9 w-full sm:w-auto rounded-lg border border-input bg-background px-2.5 text-xs shadow-2xs"
               >
                 <option value="ALL">All Payments</option>
                 <option value="VERIFIED">Verified Only</option>
@@ -910,7 +910,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
             <button
               onClick={exportCSV}
               disabled={filteredBookings.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-sand/60 px-3 py-2 text-xs font-semibold text-bark hover:bg-sand transition disabled:opacity-50"
+              className="inline-flex w-full sm:w-auto justify-center items-center gap-1.5 rounded-lg border border-border bg-sand/60 px-3 py-2 text-xs font-semibold text-bark hover:bg-sand transition disabled:opacity-50"
             >
               <Download className="h-3.5 w-3.5" /> Export CSV ({filteredBookings.length})
             </button>

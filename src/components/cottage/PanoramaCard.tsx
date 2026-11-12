@@ -31,7 +31,7 @@ export default function PanoramaCard() {
               >
                 <X className="h-5 w-5" />
               </button>
-              <span className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-bark/70 px-4 py-1.5 text-xs font-medium text-cream backdrop-blur">
+              <span className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 max-w-[calc(100%-2rem)] truncate rounded-full bg-bark/70 px-4 py-1.5 text-xs font-medium text-cream backdrop-blur">
                 Drag to look around · scroll or pinch to zoom
               </span>
             </>
@@ -59,7 +59,7 @@ export default function PanoramaCard() {
                   Virtual tour · rooftop view deck
                 </span>
               </span>
-              <span className="absolute bottom-4 left-4 rounded-full bg-cream/90 px-4 py-1.5 text-xs font-semibold text-bark backdrop-blur">
+              <span className="absolute bottom-4 left-4 max-w-[calc(100%-2rem)] truncate rounded-full bg-cream/90 px-4 py-1.5 text-xs font-semibold text-bark backdrop-blur">
                 Rooftop deck · 360° hills &amp; tea-plantation views
               </span>
             </button>

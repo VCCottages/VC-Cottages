@@ -166,11 +166,12 @@ export function InteractiveCalendar({
       {/* Grid Layout: Calendar + Side Inspector */}
       <div className="grid gap-4 lg:grid-cols-3">
         {/* Main 7-day Month Grid */}
-        <div className="lg:col-span-2 overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
+        <div className="lg:col-span-2 overflow-x-auto rounded-2xl border border-border bg-card shadow-xs">
+          <div className="min-w-[280px]">
           {/* Weekday headers */}
           <div className="grid grid-cols-7 border-b border-border bg-sand/40 text-center text-xs font-semibold text-cocoa">
             {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
-              <div key={day} className="py-2.5">
+              <div key={day} className="py-2 sm:py-2.5 text-[11px] sm:text-xs">
                 {day}
               </div>
             ))}
@@ -192,7 +193,7 @@ export function InteractiveCalendar({
                   type="button"
                   onClick={() => setSelectedDate(c.dateStr)}
                   className={cn(
-                    "group relative flex min-h-[72px] sm:min-h-[84px] flex-col justify-between p-1.5 sm:p-2 text-left transition hover:bg-sand/40 focus:outline-hidden",
+                    "group relative flex min-h-[56px] sm:min-h-[84px] flex-col justify-between p-1 sm:p-2 text-left transition hover:bg-sand/40 focus:outline-hidden",
                     !c.isCurrentMonth && "bg-muted/30 text-muted-foreground/40",
                     isSelected && "ring-2 ring-inset ring-ember bg-amber-500/5",
                     isToday && "font-bold text-bark"
@@ -201,7 +202,7 @@ export function InteractiveCalendar({
                   <div className="flex items-center justify-between">
                     <span
                       className={cn(
-                        "flex h-6 w-6 items-center justify-center rounded-full text-xs",
+                        "flex h-5 w-5 sm:h-6 sm:w-6 items-center justify-center rounded-full text-[11px] sm:text-xs",
                         isToday ? "bg-bark text-cream font-bold" : "text-bark"
                       )}
                     >
@@ -215,29 +216,31 @@ export function InteractiveCalendar({
                   </div>
 
                   {/* Status badges inside cell */}
-                  <div className="mt-1 space-y-1">
+                  <div className="mt-0.5 sm:mt-1 space-y-0.5 sm:space-y-1">
                     {hasVilla && (
-                      <div className="flex items-center gap-1 rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800 dark:text-emerald-300">
+                      <div className="flex items-center justify-center sm:justify-start gap-1 rounded bg-emerald-500/15 px-1 sm:px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800 dark:text-emerald-300">
                         <Home className="h-2.5 w-2.5 shrink-0" />
-                        <span className="truncate">Villa</span>
+                        <span className="hidden sm:inline truncate">Villa</span>
                       </div>
                     )}
                     {roomCount > 0 && (
-                      <div className="flex items-center gap-1 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:text-amber-300">
+                      <div className="flex items-center justify-center sm:justify-start gap-1 rounded bg-amber-500/15 px-1 sm:px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:text-amber-300">
                         <Bed className="h-2.5 w-2.5 shrink-0" />
-                        <span className="truncate">{roomCount} Room{roomCount > 1 ? "s" : ""}</span>
+                        <span className="hidden sm:inline truncate">{roomCount} Room{roomCount > 1 ? "s" : ""}</span>
+                        <span className="sm:hidden text-[9px] font-mono leading-none">{roomCount}</span>
                       </div>
                     )}
                     {isBlocked && (
-                      <div className="flex items-center gap-1 rounded bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-rose-800 dark:text-rose-300">
+                      <div className="flex items-center justify-center sm:justify-start gap-1 rounded bg-rose-500/15 px-1 sm:px-1.5 py-0.5 text-[10px] font-semibold text-rose-800 dark:text-rose-300">
                         <Ban className="h-2.5 w-2.5 shrink-0" />
-                        <span className="truncate">Blocked</span>
+                        <span className="hidden sm:inline truncate">Blocked</span>
                       </div>
                     )}
                   </div>
                 </button>
               );
             })}
+          </div>
           </div>
         </div>
 

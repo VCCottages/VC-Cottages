@@ -37,6 +37,7 @@ function PropertySwitcher({ compact = false }: { compact?: boolean }) {
   const [dropdownOpen, setDropdownOpen] = useState(false);
 
   const shortLabel = current.id === "vc-royal-blossom" ? "Royal Blossom" : "Royal Misty";
+  const tinyLabel = current.id === "vc-royal-blossom" ? "Blossom" : "Misty";
 
   return (
     <div className="relative shrink-0">
@@ -45,12 +46,21 @@ function PropertySwitcher({ compact = false }: { compact?: boolean }) {
         onClick={() => setDropdownOpen(!dropdownOpen)}
         className={cn(
           "group flex h-9 shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full border border-gold-deep/35 bg-gold-deep/10 px-3 text-xs font-semibold text-bark transition hover:border-gold-deep/60 hover:bg-gold-deep/20 active:scale-[0.98] shadow-2xs",
-          compact && "px-2.5 text-[11px]"
+          compact && "px-2 sm:px-2.5 text-[11px]"
         )}
         title="Switch property: VC Royal Blossom Villa or Ooty Royal Misty Retreat"
       >
         <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
-        <span className="whitespace-nowrap font-semibold text-bark">{shortLabel}</span>
+        <span className="whitespace-nowrap font-semibold text-bark">
+          {compact ? (
+            <>
+              <span className="hidden min-[400px]:inline">{shortLabel}</span>
+              <span className="inline min-[400px]:hidden">{tinyLabel}</span>
+            </>
+          ) : (
+            shortLabel
+          )}
+        </span>
         <ChevronDown
           className={cn(
             "h-3.5 w-3.5 text-cocoa shrink-0 transition-transform duration-200",
@@ -65,7 +75,7 @@ function PropertySwitcher({ compact = false }: { compact?: boolean }) {
             className="fixed inset-0 z-40"
             onClick={() => setDropdownOpen(false)}
           />
-          <div className="absolute right-0 top-full z-50 mt-2 w-80 rounded-2xl border border-border bg-card p-2 shadow-2xl animate-in fade-in-0 zoom-in-95">
+          <div className="absolute right-0 top-full z-50 mt-2 w-[calc(100vw-1.5rem)] max-w-xs sm:w-80 rounded-2xl border border-border bg-card p-2 shadow-2xl animate-in fade-in-0 zoom-in-95">
             <div className="px-3 py-2 border-b border-border/70 flex items-center justify-between">
               <span className="text-[10px] font-bold uppercase tracking-wider text-gold-deep">
                 Select Sanctuary
@@ -136,7 +146,7 @@ export default function Header() {
           <img
             src="/images/logo/vc-logo.svg"
             alt="VC Cottages"
-            className="h-9 w-auto shrink-0 sm:h-11 transition-transform duration-300 group-hover:scale-105"
+            className="h-8 w-auto shrink-0 sm:h-11 transition-transform duration-300 group-hover:scale-105"
           />
           <div className="hidden sm:flex flex-col justify-center border-l border-gold-deep/30 pl-2.5 shrink-0">
             <span className="font-display text-sm sm:text-base font-bold tracking-wide text-bark leading-tight whitespace-nowrap">
@@ -198,7 +208,7 @@ export default function Header() {
 
       {/* Mobile Drawer */}
       {open && (
-        <nav className="border-t border-border bg-cream px-4 pb-5 pt-3 lg:hidden" aria-label="Mobile Navigation">
+        <nav className="border-t border-border bg-cream px-4 pb-5 pt-3 lg:hidden max-h-[85vh] overflow-y-auto" aria-label="Mobile Navigation">
           <div className="mb-3 rounded-xl bg-sand/60 p-2.5">
             <div className="text-[10px] font-bold uppercase tracking-wider text-gold-deep px-1 pb-1.5">
               Select Sanctuary

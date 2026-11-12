@@ -80,6 +80,8 @@ export const viewport: Viewport = {
   themeColor: "#171106",
   width: "device-width",
   initialScale: 1,
+  maximumScale: 5,
+  viewportFit: "cover",
 };
 
 // Sets the brand look before first paint — "royal" (logo gold) is the default,

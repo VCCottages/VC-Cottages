@@ -357,7 +357,7 @@ export default function BookingView() {
   ];
 
   return (
-    <div className="anim-fade-up mx-auto max-w-5xl px-4 py-12 sm:px-6">
+    <div className="anim-fade-up mx-auto max-w-5xl px-3 sm:px-6 py-6 sm:py-12">
       <button
         onClick={() => (step === 1 ? setView("cottage") : setStep((step - 1) as Step))}
         className="inline-flex items-center gap-1.5 text-sm font-medium text-cocoa transition hover:text-bark"
@@ -365,12 +365,12 @@ export default function BookingView() {
         <ArrowLeft className="h-4 w-4" /> {step === 1 ? "Back to cottage" : "Previous step"}
       </button>
 
-      <h1 className="mt-4 font-display text-3xl font-semibold text-bark sm:text-4xl">
+      <h1 className="mt-3 sm:mt-4 font-display text-2xl font-semibold text-bark sm:text-4xl">
         Book VC Cottages
       </h1>
 
       {/* Stepper */}
-      <ol className="mt-8 flex items-center gap-0 overflow-x-auto pb-1">
+      <ol className="mt-5 sm:mt-8 flex items-center gap-0 overflow-x-auto pb-1 max-w-full">
         {STEPS.map((s, i) => (
           <li key={s.n} className="flex items-center">
             <button
@@ -399,13 +399,13 @@ export default function BookingView() {
         ))}
       </ol>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_360px]">
+      <div className="mt-6 sm:mt-8 grid gap-6 sm:gap-8 lg:grid-cols-[1fr_360px]">
         <div>
           {/* ── Step 1: mode, dates & guests ── */}
           {step === 1 && (
-            <section className="rounded-2xl border border-border bg-card p-5 sm:p-7">
+            <section className="rounded-2xl border border-border bg-card p-4 sm:p-7">
               {/* Property Choice Switcher */}
-              <div className="mb-6 rounded-2xl border border-border bg-sand/30 p-4 sm:p-5">
+              <div className="mb-6 rounded-2xl border border-border bg-sand/30 p-3.5 sm:p-5">
                 <div className="flex items-center justify-between">
                   <div>
                     <span className="text-[11px] font-bold uppercase tracking-wider text-gold-deep">
@@ -616,7 +616,7 @@ export default function BookingView() {
                               <img
                                 src={room.photo}
                                 alt={`${room.label} — ${floorById(pickedFloor, currentProperty.id).label} bedroom`}
-                                className="h-16 w-24 shrink-0 rounded-lg object-cover sm:h-20 sm:w-28"
+                                className="h-16 w-20 shrink-0 rounded-lg object-cover sm:h-20 sm:w-28"
                                 loading="lazy"
                               />
                               <span className="min-w-0 flex-1">
@@ -756,7 +756,7 @@ export default function BookingView() {
 
           {/* ── Step 2: guest details ── */}
           {step === 2 && (
-            <section className="rounded-2xl border border-border bg-card p-5 sm:p-7">
+            <section className="rounded-2xl border border-border bg-card p-4 sm:p-7">
               <h2 className="font-display text-xl font-semibold text-bark">Who&apos;s coming?</h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 We&apos;ll send your confirmation here — book as a guest or sign in with Google optionally.
@@ -906,7 +906,7 @@ export default function BookingView() {
 
           {/* ── Step 3: UPI payment with manual verification ── */}
           {step === 3 && (
-            <section className="rounded-2xl border border-border bg-card p-5 sm:p-7">
+            <section className="rounded-2xl border border-border bg-card p-4 sm:p-7">
               <div className="flex items-center justify-between">
                 <h2 className="font-display text-xl font-semibold text-bark">Payment</h2>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-gold-soft px-3 py-1 text-xs font-semibold text-gold-deep">
@@ -1086,35 +1086,35 @@ export default function BookingView() {
           {step === 4 && confirmation && (
             <section className="overflow-hidden rounded-3xl border border-border bg-card shadow-2xl transition-all">
               {/* Luxury celebratory header banner (consistent dark forest / gold in both modes) */}
-              <div className="relative overflow-hidden bg-gradient-to-br from-[#122e1e] via-[#0d2317] to-[#07150d] px-6 py-10 text-center text-white sm:px-10 border-b border-gold/30">
+              <div className="relative overflow-hidden bg-gradient-to-br from-[#122e1e] via-[#0d2317] to-[#07150d] px-4 py-8 sm:px-10 sm:py-10 text-center text-white border-b border-gold/30">
                 {/* Ambient glow effect */}
                 <div className="pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 h-64 w-96 rounded-full bg-gold/15 blur-3xl" />
 
-                <div className="relative mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-gold/20 border border-gold/40 text-gold shadow-lg shadow-gold/10">
-                  <PartyPopper className="h-8 w-8 text-[#f3c64f]" />
+                <div className="relative mx-auto flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-2xl bg-gold/20 border border-gold/40 text-gold shadow-lg shadow-gold/10">
+                  <PartyPopper className="h-7 w-7 sm:h-8 sm:w-8 text-[#f3c64f]" />
                 </div>
 
-                <h2 className="relative mt-4 font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                <h2 className="relative mt-4 font-display text-xl font-bold tracking-tight text-white sm:text-3xl">
                   You&apos;re going to the mountains!
                 </h2>
 
-                <p className="relative mx-auto mt-2 max-w-lg text-sm text-white/85 sm:text-base">
+                <p className="relative mx-auto mt-2 max-w-lg text-xs text-white/85 sm:text-base">
                   Your reservation is blocked at VC Cottages · Reception is verifying your UPI payment.
                 </p>
 
                 {/* Ticket-style Booking Code with 1-click copy */}
-                <div className="relative mt-6 inline-flex flex-col items-center">
+                <div className="relative mt-5 sm:mt-6 inline-flex max-w-full flex-col items-center">
                   <span className="text-[10px] font-bold uppercase tracking-widest text-[#f3c64f]">
                     Official Booking Reference
                   </span>
-                  <div className="mt-1.5 flex items-center gap-2.5 rounded-2xl bg-white/10 px-5 py-2.5 border border-white/20 backdrop-blur-md shadow-lg">
-                    <span className="font-mono text-xl font-bold tracking-widest text-white sm:text-2xl">
+                  <div className="mt-1.5 flex max-w-full items-center gap-2 sm:gap-2.5 rounded-2xl bg-white/10 px-3.5 py-2 sm:px-5 sm:py-2.5 border border-white/20 backdrop-blur-md shadow-lg overflow-hidden">
+                    <span className="font-mono text-base font-bold tracking-wider text-white sm:text-2xl break-all">
                       {confirmation.confirmationCode}
                     </span>
                     <button
                       type="button"
                       onClick={copyBookingCode}
-                      className="ml-1 inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-white/25 active:scale-95 transition"
+                      className="ml-1 inline-flex shrink-0 items-center gap-1 rounded-lg bg-white/15 px-2 py-1 sm:px-2.5 sm:py-1.5 text-xs font-semibold text-white hover:bg-white/25 active:scale-95 transition"
                       title="Copy confirmation code"
                     >
                       {copiedCode ? (
@@ -1134,9 +1134,9 @@ export default function BookingView() {
               </div>
 
               {/* 2-Column Voucher Body: Left = Receipt, Right = Next Steps */}
-              <div className="grid gap-6 p-6 sm:p-8 lg:grid-cols-2">
+              <div className="grid gap-5 sm:gap-6 p-4 sm:p-8 lg:grid-cols-2">
                 {/* Column 1: Reservation Voucher */}
-                <div className="flex flex-col justify-between rounded-2xl border border-border/80 bg-secondary/35 p-6 backdrop-blur-sm">
+                <div className="flex flex-col justify-between rounded-2xl border border-border/80 bg-secondary/35 p-4 sm:p-6 backdrop-blur-sm">
                   <div>
                     <div className="flex items-center justify-between pb-3.5 border-b border-border/70">
                       <div className="flex items-center gap-2">

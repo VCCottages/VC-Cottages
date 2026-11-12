@@ -76,41 +76,41 @@ export default function HomeView() {
             <p className="anim-fade-up mb-3 inline-flex items-center gap-2 rounded-full bg-[#faf7ec]/15 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] backdrop-blur-sm">
               <Sparkles className="h-3.5 w-3.5 text-gold" /> VC Cottages · 2 Hilltop Properties in Coonoor
             </p>
-            <h1 className="anim-fade-up-1 font-display text-4xl font-semibold leading-[1.05] sm:text-6xl">
+            <h1 className="anim-fade-up-1 font-display text-3xl font-semibold leading-tight sm:text-6xl">
               VC Cottages
             </h1>
-            <p className="anim-fade-up-2 mt-3 font-display text-lg italic text-[#faf7ec]/90 sm:text-2xl break-words">
+            <p className="anim-fade-up-2 mt-3 font-display text-base italic text-[#faf7ec]/90 sm:text-2xl break-words">
               {current.tagline}
             </p>
-            <p className="anim-fade-up-2 mt-4 max-w-xl text-sm leading-relaxed text-[#faf7ec]/80 sm:text-base">
+            <p className="anim-fade-up-2 mt-3 sm:mt-4 max-w-xl text-xs sm:text-base leading-relaxed text-[#faf7ec]/80">
               Homely hillside retreats above Coonoor — mountain views out of every
               window, a bonfire corner for chilly Nilgiris evenings, and breakfast
               that tastes like home.
             </p>
-            <div className="anim-fade-up-3 mt-7 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <div className="anim-fade-up-3 mt-6 sm:mt-7 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
               <button
                 onClick={() => setView("booking")}
-                className="group inline-flex items-center justify-center gap-2 rounded-full bg-ember px-7 py-3.5 text-base font-semibold text-primary-foreground shadow-lg shadow-black/25 transition hover:bg-ember-dark active:scale-[0.98]"
+                className="group inline-flex items-center justify-center gap-2 rounded-full bg-ember px-6 sm:px-7 py-3 sm:py-3.5 text-sm sm:text-base font-semibold text-primary-foreground shadow-lg shadow-black/25 transition hover:bg-ember-dark active:scale-[0.98]"
               >
                 Check availability
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </button>
               <button
                 onClick={() => setView("cottage")}
-                className="rounded-full border border-[#faf7ec]/40 px-7 py-3.5 text-base font-semibold text-[#faf7ec] text-center backdrop-blur-sm transition hover:bg-[#faf7ec]/15"
+                className="rounded-full border border-[#faf7ec]/40 px-6 sm:px-7 py-3 sm:py-3.5 text-sm sm:text-base font-semibold text-[#faf7ec] text-center backdrop-blur-sm transition hover:bg-[#faf7ec]/15"
               >
                 Explore {current.shortName}
               </button>
             </div>
-            <div className="anim-fade-up-3 mt-7 flex flex-wrap items-center gap-2 sm:gap-x-4 sm:gap-y-2 text-xs sm:text-sm text-[#faf7ec]/90">
+            <div className="anim-fade-up-3 mt-6 sm:mt-7 flex flex-wrap items-center gap-2 sm:gap-x-4 sm:gap-y-2 text-xs sm:text-sm text-[#faf7ec]/90">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#faf7ec]/12 px-3 py-1 backdrop-blur-sm">
                 <Stars rating={5} className="[&_svg]:h-3.5 [&_svg]:w-3.5" />
                 <span className="font-semibold">{current.rating}</span> · {current.reviewCount} reviews
               </span>
-              <span className="inline-flex items-center rounded-full bg-[#faf7ec]/15 px-3 py-1 font-semibold text-gold backdrop-blur-sm whitespace-nowrap">
+              <span className="inline-flex items-center rounded-full bg-[#faf7ec]/15 px-3 py-1 font-semibold text-gold backdrop-blur-sm">
                 Rooms from {formatINR(current.pricing.roomNightFrom)}/night
               </span>
-              <span className="inline-flex items-center rounded-full bg-[#faf7ec]/12 px-3 py-1 backdrop-blur-sm whitespace-nowrap">
+              <span className="inline-flex items-center rounded-full bg-[#faf7ec]/12 px-3 py-1 backdrop-blur-sm">
                 Entire villa {formatINR(current.pricing.villaNight)} · sleeps {current.maxGuests}
               </span>
             </div>

@@ -138,7 +138,7 @@ export default function CottageView() {
           onClick={() => {
             setSelectedProperty(other.id);
           }}
-          className="rounded-full bg-card border border-border px-4 py-1.5 text-xs font-semibold text-bark shadow-2xs hover:bg-sand transition"
+          className="w-full sm:w-auto text-center rounded-full bg-card border border-border px-4 py-1.5 text-xs font-semibold text-bark shadow-2xs hover:bg-sand transition"
         >
           Switch to {other.shortName} →
         </button>
@@ -490,7 +490,7 @@ export default function CottageView() {
       </div>
 
       {/* ── Mobile sticky booking bar ── */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 p-3 shadow-[0_-4px_20px_rgba(20,42,29,0.14)] backdrop-blur lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(20,42,29,0.14)] backdrop-blur lg:hidden">
         <div className="flex items-center justify-between gap-3 px-1">
           <div>
             <p className="text-sm font-bold text-bark">

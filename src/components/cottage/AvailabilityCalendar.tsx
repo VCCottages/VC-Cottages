@@ -224,7 +224,7 @@ export default function AvailabilityCalendar({
   const stayNights = checkIn && checkOut ? nightsBetween(checkIn, checkOut) : 0;
 
   return (
-    <div className="w-full">
+    <div className="w-full max-w-full overflow-hidden">
       {/* ── Mobile-First Interactive Status & Preset Header ── */}
       <div className="rounded-2xl border border-border bg-card/90 p-3 sm:p-4 shadow-xs backdrop-blur-xs">
         {/* Check-In / Check-Out tactile cards */}
@@ -311,7 +311,7 @@ export default function AvailabilityCalendar({
 
         {/* Quick getaway presets chips (Mobile-friendly shortcuts) */}
         {presets.length > 0 && !checkOut && (
-          <div className="mt-3 flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+          <div className="mt-3 flex w-full max-w-full min-w-0 items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
             <span className="shrink-0 flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
               <Sparkles className="h-3 w-3 text-gold-deep" /> Quick:
             </span>
@@ -348,15 +348,15 @@ export default function AvailabilityCalendar({
 
       {/* ── Month Navigation & Quick-Jump Tabs ── */}
       {/* Mobile view: Jump buttons & month arrow controls */}
-      <div className="mt-4 flex items-center justify-between gap-2 sm:hidden">
-        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+      <div className="mt-4 flex w-full max-w-full items-center justify-between gap-2 sm:hidden">
+        <div className="flex flex-1 min-w-0 items-center gap-1 overflow-x-auto no-scrollbar">
           {quickMonths.map((qm) => (
             <button
               key={qm.label}
               type="button"
               onClick={() => setCursor(qm.date)}
               className={cn(
-                "rounded-full px-3 py-1 text-xs font-semibold whitespace-nowrap transition-all",
+                "shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap transition-all",
                 qm.isCurrent
                   ? "bg-bark text-cream shadow-2xs"
                   : "bg-sand/60 text-cocoa hover:bg-sand"
@@ -490,7 +490,7 @@ export default function AvailabilityCalendar({
                       aria-label={format(d, "EEEE, d MMMM yyyy")}
                       aria-disabled={disabled}
                       className={cn(
-                        "relative z-10 flex h-10 w-10 sm:h-10 sm:w-10 items-center justify-center rounded-full text-sm font-medium transition-all select-none",
+                        "relative z-10 flex h-9 w-9 sm:h-10 sm:w-10 max-w-full items-center justify-center rounded-full text-xs sm:text-sm font-medium transition-all select-none",
                         disabled &&
                           "cursor-not-allowed text-muted-foreground/35 line-through decoration-muted-foreground/30",
                         !disabled &&
