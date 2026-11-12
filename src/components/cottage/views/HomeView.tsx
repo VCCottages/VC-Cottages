@@ -171,7 +171,7 @@ export default function HomeView() {
                         src={prop.heroImage}
                         onError={(e) => {
                           e.currentTarget.onerror = null;
-                          e.currentTarget.src = "/images/royal-misty/exterior.jpeg";
+                          e.currentTarget.src = "/images/royal-misty/exterior.webp";
                         }}
                         alt={prop.name}
                         className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
