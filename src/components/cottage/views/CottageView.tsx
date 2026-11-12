@@ -76,7 +76,13 @@ export default function CottageView() {
   }, [current.id, current.name]);
 
   const allPhotos = useMemo(() => {
-    return [...dynamicPhotos, ...current.photos];
+    const combined = [...dynamicPhotos, ...current.photos];
+    const seen = new Set<string>();
+    return combined.filter((p) => {
+      if (!p.url || seen.has(p.url)) return false;
+      seen.add(p.url);
+      return true;
+    });
   }, [dynamicPhotos, current.photos]);
 
   useEffect(() => {

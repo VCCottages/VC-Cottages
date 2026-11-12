@@ -61,7 +61,15 @@ export default function GalleryView() {
         caption: img.caption,
         category: (VILLA_CATS.includes(img.category as any) ? img.category : "Exterior") as any,
       }));
-    return [...dynamicItems, ...base];
+    const seen = new Set<string>();
+    const combined: typeof base = [];
+    for (const item of [...dynamicItems, ...base]) {
+      if (item.url && !seen.has(item.url)) {
+        seen.add(item.url);
+        combined.push(item);
+      }
+    }
+    return combined;
   }, [propertyFilter, hostPropertyImages]);
 
   const activeRoomPhotos = useMemo(() => {
@@ -75,9 +83,17 @@ export default function GalleryView() {
       .map((img) => ({
         url: img.url,
         caption: img.caption,
-        group: img.roomGroup || (img.category === "Bathrooms" ? "Bathrooms" : "Ground Floor Rooms"),
+        group: (img.roomGroup === "First Floor Rooms" || img.roomGroup === "Master Suite" ? img.roomGroup : "Ground Floor Rooms") as any,
       }));
-    return [...dynamicRoomItems, ...base];
+    const seen = new Set<string>();
+    const combined: typeof base = [];
+    for (const item of [...dynamicRoomItems, ...base]) {
+      if (item.url && !seen.has(item.url)) {
+        seen.add(item.url);
+        combined.push(item);
+      }
+    }
+    return combined;
   }, [propertyFilter, hostPropertyImages]);
 
   const activeGuestMoments = useMemo(() => {

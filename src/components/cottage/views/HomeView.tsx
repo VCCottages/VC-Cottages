@@ -169,7 +169,10 @@ export default function HomeView() {
                     <div className="relative aspect-16/10 w-full overflow-hidden bg-sand">
                       <img
                         src={prop.heroImage}
-                        onError={hideSelf}
+                        onError={(e) => {
+                          e.currentTarget.onerror = null;
+                          e.currentTarget.src = "/images/royal-misty/exterior.jpeg";
+                        }}
                         alt={prop.name}
                         className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                       />

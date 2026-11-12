@@ -289,12 +289,12 @@ export const PHOTOS_MISTY: Photo[] = [
     category: "Bedrooms",
   },
   {
-    url: "/images/royal-misty/Hall 1.png",
+    url: "/images/royal-misty/hall-1.webp",
     caption: "The grand living hall — sofas, lounge & dining area",
     category: "Living",
   },
   {
-    url: "/images/royal-misty/Hall 2.png",
+    url: "/images/royal-misty/hall-2.webp",
     caption: "Spacious TV lounge & staircase to the first floor",
     category: "Living",
   },
@@ -494,7 +494,7 @@ export const FLOORS_BLOSSOM: Floor[] = [
         bed: "Blossom Sit-out",
         detail: "Double bed · attached bath · step-free garden access",
         rate: 2500,
-        photo: "/images/royal-blossom/GF Bedroom 1.png",
+        photo: "/images/royal-blossom/gf-bedroom-1.webp",
         roomTypeId: "rb-gf-bedroom",
       },
       {
@@ -504,7 +504,7 @@ export const FLOORS_BLOSSOM: Floor[] = [
         bed: "Lawn View",
         detail: "Double bed · attached bath · peaceful garden atmosphere",
         rate: 2500,
-        photo: "/images/royal-blossom/GF Bedroom 2.png",
+        photo: "/images/royal-blossom/gf-bedroom-2.webp",
         roomTypeId: "rb-gf-bedroom",
       },
     ],
@@ -521,7 +521,7 @@ export const FLOORS_BLOSSOM: Floor[] = [
         bed: "Valley Mist View",
         detail: "Cosy double with a private balcony · mist & hills view · attached bath",
         rate: 3000,
-        photo: "/images/royal-blossom/FF Bedroom 1.png",
+        photo: "/images/royal-blossom/ff-bedroom-1.webp",
         roomTypeId: "rb-ff-balcony",
       },
       {
@@ -531,7 +531,7 @@ export const FLOORS_BLOSSOM: Floor[] = [
         bed: "Mountain View",
         detail: "Warm Nilgiris light · private balcony · attached bathroom",
         rate: 3000,
-        photo: "/images/royal-blossom/FF Bedroom 2.png",
+        photo: "/images/royal-blossom/ff-bedroom-2.webp",
         roomTypeId: "rb-ff-balcony",
       },
     ],
@@ -540,125 +540,220 @@ export const FLOORS_BLOSSOM: Floor[] = [
 
 export const PHOTOS_BLOSSOM: Photo[] = [
   {
-    url: "/images/royal-blossom/Exterior.png",
+    url: "/images/royal-blossom/exterior.webp",
     caption: "VC Royal Blossom Villa — scenic hillside facade amidst Nilgiris tea estates",
     category: "Exterior",
   },
   {
-    url: "/images/royal-blossom/terrace front view.png",
-    caption: "Front terrace panorama overlooking the rolling valleys and green mountains",
+    url: "/images/royal-blossom/exterior-night.webp",
+    caption: "Atmospheric evening illumination across the villa and lawns",
+    category: "Exterior",
+  },
+  {
+    url: "/images/royal-blossom/villa-front-view.webp",
+    caption: "Front villa architecture surrounded by Coonoor flora",
+    category: "Exterior",
+  },
+  {
+    url: "/images/royal-blossom/villa-side-view.webp",
+    caption: "Side facade showcasing private balconies and garden level",
+    category: "Exterior",
+  },
+  {
+    url: "/images/royal-blossom/villa-view-ff.webp",
+    caption: "First-floor balcony and bedroom elevation",
+    category: "Exterior",
+  },
+  {
+    url: "/images/royal-blossom/drone-view-top.webp",
+    caption: "Aerial top-down drone view of the villa and private grounds",
     category: "Views & Outdoor",
   },
   {
-    url: "/images/royal-blossom/GF Living Area.png",
-    caption: "Spacious ground-floor living area & lounge for family gatherings",
-    category: "Living",
-  },
-  {
-    url: "/images/royal-blossom/GF Bedroom 1.png",
-    caption: "Deluxe Garden Bedroom 1 — bright, step-free with warm Nilgiris lighting",
-    category: "Bedrooms",
-  },
-  {
-    url: "/images/royal-blossom/GF Bedroom 1 Bathroom.png",
-    caption: "Deluxe Garden Bedroom 1 — attached bathroom with 24×7 hot water",
-    category: "Bathrooms",
-  },
-  {
-    url: "/images/royal-blossom/GF Bedroom 2.png",
-    caption: "Deluxe Garden Bedroom 2 — peaceful garden views and plush double bed",
-    category: "Bedrooms",
-  },
-  {
-    url: "/images/royal-blossom/GF Bedroom 2 Bathroom.png",
-    caption: "Deluxe Garden Bedroom 2 — modern attached bathroom fittings",
-    category: "Bathrooms",
-  },
-  {
-    url: "/images/royal-blossom/FF Bedroom 1.png",
-    caption: "Super Deluxe Balcony Bedroom 1 — private terrace access with valley mist views",
-    category: "Bedrooms",
-  },
-  {
-    url: "/images/royal-blossom/FF Bedroom 1-2.png",
-    caption: "Super Deluxe Balcony Bedroom 1 — second angle showing wardrobe & in-room comfort",
-    category: "Bedrooms",
-  },
-  {
-    url: "/images/royal-blossom/FF Bedroom 2.png",
-    caption: "Super Deluxe Balcony Bedroom 2 — bright mountain sunrise double bedroom",
-    category: "Bedrooms",
-  },
-  {
-    url: "/images/royal-blossom/FF Terrace view.png",
-    caption: "First-floor terrace panorama — misty tea slopes in the cool morning air",
+    url: "/images/royal-blossom/drone-view-1.webp",
+    caption: "Aerial drone vista — sweeping Nilgiris tea plantation slopes",
     category: "Views & Outdoor",
   },
   {
-    url: "/images/royal-blossom/FF Terrace view 2.png",
-    caption: "First-floor terrace deck — panoramic green hills of Coonoor",
+    url: "/images/royal-blossom/drone-view-2.webp",
+    caption: "Drone perspective overlooking mist-kissed Coonoor mountain ridges",
     category: "Views & Outdoor",
   },
   {
-    url: "/images/royal-blossom/FF Terrace view 3.png",
-    caption: "First-floor terrace viewpoint looking out toward the peaceful valley",
+    url: "/images/royal-blossom/drone-view-3.webp",
+    caption: "Wide aerial view capturing rolling clouds and pristine greenery",
     category: "Views & Outdoor",
   },
   {
-    url: "/images/royal-blossom/terrace view.png",
+    url: "/images/royal-blossom/drone-view-4.webp",
+    caption: "Hilltop setting nestled quietly within Bengal 7 Acre",
+    category: "Views & Outdoor",
+  },
+  {
+    url: "/images/royal-blossom/drone-view-5.webp",
+    caption: "Expansive green valley views surrounding the property",
+    category: "Views & Outdoor",
+  },
+  {
+    url: "/images/royal-blossom/drone-view-6.webp",
+    caption: "Bird's-eye panorama of VC Royal Blossom Villa",
+    category: "Views & Outdoor",
+  },
+  {
+    url: "/images/royal-blossom/terrace-front-view.webp",
+    caption: "Front terrace panorama overlooking rolling valleys and green mountains",
+    category: "Views & Outdoor",
+  },
+  {
+    url: "/images/royal-blossom/terrace-view.webp",
     caption: "Panoramic terrace view deck — breathtaking 360° Nilgiris vistas",
     category: "Views & Outdoor",
   },
   {
-    url: "/images/royal-blossom/terrace side view.png",
+    url: "/images/royal-blossom/terrace-side-view.webp",
     caption: "Side terrace vantage point with cool mountain breeze",
     category: "Views & Outdoor",
   },
   {
-    url: "/images/royal-blossom/terrace back view.png",
+    url: "/images/royal-blossom/terrace-back-view.webp",
     caption: "Rear terrace view surrounded by tall trees and lush vegetation",
     category: "Views & Outdoor",
+  },
+  {
+    url: "/images/royal-blossom/terrace-view-top.webp",
+    caption: "Upper terrace vantage point overlooking tea hills and blue skies",
+    category: "Views & Outdoor",
+  },
+  {
+    url: "/images/royal-blossom/ff-terrace-view.webp",
+    caption: "First-floor terrace panorama — misty tea slopes in the cool morning air",
+    category: "Views & Outdoor",
+  },
+  {
+    url: "/images/royal-blossom/ff-terrace-view-2.webp",
+    caption: "First-floor terrace deck — panoramic green hills of Coonoor",
+    category: "Views & Outdoor",
+  },
+  {
+    url: "/images/royal-blossom/ff-terrace-view-3.webp",
+    caption: "First-floor terrace viewpoint looking out toward the peaceful valley",
+    category: "Views & Outdoor",
+  },
+  {
+    url: "/images/royal-blossom/gf-living-area.webp",
+    caption: "Spacious ground-floor living area & lounge for family gatherings",
+    category: "Living",
+  },
+  {
+    url: "/images/royal-blossom/gf-living-2.webp",
+    caption: "Cozy sofa seating and living lounge for evening tea and board games",
+    category: "Living",
+  },
+  {
+    url: "/images/royal-blossom/gf-bedroom-1.webp",
+    caption: "Deluxe Garden Bedroom 1 — bright, step-free with warm Nilgiris lighting",
+    category: "Bedrooms",
+  },
+  {
+    url: "/images/royal-blossom/gf-bedroom-1-bathroom.webp",
+    caption: "Deluxe Garden Bedroom 1 — attached bathroom with 24×7 hot water",
+    category: "Bathrooms",
+  },
+  {
+    url: "/images/royal-blossom/gf-bedroom-2.webp",
+    caption: "Deluxe Garden Bedroom 2 — peaceful garden views and plush double bed",
+    category: "Bedrooms",
+  },
+  {
+    url: "/images/royal-blossom/gf-bedroom-2-alt.webp",
+    caption: "Deluxe Garden Bedroom 2 — second angle showing bed and wardrobe",
+    category: "Bedrooms",
+  },
+  {
+    url: "/images/royal-blossom/gf-bedroom-2-bathroom.webp",
+    caption: "Deluxe Garden Bedroom 2 — modern attached bathroom fittings",
+    category: "Bathrooms",
+  },
+  {
+    url: "/images/royal-blossom/ff-bedroom-1.webp",
+    caption: "Super Deluxe Balcony Bedroom 1 — private terrace access with valley mist views",
+    category: "Bedrooms",
+  },
+  {
+    url: "/images/royal-blossom/ff-bedroom-1-wardrobe.webp",
+    caption: "Super Deluxe Balcony Bedroom 1 — wardrobe & in-room comfort",
+    category: "Bedrooms",
+  },
+  {
+    url: "/images/royal-blossom/ff-bedroom-1-alt.webp",
+    caption: "Super Deluxe Balcony Bedroom 1 — wide angle room interior",
+    category: "Bedrooms",
+  },
+  {
+    url: "/images/royal-blossom/ff-bedroom-2.webp",
+    caption: "Super Deluxe Balcony Bedroom 2 — bright mountain sunrise double bedroom",
+    category: "Bedrooms",
+  },
+  {
+    url: "/images/royal-blossom/ff-bedroom-2-alt.webp",
+    caption: "Super Deluxe Balcony Bedroom 2 — balcony view double bed",
+    category: "Bedrooms",
   },
 ];
 
 export const ROOM_PHOTOS_BLOSSOM: RoomPhoto[] = [
   {
-    url: "/images/royal-blossom/GF Bedroom 1.png",
+    url: "/images/royal-blossom/gf-bedroom-1.webp",
     caption: "Deluxe Garden Bedroom 1 · Ground floor double bed",
     group: "Ground Floor Rooms",
   },
   {
-    url: "/images/royal-blossom/GF Bedroom 1 Bathroom.png",
+    url: "/images/royal-blossom/gf-bedroom-1-bathroom.webp",
     caption: "Deluxe Garden Bedroom 1 · Attached bathroom & 24×7 hot water",
     group: "Ground Floor Rooms",
   },
   {
-    url: "/images/royal-blossom/GF Bedroom 2.png",
+    url: "/images/royal-blossom/gf-bedroom-2.webp",
     caption: "Deluxe Garden Bedroom 2 · Ground floor garden room",
     group: "Ground Floor Rooms",
   },
   {
-    url: "/images/royal-blossom/GF Bedroom 2 Bathroom.png",
+    url: "/images/royal-blossom/gf-bedroom-2-alt.webp",
+    caption: "Deluxe Garden Bedroom 2 · Bed & wardrobe angle",
+    group: "Ground Floor Rooms",
+  },
+  {
+    url: "/images/royal-blossom/gf-bedroom-2-bathroom.webp",
     caption: "Deluxe Garden Bedroom 2 · Attached bathroom",
     group: "Ground Floor Rooms",
   },
   {
-    url: "/images/royal-blossom/FF Bedroom 1.png",
+    url: "/images/royal-blossom/ff-bedroom-1.webp",
     caption: "Super Deluxe Balcony Bedroom 1 · First floor mist view",
     group: "First Floor Rooms",
   },
   {
-    url: "/images/royal-blossom/FF Bedroom 1-2.png",
+    url: "/images/royal-blossom/ff-bedroom-1-wardrobe.webp",
     caption: "Super Deluxe Balcony Bedroom 1 · Room interior & wardrobe",
     group: "First Floor Rooms",
   },
   {
-    url: "/images/royal-blossom/FF Bedroom 2.png",
+    url: "/images/royal-blossom/ff-bedroom-1-alt.webp",
+    caption: "Super Deluxe Balcony Bedroom 1 · Alternate angle",
+    group: "First Floor Rooms",
+  },
+  {
+    url: "/images/royal-blossom/ff-bedroom-2.webp",
     caption: "Super Deluxe Balcony Bedroom 2 · First floor mountain view",
     group: "First Floor Rooms",
   },
   {
-    url: "/images/royal-blossom/FF Terrace view.png",
+    url: "/images/royal-blossom/ff-bedroom-2-alt.webp",
+    caption: "Super Deluxe Balcony Bedroom 2 · Balcony view bed",
+    group: "First Floor Rooms",
+  },
+  {
+    url: "/images/royal-blossom/ff-terrace-view.webp",
     caption: "Super Deluxe Balcony · Private terrace vista over tea slopes",
     group: "First Floor Rooms",
   },
@@ -666,24 +761,29 @@ export const ROOM_PHOTOS_BLOSSOM: RoomPhoto[] = [
 
 export const GUEST_MOMENTS_BLOSSOM: GuestMoment[] = [
   {
-    url: "/images/royal-blossom/terrace view.png",
-    caption: "Golden morning light sweeping across the Nilgiris from the terrace deck — Shared by Rajesh K.",
+    url: "/images/royal-blossom/drone-view-1.webp",
+    caption: "Breathtaking drone capture of the villa nestled in the Coonoor tea hills — Shared by Rajesh K.",
     guest: "Rajesh K.",
   },
   {
-    url: "/images/royal-blossom/FF Terrace view 2.png",
-    caption: "Waking up to rolling clouds and fresh mountain tea on the balcony — Shared by Tanvi & Harish",
+    url: "/images/royal-blossom/exterior-night.webp",
+    caption: "Magical warm evenings under the Nilgiris starlit sky — Shared by Tanvi & Harish",
     guest: "Tanvi & Harish",
   },
   {
-    url: "/images/royal-blossom/Exterior.png",
-    caption: "Our peaceful family holiday at VC Royal Blossom Villa — Shared by Sangeetha M.",
+    url: "/images/royal-blossom/terrace-view.webp",
+    caption: "Golden morning tea on the panoramic terrace deck — Shared by Sangeetha M.",
     guest: "Sangeetha M.",
   },
   {
-    url: "/images/royal-blossom/GF Living Area.png",
+    url: "/images/royal-blossom/gf-living-area.webp",
     caption: "Cozy evenings relaxing together in the spacious living lounge — Shared by Arvind & Group",
     guest: "Arvind & Group",
+  },
+  {
+    url: "/images/royal-blossom/ff-terrace-view-2.webp",
+    caption: "Waking up to rolling mist and mountain breezes from the first-floor balcony — Shared by Naveen & Family",
+    guest: "Naveen & Family",
   },
 ];
 
@@ -790,8 +890,8 @@ export const PROPERTY_BLOSSOM: Property = {
   },
   roomTypes: ROOM_TYPES_BLOSSOM,
   floors: FLOORS_BLOSSOM,
-  heroImage: "/images/royal-blossom/Exterior.png",
-  heroImageHover: "/images/royal-blossom/terrace front view.png",
+  heroImage: "/images/royal-blossom/exterior.webp",
+  heroImageHover: "/images/royal-blossom/exterior-night.webp",
   photos: PHOTOS_BLOSSOM,
   roomPhotos: ROOM_PHOTOS_BLOSSOM,
   guestMoments: GUEST_MOMENTS_BLOSSOM,
