@@ -86,7 +86,8 @@ export async function POST(req: NextRequest) {
         // Fetch external iCal feed with timeout
         const response = await fetch(feed.icsUrl, {
           headers: {
-            "User-Agent": "Mozilla/5.0 (compatible; VCCottages-ChannelSync/2.0)",
+            "User-Agent":
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
             Accept: "text/calendar, text/plain, */*",
           },
           cache: "no-store",
