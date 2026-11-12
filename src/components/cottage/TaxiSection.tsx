@@ -36,7 +36,7 @@ export default function TaxiSection() {
             )}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:brightness-105"
+            className="w-full sm:w-auto justify-center inline-flex items-center gap-2 rounded-full bg-[#25D366] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:brightness-105 active:scale-95"
           >
             <MessageCircle className="h-4 w-4" /> Ask for taxi fares
           </a>

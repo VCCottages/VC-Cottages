@@ -28,7 +28,7 @@ import {
   Mountain, Flame, Wifi, ChefHat, Car, UtensilsCrossed, BedDouble, ShowerHead,
   FlameKindling, Trees, Dog, WashingMachine, Music, Sparkles, ChevronDown, ShieldCheck,
   Clock, MapPin, CalendarCheck, Users, BadgeCheck, Leaf, X, Tv, Telescope, KeyRound,
-  Building2,
+  Building2, Images, Maximize2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -150,15 +150,18 @@ export default function CottageView() {
           className="group relative block w-full overflow-hidden rounded-2xl"
           aria-label="Open photo gallery"
         >
-          { }
           <img
             src={main.url}
             alt={main.caption}
             className="h-64 w-full object-cover transition duration-500 group-hover:scale-[1.02] sm:h-96"
           />
-          <span className="absolute inset-0 bg-gradient-to-t from-[#142a1d]/40 to-transparent" />
-          <span className="absolute bottom-4 left-4 rounded-full bg-cream/90 px-4 py-1.5 text-xs font-semibold text-bark backdrop-blur">
+          <span className="absolute inset-0 bg-gradient-to-t from-[#142a1d]/50 via-transparent to-transparent" />
+          <span className="absolute bottom-3 left-3 sm:bottom-4 sm:left-4 max-w-[calc(100%-110px)] sm:max-w-none truncate rounded-full bg-cream/90 px-3.5 py-1.5 text-xs font-semibold text-bark backdrop-blur">
             {main.caption}
+          </span>
+          <span className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 flex items-center gap-1.5 rounded-full bg-bark/85 text-cream border border-white/20 px-3.5 py-1.5 text-xs font-semibold shadow-lg backdrop-blur transition hover:bg-bark active:scale-95">
+            <Images className="h-3.5 w-3.5 text-gold" />
+            <span>View all ({allPhotos.length})</span>
           </span>
         </button>
         <div className="mt-2 grid grid-cols-3 gap-2 sm:mt-3 sm:gap-3">
@@ -178,7 +181,7 @@ export default function CottageView() {
                 className="h-24 w-full object-cover transition duration-500 group-hover:scale-105 sm:h-44"
               />
               {i === side.length - 1 && allPhotos.length > 5 && (
-                <span className="absolute inset-0 flex items-center justify-center bg-bark/50 text-sm font-semibold text-cream backdrop-blur-[2px]">
+                <span className="absolute inset-0 flex items-center justify-center bg-bark/55 text-xs sm:text-sm font-semibold text-cream backdrop-blur-[2px]">
                   +{allPhotos.length - 5} photos
                 </span>
               )}
@@ -188,12 +191,18 @@ export default function CottageView() {
       </section>
 
       {/* ── 360° virtual tour (only shown if property has panorama) ── */}
-      {current.panoramaEmbed && <PanoramaCard />}
+      {current.panoramaEmbed && (
+        <PanoramaCard
+          embedUrl={current.panoramaEmbed}
+          posterUrl={current.panoramaPoster}
+          title={`${current.shortName} · 360° Rooftop & Hills View`}
+        />
+      )}
 
-      <div className="mt-10 grid gap-12 lg:grid-cols-[1fr_380px]">
+      <div className="mt-8 sm:mt-10 grid gap-10 lg:grid-cols-[1fr_380px]">
         {/* ── Main column ── */}
         <div>
-          <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1 rounded-full bg-pine-soft px-3 py-1 text-xs font-semibold text-pine">
@@ -203,18 +212,18 @@ export default function CottageView() {
                   <Leaf className="h-3.5 w-3.5" /> {current.propertyType}
                 </span>
               </div>
-              <h1 className="mt-3 font-display text-3xl font-semibold text-bark sm:text-4xl">
+              <h1 className="mt-3 font-display text-2xl sm:text-4xl font-semibold text-bark">
                 {current.name}
               </h1>
-              <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+              <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm text-muted-foreground">
                 <span className="inline-flex items-center gap-1">
                   <MapPin className="h-4 w-4" /> {current.location}
                 </span>
                 <RatingBadge rating={current.rating} reviewCount={current.reviewCount} />
               </p>
             </div>
-            <div className="flex items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3">
-              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-ember font-display text-lg font-bold text-primary-foreground">
+            <div className="flex items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3 shrink-0">
+              <span className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full bg-ember font-display text-base sm:text-lg font-bold text-primary-foreground">
                 {current.host.initials}
               </span>
               <div>
@@ -227,35 +236,40 @@ export default function CottageView() {
             </div>
           </div>
 
-          <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 border-y border-border py-4 text-sm font-medium text-cocoa">
-            <span className="inline-flex items-center gap-2">
-              <Users className="h-4 w-4 text-ember" /> Up to {current.maxGuests} guests
-            </span>
-            <span className="inline-flex items-center gap-2">
-              <BedDouble className="h-4 w-4 text-ember" /> {current.bedrooms} bedrooms · {current.beds} beds
-            </span>
-            <span className="inline-flex items-center gap-2">
-              <ShowerHead className="h-4 w-4 text-ember" /> {current.baths} attached bathrooms
-            </span>
-            <span className="inline-flex items-center gap-2">
-              <CalendarCheck className="h-4 w-4 text-ember" /> Check-in {current.checkInWindow} · check-out {current.checkOutTime}
-            </span>
+          {/* Key Specs: 2-column grid on mobile, flex on desktop */}
+          <div className="mt-5 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-x-5 sm:gap-y-2 border-y border-border py-4 text-xs sm:text-sm font-medium text-cocoa">
+            <div className="flex items-center gap-2 rounded-xl bg-sand/40 p-2 sm:bg-transparent sm:p-0">
+              <Users className="h-4 w-4 text-ember shrink-0" />
+              <span className="truncate">Up to {current.maxGuests} guests</span>
+            </div>
+            <div className="flex items-center gap-2 rounded-xl bg-sand/40 p-2 sm:bg-transparent sm:p-0">
+              <BedDouble className="h-4 w-4 text-ember shrink-0" />
+              <span className="truncate">{current.bedrooms} beds · {current.beds} beds</span>
+            </div>
+            <div className="flex items-center gap-2 rounded-xl bg-sand/40 p-2 sm:bg-transparent sm:p-0">
+              <ShowerHead className="h-4 w-4 text-ember shrink-0" />
+              <span className="truncate">{current.baths} attached baths</span>
+            </div>
+            <div className="flex items-center gap-2 rounded-xl bg-sand/40 p-2 sm:bg-transparent sm:p-0 col-span-2 sm:col-span-1">
+              <CalendarCheck className="h-4 w-4 text-ember shrink-0" />
+              <span className="truncate">In {current.checkInWindow} · Out {current.checkOutTime}</span>
+            </div>
           </div>
 
           {/* Highlights */}
-          <section className="mt-10">
-            <h2 className="font-display text-2xl font-semibold text-bark">What makes it special</h2>
-            <div className="mt-5 grid gap-5 sm:grid-cols-2">
+          <section className="mt-8 sm:mt-10">
+            <h2 className="font-display text-xl sm:text-2xl font-semibold text-bark">What makes it special</h2>
+            <div className="mt-4 sm:mt-5 grid gap-3 sm:gap-5 sm:grid-cols-2">
               {HIGHLIGHTS.map((h) => {
                 const Icon = HIGHLIGHT_ICONS[h.icon] ?? Sparkles;
                 return (
-                  <div key={h.title} className="flex gap-4 rounded-xl bg-sand/50 p-4">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-card text-ember shadow-sm">
+                  <div key={h.title} className="flex gap-3.5 rounded-xl bg-sand/50 p-3.5 sm:p-4">
+                    <div className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-lg bg-card text-ember shadow-xs">
                       <Icon className="h-5 w-5" />
                     </div>
                     <div>
                       <h3 className="text-sm font-semibold text-bark">{h.title}</h3>
-                      <p className="mt-1 text-sm leading-relaxed text-cocoa">{h.text}</p>
+                      <p className="mt-1 text-xs sm:text-sm leading-relaxed text-cocoa">{h.text}</p>
                     </div>
                   </div>
                 );
@@ -264,10 +278,10 @@ export default function CottageView() {
           </section>
 
           {/* Description */}
-          <section className="mt-10">
-            <h2 className="font-display text-2xl font-semibold text-bark">About this space</h2>
-            <p className="mt-4 leading-relaxed text-cocoa">{current.description}</p>
-            <p className="mt-4 leading-relaxed text-cocoa">
+          <section className="mt-8 sm:mt-10">
+            <h2 className="font-display text-xl sm:text-2xl font-semibold text-bark">About this space</h2>
+            <p className="mt-3 leading-relaxed text-cocoa text-sm sm:text-base">{current.description}</p>
+            <p className="mt-3 leading-relaxed text-cocoa text-sm sm:text-base">
               The retreat sleeps up to {current.maxGuests} across {current.bedrooms} comfortable bedrooms — and
               every bedroom has its own attached bathroom and toilet, so nobody queues in
               the morning. Rooms are finished in warm woods: comfy double
@@ -280,27 +294,49 @@ export default function CottageView() {
           </section>
 
           {/* Bedrooms & Layout */}
-          <section className="mt-10">
-            <h2 className="font-display text-2xl font-semibold text-bark">Bedrooms &amp; Layout</h2>
-            <div className="mt-5 space-y-5">
+          <section className="mt-8 sm:mt-10">
+            <h2 className="font-display text-xl sm:text-2xl font-semibold text-bark">Bedrooms &amp; Layout</h2>
+            <div className="mt-4 sm:mt-5 space-y-4 sm:space-y-5">
               {current.floors.map((fl) => (
-                <div key={fl.id} className="rounded-2xl border border-border bg-card p-5">
+                <div key={fl.id} className="rounded-2xl border border-border bg-card p-4 sm:p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
-                    <h3 className="font-display text-lg font-bold text-bark">{fl.label}</h3>
+                    <h3 className="font-display text-base sm:text-lg font-bold text-bark">{fl.label}</h3>
                     <span className="text-xs text-muted-foreground">{fl.tagline}</span>
                   </div>
-                  <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  <div className="mt-3 sm:mt-4 grid gap-3 sm:grid-cols-2">
                     {fl.rooms.map((rm) => (
-                      <div key={rm.id} className="flex gap-3 rounded-xl border border-border/80 bg-sand/30 p-3">
-                        <img
-                          src={rm.photo}
-                          alt={rm.label}
-                          className="h-20 w-24 rounded-lg object-cover shrink-0"
-                        />
-                        <div className="min-w-0">
+                      <div key={rm.id} className="flex gap-3 rounded-xl border border-border/80 bg-sand/30 p-2.5 sm:p-3 items-center">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const foundIdx = allPhotos.findIndex((p) => p.url === rm.photo);
+                            if (foundIdx >= 0) {
+                              openLightbox(foundIdx);
+                            } else {
+                              setLightboxPhotos([
+                                ...allPhotos,
+                                { url: rm.photo, caption: `${rm.label} · ${fl.label} · ₹${rm.rate.toLocaleString("en-IN")}/night` }
+                              ]);
+                              openLightbox(allPhotos.length);
+                            }
+                          }}
+                          className="group relative shrink-0 rounded-lg overflow-hidden focus:outline-hidden focus:ring-2 focus:ring-gold"
+                          title={`View photo of ${rm.label}`}
+                          aria-label={`View photo of ${rm.label}`}
+                        >
+                          <img
+                            src={rm.photo}
+                            alt={rm.label}
+                            className="h-20 w-20 sm:w-24 rounded-lg object-cover transition-transform group-hover:scale-105"
+                          />
+                          <span className="absolute bottom-1 right-1 flex h-5 w-5 sm:h-6 sm:w-6 items-center justify-center rounded-full bg-black/70 text-white backdrop-blur shadow-xs">
+                            <Maximize2 className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+                          </span>
+                        </button>
+                        <div className="min-w-0 flex-1">
                           <h4 className="text-sm font-bold text-bark truncate">{rm.label}</h4>
-                          <p className="text-xs text-muted-foreground">{rm.bed}</p>
-                          <p className="mt-1 text-xs font-semibold text-ember">₹{rm.rate.toLocaleString("en-IN")}/night</p>
+                          <p className="text-xs text-muted-foreground truncate">{rm.bed}</p>
+                          <p className="mt-0.5 text-xs font-semibold text-ember">₹{rm.rate.toLocaleString("en-IN")}/night</p>
                           <p className="mt-0.5 text-[11px] text-cocoa line-clamp-1">{rm.detail}</p>
                         </div>
                       </div>
@@ -312,11 +348,11 @@ export default function CottageView() {
           </section>
 
           {/* Amenities */}
-          <section className="mt-10">
-            <h2 className="font-display text-2xl font-semibold text-bark">
+          <section className="mt-8 sm:mt-10">
+            <h2 className="font-display text-xl sm:text-2xl font-semibold text-bark">
               What this place offers
             </h2>
-            <div className="mt-5 grid gap-x-8 gap-y-4 sm:grid-cols-2">
+            <div className="mt-4 sm:mt-5 grid gap-x-8 gap-y-3.5 sm:grid-cols-2">
               {(showAllAmenities ? AMENITIES : AMENITIES.slice(0, 8)).map((a) => {
                 const Icon = AMENITY_ICONS[a.icon] ?? Sparkles;
                 return (
@@ -332,7 +368,7 @@ export default function CottageView() {
             </div>
             <button
               onClick={() => setShowAllAmenities(!showAllAmenities)}
-              className="mt-6 inline-flex items-center gap-1.5 rounded-full border border-bark px-5 py-2.5 text-sm font-semibold text-bark transition hover:bg-sand"
+              className="mt-6 flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-full border border-bark px-5 py-2.5 text-sm font-semibold text-bark transition hover:bg-sand"
             >
               {showAllAmenities ? "Show less" : `Show all ${AMENITIES.length} amenities`}
               <ChevronDown className={cn("h-4 w-4 transition-transform", showAllAmenities && "rotate-180")} />
@@ -396,10 +432,10 @@ export default function CottageView() {
           </section>
 
           {/* Reviews */}
-          <section className="mt-12">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+          <section className="mt-10 sm:mt-12">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div>
-                <h2 className="font-display text-2xl font-semibold text-bark">
+                <h2 className="font-display text-xl sm:text-2xl font-semibold text-bark">
                   <Stars rating={5} className="mr-2 inline-flex" />
                   {current.rating} · {current.reviewCount} reviews
                 </h2>
@@ -410,7 +446,7 @@ export default function CottageView() {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   onClick={() => setView("reviews")}
-                  className="rounded-full bg-gradient-to-r from-[#d4af37] via-[#f3c959] to-[#c88a1b] px-4 py-2 text-xs font-bold text-[#140e04] shadow-xs hover:brightness-105 active:scale-95 transition-all"
+                  className="flex-1 sm:flex-initial text-center rounded-full bg-gradient-to-r from-[#d4af37] via-[#f3c959] to-[#c88a1b] px-4 py-2 text-xs font-bold text-[#140e04] shadow-xs hover:brightness-105 active:scale-95 transition-all"
                 >
                   Write a Review
                 </button>
@@ -418,18 +454,18 @@ export default function CottageView() {
                   href={current.googleReviewUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground hover:bg-muted transition-colors"
+                  className="flex-1 sm:flex-initial text-center rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground hover:bg-muted transition-colors"
                 >
                   Review on Google ↗
                 </a>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-pine-soft px-3 py-1 text-xs font-semibold text-pine">
+                <span className="w-full sm:w-auto justify-center inline-flex items-center gap-1.5 rounded-full bg-pine-soft px-3 py-1 text-xs font-semibold text-pine">
                   <Flame className="h-3.5 w-3.5" /> Booked {current.bookedTimesThisMonth}× this month
                 </span>
               </div>
             </div>
-            <div className="mt-6 grid gap-5 sm:grid-cols-2">
+            <div className="mt-6 grid gap-4 sm:gap-5 sm:grid-cols-2">
               {(showAllReviews ? REVIEWS : REVIEWS.slice(0, 4)).map((r) => (
-                <figure key={r.name} className="rounded-2xl border border-border bg-card p-6 shadow-2xs">
+                <figure key={r.name} className="rounded-2xl border border-border bg-card p-4 sm:p-6 shadow-2xs">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                       <span
@@ -445,7 +481,7 @@ export default function CottageView() {
                     </div>
                     <Stars rating={r.rating} />
                   </div>
-                  <blockquote className="mt-4 text-xs sm:text-sm leading-relaxed text-foreground/85 border-l-2 border-gold/40 pl-3 italic">
+                  <blockquote className="mt-3 sm:mt-4 text-xs sm:text-sm leading-relaxed text-foreground/85 border-l-2 border-gold/40 pl-3 italic">
                     “{r.text}”
                   </blockquote>
                 </figure>
@@ -454,7 +490,7 @@ export default function CottageView() {
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <button
                 onClick={() => setView("reviews")}
-                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card hover:bg-muted px-5 py-2.5 text-sm font-semibold text-foreground transition-colors shadow-2xs"
+                className="w-full sm:w-auto justify-center inline-flex items-center gap-1.5 rounded-full border border-border bg-card hover:bg-muted px-5 py-2.5 text-sm font-semibold text-foreground transition-colors shadow-2xs"
               >
                 Explore all customer &amp; Google reviews →
               </button>
