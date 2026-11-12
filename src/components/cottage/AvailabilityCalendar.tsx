@@ -311,18 +311,18 @@ export default function AvailabilityCalendar({
 
         {/* Quick getaway presets chips (Mobile-friendly shortcuts) */}
         {presets.length > 0 && !checkOut && (
-          <div className="mt-3 flex w-full max-w-full min-w-0 items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
-            <span className="shrink-0 flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-              <Sparkles className="h-3 w-3 text-gold-deep" /> Quick:
+          <div className="mt-3.5 flex w-full max-w-full min-w-0 items-center gap-2 overflow-x-auto py-1 no-scrollbar">
+            <span className="shrink-0 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-gold-deep">
+              <Sparkles className="h-3.5 w-3.5 text-gold-deep shrink-0" /> Quick:
             </span>
             {presets.map((p) => (
               <button
                 key={p.id}
                 type="button"
                 onClick={() => applyPreset(p)}
-                className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border bg-sand/50 px-2.5 py-1 text-xs font-semibold text-bark transition hover:border-gold hover:bg-sand active:scale-95"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-sand/60 px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-bark shadow-2xs transition hover:border-gold hover:bg-sand active:scale-95"
               >
-                <span>{p.icon}</span>
+                <span className="text-sm">{p.icon}</span>
                 <span>{p.label}</span>
               </button>
             ))}
@@ -348,42 +348,42 @@ export default function AvailabilityCalendar({
 
       {/* ── Month Navigation & Quick-Jump Tabs ── */}
       {/* Mobile view: Jump buttons & month arrow controls */}
-      <div className="mt-4 flex w-full max-w-full items-center justify-between gap-2 sm:hidden">
-        <div className="flex flex-1 min-w-0 items-center gap-1 overflow-x-auto no-scrollbar">
+      <div className="mt-4 flex w-full max-w-full items-center justify-between gap-2.5 sm:hidden">
+        <div className="flex flex-1 min-w-0 items-center gap-1.5 overflow-x-auto py-1 no-scrollbar">
           {quickMonths.map((qm) => (
             <button
               key={qm.label}
               type="button"
               onClick={() => setCursor(qm.date)}
               className={cn(
-                "shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap transition-all",
+                "shrink-0 rounded-full px-3.5 py-1.5 text-xs sm:text-sm font-bold whitespace-nowrap transition-all shadow-2xs",
                 qm.isCurrent
-                  ? "bg-bark text-cream shadow-2xs"
-                  : "bg-sand/60 text-cocoa hover:bg-sand"
+                  ? "bg-bark text-cream shadow-xs scale-[1.02] ring-1 ring-gold/40"
+                  : "bg-sand/70 text-cocoa hover:bg-sand hover:text-bark"
               )}
             >
               {qm.shortLabel}
             </button>
           ))}
         </div>
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0 pl-1">
           <button
             type="button"
             onClick={() => canGoBack && setCursor(addMonths(cursor, -1))}
             disabled={!canGoBack}
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card transition hover:bg-sand disabled:opacity-30"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-bark shadow-2xs transition hover:bg-sand disabled:opacity-30 active:scale-95"
             aria-label="Previous month"
           >
-            <ChevronLeft className="h-4 w-4" />
+            <ChevronLeft className="h-4.5 w-4.5" />
           </button>
           <button
             type="button"
             onClick={() => canGoForward && setCursor(addMonths(cursor, 1))}
             disabled={!canGoForward}
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card transition hover:bg-sand disabled:opacity-30"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-bark shadow-2xs transition hover:bg-sand disabled:opacity-30 active:scale-95"
             aria-label="Next month"
           >
-            <ChevronRight className="h-4 w-4" />
+            <ChevronRight className="h-4.5 w-4.5" />
           </button>
         </div>
       </div>
@@ -406,10 +406,10 @@ export default function AvailabilityCalendar({
               type="button"
               onClick={() => setCursor(qm.date)}
               className={cn(
-                "rounded-full px-3.5 py-1 text-xs font-semibold transition-all",
+                "rounded-full px-4 py-1.5 text-xs font-semibold transition-all",
                 qm.isCurrent
                   ? "bg-bark text-cream shadow-xs"
-                  : "bg-sand/50 text-cocoa hover:bg-sand"
+                  : "bg-sand/60 text-cocoa hover:bg-sand hover:text-bark"
               )}
             >
               {qm.label}
