@@ -54,7 +54,7 @@ export default function HomeView() {
   const current = getProperty(selectedPropertyId);
 
   return (
-    <div className="anim-fade-up w-full max-w-full min-w-0 overflow-x-clip">
+    <div className="anim-fade-up w-full max-w-full min-w-0 overflow-x-hidden">
       {/* ── Hero — Exterior.jpeg by default, exterior-2.jpeg on hover ── */}
       <section className="group relative grain min-h-[78vh] sm:min-h-[86vh] w-full max-w-full overflow-hidden">
         <img

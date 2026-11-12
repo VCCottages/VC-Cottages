@@ -175,10 +175,14 @@ export default function VisitorAuthButton({ compact = false }: { compact?: boole
       onClick={handleSignIn}
       disabled={signingIn}
       title="Sign in with Google (Optional)"
-      className="inline-flex h-9 sm:h-10 shrink-0 whitespace-nowrap items-center gap-2 rounded-full border border-border bg-background px-3 sm:px-3.5 text-xs font-semibold text-bark shadow-2xs transition hover:bg-sand hover:text-bark active:scale-95 disabled:opacity-50"
+      aria-label="Sign in with Google"
+      className={cn(
+        "inline-flex shrink-0 items-center justify-center rounded-full border border-border bg-background text-bark shadow-2xs transition hover:bg-sand hover:text-bark active:scale-95 disabled:opacity-50",
+        compact ? "h-9 w-9 p-0" : "h-9 sm:h-10 gap-2 px-3 sm:px-3.5 text-xs font-semibold whitespace-nowrap"
+      )}
     >
-      <GoogleIcon className="h-3.5 w-3.5 shrink-0" />
-      <span className="whitespace-nowrap">Sign in</span>
+      <GoogleIcon className="h-4 w-4 shrink-0" />
+      {!compact && <span className="whitespace-nowrap">Sign in</span>}
     </button>
   );
 }

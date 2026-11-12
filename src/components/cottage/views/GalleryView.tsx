@@ -169,7 +169,7 @@ export default function GalleryView() {
         : activeGuestMoments.length + guestUploads.length;
 
   return (
-    <div className="anim-fade-up mx-auto max-w-6xl px-3 sm:px-6 py-8 sm:py-12 w-full max-w-full min-w-0 overflow-x-clip">
+    <div className="anim-fade-up mx-auto max-w-6xl px-3 sm:px-6 py-8 sm:py-12 w-full max-w-full min-w-0 overflow-x-hidden">
       <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ember">Gallery</p>
       <h1 className="mt-2 font-display text-3xl font-semibold text-bark sm:text-4xl">
         Every corner of our Hilltop Sanctuaries

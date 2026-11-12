@@ -614,7 +614,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
   ], [activeBookingsCount, blocked.length, pendingPayments, newInquiries, isSubscribed, deviceCount, uploads.length, newConfigReqs]);
 
   return (
-    <div className="anim-fade-up mx-auto max-w-6xl px-3 sm:px-6 py-6 sm:py-8 space-y-6 w-full max-w-full min-w-0 overflow-x-clip">
+    <div className="anim-fade-up mx-auto max-w-6xl px-3 sm:px-6 py-6 sm:py-8 space-y-6 w-full max-w-full min-w-0 overflow-x-hidden">
       {/* Top Bar: Title, PWA & Sync Status, Actions */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-5">
         <div>

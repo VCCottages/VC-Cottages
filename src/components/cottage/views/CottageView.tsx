@@ -122,7 +122,7 @@ export default function CottageView() {
   const side = allPhotos.slice(1, 6);
 
   return (
-    <div className="mx-auto max-w-6xl px-3 sm:px-6 pb-28 pt-6 lg:pb-16 w-full max-w-full min-w-0 overflow-x-clip">
+    <div className="mx-auto max-w-6xl px-3 sm:px-6 pb-28 pt-6 lg:pb-16 w-full max-w-full min-w-0 overflow-x-hidden">
       {/* ── Property Switcher Banner ── */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gold-deep/30 bg-gold-deep/10 p-3 sm:px-5">
         <div className="flex items-center gap-2">

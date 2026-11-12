@@ -42,9 +42,9 @@ export default function Home() {
   }, []);
 
   return (
-    <div className="flex min-h-screen w-full max-w-full flex-col bg-cream overflow-x-clip">
+    <div className="flex min-h-screen w-full max-w-full flex-col bg-cream overflow-x-hidden">
       <Header />
-      <main className="flex-1 w-full max-w-full min-w-0 overflow-x-clip">
+      <main className="flex-1 w-full max-w-full min-w-0 overflow-x-hidden">
         {view === "home" && <HomeView />}
         {view === "cottage" && <CottageView />}
         {view === "gallery" && <GalleryView />}
