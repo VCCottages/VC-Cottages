@@ -224,6 +224,7 @@ export async function POST(req: NextRequest) {
     const booking = await db.booking.create({
       data: {
         confirmationCode,
+        propertyId: propertyId === "vc-royal-blossom" ? "vc-royal-blossom" : "ooty-royal-misty",
         mode: mode === "room" ? "ROOM" : "VILLA",
         roomType: formattedRoomType,
         guestName,
@@ -242,6 +243,7 @@ export async function POST(req: NextRequest) {
         upiRef: upiRef || null,
         paymentStatus: "PENDING", // Reception verifies the UPI payment manually
         status: "CONFIRMED",
+        source: "DIRECT",
         specialRequests: enrichedRequests || null,
       },
     });

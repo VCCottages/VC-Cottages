@@ -220,7 +220,15 @@ export function InteractiveCalendar({
                     {hasVilla && (
                       <div className="flex items-center justify-center sm:justify-start gap-1 rounded bg-emerald-500/15 px-1 sm:px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800 dark:text-emerald-300">
                         <Home className="h-2.5 w-2.5 shrink-0" />
-                        <span className="hidden sm:inline truncate">Villa</span>
+                        <span className="hidden sm:inline truncate">
+                          {occ.villaBooking?.source && occ.villaBooking.source !== "DIRECT"
+                            ? occ.villaBooking.source === "AIRBNB"
+                              ? "Airbnb"
+                              : occ.villaBooking.source === "BOOKING_COM"
+                              ? "Booking"
+                              : occ.villaBooking.source
+                            : "Villa"}
+                        </span>
                       </div>
                     )}
                     {roomCount > 0 && (
@@ -270,6 +278,11 @@ export function InteractiveCalendar({
                     <div className="flex items-center justify-between">
                       <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 dark:text-emerald-300">
                         <Home className="h-3.5 w-3.5" /> Entire Villa Reserved
+                        {selectedOccupancy.villaBooking.source && selectedOccupancy.villaBooking.source !== "DIRECT" && (
+                          <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-bold text-rose-800 dark:text-rose-300 uppercase">
+                            {selectedOccupancy.villaBooking.source}
+                          </span>
+                        )}
                       </span>
                       <span className="font-mono text-[11px] font-semibold text-emerald-700">
                         {selectedOccupancy.villaBooking.confirmationCode}

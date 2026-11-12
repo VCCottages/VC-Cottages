@@ -14,6 +14,7 @@ datasource db {
 model Booking {
   id               String   @id @default(cuid())
   confirmationCode String   @unique
+  propertyId       String   @default("ooty-royal-misty") // ooty-royal-misty | vc-royal-blossom
   mode             String   @default("VILLA") // ROOM | VILLA
   roomType         String?  // ROOM bookings: rate-card label, e.g. "Ground Floor Bedroom"
   guestName        String
@@ -32,12 +33,48 @@ model Booking {
   upiRef           String?  // UPI transaction reference (UTR) typed by the guest
   paymentStatus      String    @default("PENDING") // PENDING (awaiting manual check) | VERIFIED
   status             String    @default("CONFIRMED") // CONFIRMED | CANCELLED
+  source             String    @default("DIRECT") // DIRECT | AIRBNB | BOOKING_COM | AGODA | MAKEMYTRIP | VRBO | OFFLINE | OTHER
+  externalBookingId  String?   // OTA reservation code or iCal UID
+  channelFeedId      String?   // Linked ChannelFeed if imported via iCal
+  channelCommission  Int       @default(0) // Estimated or recorded OTA commission in INR
   cancellationReason String?
   cancelledAt        DateTime?
   specialRequests    String?
   reviewEmailSentAt  DateTime?
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
+
+  channelFeed      ChannelFeed? @relation(fields: [channelFeedId], references: [id], onDelete: SetNull)
+
+  @@index([propertyId])
+  @@index([source])
+  @@index([externalBookingId])
+  @@index([checkIn, checkOut])
+}
+
+model ChannelFeed {
+  id                String    @id @default(cuid())
+  name              String    // e.g. "Airbnb - Misty Villa", "Booking.com - Blossom"
+  propertyId        String    @default("ooty-royal-misty") // ooty-royal-misty | vc-royal-blossom
+  platform          String    @default("AIRBNB") // AIRBNB | BOOKING_COM | AGODA | MAKEMYTRIP | VRBO | OTHER
+  mode              String    @default("VILLA") // VILLA | ROOM
+  roomType          String?   // Optional specific room label if syncing room-level calendar
+  icsUrl            String    @db.Text // External iCal feed URL to poll
+  color             String    @default("#FF5A5F") // Color badge for calendar
+  autoBlock         Boolean   @default(true) // Whether to automatically block dates & create booking
+  commissionPercent Float     @default(18.0) // Estimated OTA commission percentage (for analytics)
+  lastSyncAt        DateTime?
+  lastSyncStatus    String    @default("PENDING") // SUCCESS | ERROR | PENDING
+  lastSyncMessage   String?
+  syncCount         Int       @default(0)
+  isActive          Boolean   @default(true)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  bookings          Booking[]
+
+  @@index([propertyId])
+  @@index([platform])
 }
 
 model BlockedDate {

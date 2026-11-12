@@ -29,12 +29,13 @@ import {
   IndianRupee, Users, X, RotateCcw, Ban, ListChecks, Wrench, CheckCheck, BadgeCheck, Hourglass,
   Camera, ExternalLink, Mail, Send, Eye, EyeOff, ShieldCheck, Download, Search, Filter,
   Phone, MessageSquare, RefreshCw, Smartphone, Bell, BellRing, Wifi, WifiOff, BarChart3,
-  Calendar, EyeIcon, Menu, Star, ImagePlus
+  Calendar, EyeIcon, Menu, Star, ImagePlus, Globe
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { TodaysOperations } from "../admin/TodaysOperations";
 import { InteractiveCalendar } from "../admin/InteractiveCalendar";
 import { AnalyticsTab } from "../admin/AnalyticsTab";
+import { ChannelsTab } from "../admin/ChannelsTab";
 import { PushNotificationCard } from "../admin/PushNotificationCard";
 import { BookingVoucherDialog } from "../admin/BookingVoucherDialog";
 import { EmailTemplateManager } from "../admin/EmailTemplateManager";
@@ -201,6 +202,15 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
   const [timeFilter, setTimeFilter] = useState<"ALL" | "UPCOMING" | "PAST">("ALL");
 
   function getBookingProperty(b: Booking) {
+    if (b.propertyId) {
+      const isBlossom = b.propertyId === "vc-royal-blossom";
+      return {
+        id: isBlossom ? "vc-royal-blossom" : "ooty-royal-misty",
+        name: isBlossom ? "VC Royal Blossom Villa" : "Ooty Royal Misty Retreat",
+        badge: isBlossom ? "Royal Blossom" : "Royal Misty",
+        isBlossom,
+      };
+    }
     const isBlossom =
       b.confirmationCode.startsWith("VC-RB-") ||
       (b.roomType?.toLowerCase().includes("royal blossom") ?? false) ||
@@ -807,6 +817,13 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
             >
               <IndianRupee className="h-4 w-4 text-gold" /> Rates &amp; Seasons
             </TabsTrigger>
+
+            <TabsTrigger
+              value="channels"
+              className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-medium whitespace-nowrap transition-all data-[state=active]:bg-sand data-[state=active]:text-bark data-[state=active]:shadow-xs data-[state=active]:font-semibold text-muted-foreground hover:text-bark hover:bg-sand/50"
+            >
+              <Globe className="h-4 w-4 text-forest" /> Channels &amp; OTA Sync
+            </TabsTrigger>
           </TabsList>
         </div>
 
@@ -926,6 +943,11 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
                         >
                           {getBookingProperty(b).badge}
                         </span>
+                        {b.source && b.source !== "DIRECT" && (
+                          <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700 border border-rose-200 uppercase">
+                            {b.source}
+                          </span>
+                        )}
                       </div>
                       <span
                         className={cn(
@@ -1065,6 +1087,11 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
                           >
                             {b.confirmationCode}
                           </button>
+                          {b.source && b.source !== "DIRECT" && (
+                            <span className="block mt-0.5 w-fit rounded bg-rose-50 px-1.5 py-0.5 text-[9px] font-bold text-rose-700 border border-rose-200 uppercase">
+                              {b.source}
+                            </span>
+                          )}
                         </td>
 
                         <td className="px-4 py-3">
@@ -1318,6 +1345,15 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
         {/* ── TAB: RATES & SEASONAL PRICING ── */}
         <TabsContent value="pricing" className="mt-4">
           <RatesPricingTab hostHeaders={hostHeaders} onRefreshNeeded={() => load(true)} />
+        </TabsContent>
+
+        {/* ── TAB: CHANNELS & OTA SYNC ── */}
+        <TabsContent value="channels" className="mt-4">
+          <ChannelsTab
+            bookings={bookings}
+            onRefreshBookings={() => load(true)}
+            hostHeaders={hostHeaders}
+          />
         </TabsContent>
 
         {/* ── TAB: PROPERTY MEDIA (ADD & REMOVE PROPERTY IMAGES) ── */}

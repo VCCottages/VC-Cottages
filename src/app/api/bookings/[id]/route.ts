@@ -45,6 +45,29 @@ export async function PATCH(
       });
     }
 
+    // Host editing financial or guest details (e.g. recorded OTA payout or guest contact)
+    if (
+      body.totalAmount !== undefined ||
+      body.amountPaid !== undefined ||
+      body.channelCommission !== undefined ||
+      body.guestName !== undefined ||
+      body.guestPhone !== undefined ||
+      body.specialRequests !== undefined
+    ) {
+      const updated = await db.booking.update({
+        where: { id },
+        data: {
+          ...(body.totalAmount !== undefined && { totalAmount: Math.round(Number(body.totalAmount)) }),
+          ...(body.amountPaid !== undefined && { amountPaid: Math.round(Number(body.amountPaid)) }),
+          ...(body.channelCommission !== undefined && { channelCommission: Math.round(Number(body.channelCommission)) }),
+          ...(body.guestName !== undefined && { guestName: String(body.guestName).trim() }),
+          ...(body.guestPhone !== undefined && { guestPhone: String(body.guestPhone).trim() }),
+          ...(body.specialRequests !== undefined && { specialRequests: String(body.specialRequests).trim() }),
+        },
+      });
+      return NextResponse.json({ booking: updated });
+    }
+
     const { status, cancellationReason } = body;
     if (!["CONFIRMED", "CANCELLED"].includes(status)) {
       return NextResponse.json({ error: "Invalid status." }, { status: 400 });

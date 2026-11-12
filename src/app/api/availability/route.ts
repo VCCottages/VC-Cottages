@@ -20,12 +20,15 @@ export async function GET(req: NextRequest) {
           status: "CONFIRMED",
           checkOut: { gte: todayIST() },
         },
-        select: { mode: true, checkIn: true, checkOut: true, roomType: true, confirmationCode: true },
+        select: { mode: true, checkIn: true, checkOut: true, roomType: true, confirmationCode: true, propertyId: true },
       }),
     ]);
 
     // Filter bookings relevant to this property
     const propBookings = bookings.filter((b) => {
+      if (b.propertyId) {
+        return b.propertyId === propertyId;
+      }
       const isBlossom =
         b.roomType?.includes("Royal Blossom") ||
         b.confirmationCode?.includes("-RB-");
