@@ -36,6 +36,13 @@
   ],
   "shortcuts": [
     {
+      "name": "New Reservation",
+      "short_name": "New Stay",
+      "description": "Create a new direct or walk-in reservation",
+      "url": "/admin#new",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
       "name": "Bookings",
       "short_name": "Bookings",
       "description": "View and manage cottage bookings",

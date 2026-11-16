@@ -8,9 +8,10 @@ import type { AdminBooking } from "@/types/admin";
 interface TodaysOperationsProps {
   bookings: AdminBooking[];
   onSelectBooking?: (b: AdminBooking) => void;
+  onQuickWhatsApp?: (b: AdminBooking) => void;
 }
 
-export function TodaysOperations({ bookings, onSelectBooking }: TodaysOperationsProps) {
+export function TodaysOperations({ bookings, onSelectBooking, onQuickWhatsApp }: TodaysOperationsProps) {
   const today = useMemo(() => toISODate(new Date()), []);
 
   const { arrivals, departures, inHouse } = useMemo(() => {
@@ -107,15 +108,26 @@ export function TodaysOperations({ bookings, onSelectBooking }: TodaysOperations
                       >
                         <Phone className="h-2.5 w-2.5" /> Call
                       </a>
-                      <a
-                        href={getWhatsAppLink(b)}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 rounded bg-emerald-600 px-2 py-1 text-[10px] font-semibold text-white hover:bg-emerald-700"
-                        title="WhatsApp guest"
-                      >
-                        <MessageSquare className="h-2.5 w-2.5" /> WhatsApp
-                      </a>
+                      {onQuickWhatsApp ? (
+                        <button
+                          type="button"
+                          onClick={() => onQuickWhatsApp(b)}
+                          className="inline-flex items-center gap-1 rounded bg-emerald-600 px-2 py-1 text-[10px] font-semibold text-white hover:bg-emerald-700"
+                          title="WhatsApp guest"
+                        >
+                          <MessageSquare className="h-2.5 w-2.5" /> WhatsApp
+                        </button>
+                      ) : (
+                        <a
+                          href={getWhatsAppLink(b)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 rounded bg-emerald-600 px-2 py-1 text-[10px] font-semibold text-white hover:bg-emerald-700"
+                          title="WhatsApp guest"
+                        >
+                          <MessageSquare className="h-2.5 w-2.5" /> WhatsApp
+                        </a>
+                      )}
                       {onSelectBooking && (
                         <button
                           onClick={() => onSelectBooking(b)}
@@ -162,14 +174,25 @@ export function TodaysOperations({ bookings, onSelectBooking }: TodaysOperations
 
                     <div className="mt-2 flex items-center justify-between text-[11px]">
                       <span className="text-muted-foreground">11:00 AM check-out</span>
-                      {onSelectBooking && (
-                        <button
-                          onClick={() => onSelectBooking(b)}
-                          className="text-[10px] font-semibold text-bark underline"
-                        >
-                          Details
-                        </button>
-                      )}
+                      <div className="flex items-center gap-2">
+                        {onQuickWhatsApp && (
+                          <button
+                            type="button"
+                            onClick={() => onQuickWhatsApp(b)}
+                            className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 hover:underline"
+                          >
+                            <MessageSquare className="h-2.5 w-2.5" /> WhatsApp
+                          </button>
+                        )}
+                        {onSelectBooking && (
+                          <button
+                            onClick={() => onSelectBooking(b)}
+                            className="text-[10px] font-semibold text-bark underline"
+                          >
+                            Details
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -195,11 +218,35 @@ export function TodaysOperations({ bookings, onSelectBooking }: TodaysOperations
             ) : (
               <div className="mt-3 space-y-2">
                 {inHouse.map((b) => (
-                  <div key={b.id} className="rounded-lg border border-border bg-background p-2.5">
-                    <p className="text-xs font-semibold text-bark">{b.guestName}</p>
-                    <p className="text-[11px] text-muted-foreground">
-                      {b.mode === "VILLA" ? "Villa" : b.roomType || "Room"} · Departs {b.checkOut} ({b.guests} guests)
-                    </p>
+                  <div key={b.id} className="rounded-lg border border-border bg-background p-2.5 shadow-2xs">
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <p className="text-xs font-semibold text-bark">{b.guestName}</p>
+                        <p className="text-[11px] text-muted-foreground">
+                          {b.mode === "VILLA" ? "Villa" : b.roomType || "Room"} · Departs {b.checkOut} ({b.guests} guests)
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        {onQuickWhatsApp && (
+                          <button
+                            type="button"
+                            onClick={() => onQuickWhatsApp(b)}
+                            className="p-1 rounded text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
+                            title="WhatsApp guest"
+                          >
+                            <MessageSquare className="h-3 w-3" />
+                          </button>
+                        )}
+                        {onSelectBooking && (
+                          <button
+                            onClick={() => onSelectBooking(b)}
+                            className="text-[10px] font-semibold text-bark underline"
+                          >
+                            View
+                          </button>
+                        )}
+                      </div>
+                    </div>
                   </div>
                 ))}
               </div>

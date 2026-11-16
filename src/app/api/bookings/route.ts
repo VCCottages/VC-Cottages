@@ -27,6 +27,7 @@ export async function GET(req: NextRequest) {
 // POST /api/bookings → create a booking (server re-validates + re-prices)
 export async function POST(req: NextRequest) {
   try {
+    const hostUser = isHost(req);
     const body = await req.json();
     const propertyId: PropertyId = body.propertyId === "vc-royal-blossom" ? "vc-royal-blossom" : "ooty-royal-misty";
     const prop = getProperty(propertyId);
@@ -37,14 +38,14 @@ export async function POST(req: NextRequest) {
     const checkOut: string = body.checkOut;
     const guests: number = Number(body.guests);
     const guestName: string = String(body.guestName ?? "").trim();
-    const guestEmail: string = String(body.guestEmail ?? "").trim();
+    let guestEmail: string = String(body.guestEmail ?? "").trim();
     const guestPhone: string = String(body.guestPhone ?? "").trim();
     const specialRequests: string = String(body.specialRequests ?? "").trim().slice(0, 1000);
     const paymentPlan: "FULL" | "ADVANCE" = body.paymentPlan === "ADVANCE" ? "ADVANCE" : "FULL";
     const roomTypeId: string | undefined = typeof body.roomTypeId === "string" ? body.roomTypeId : undefined;
     // UPI manual verification — guest pays the cottage UPI ID and types the UTR reference
     const upiRef: string = String(body.upiRef ?? "").trim().toUpperCase().slice(0, 40);
-    if (upiRef && !/^[A-Z0-9-]{6,40}$/.test(upiRef)) {
+    if (!hostUser && upiRef && !/^[A-Z0-9-]{6,40}$/.test(upiRef)) {
       return NextResponse.json({ error: "That UPI reference number doesn't look right — please copy it from your UPI app." }, { status: 400 });
     }
     const roomType = mode === "room" ? roomTypeById(roomTypeId) : null;
@@ -55,6 +56,9 @@ export async function POST(req: NextRequest) {
     }
     if (!guestName || guestName.length < 2) {
       return NextResponse.json({ error: "Guest name is required." }, { status: 400 });
+    }
+    if (!guestEmail && hostUser) {
+      guestEmail = `${guestPhone.replace(/[^\d]/g, "") || "host-walkin"}@direct.vccottages.com`;
     }
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(guestEmail)) {
       return NextResponse.json({ error: "Valid email is required." }, { status: 400 });
@@ -69,8 +73,11 @@ export async function POST(req: NextRequest) {
       );
     }
     const today = todayIST();
-    if (checkIn <= today) {
+    if (!hostUser && checkIn <= today) {
       return NextResponse.json({ error: "Check-in must be a future date." }, { status: 400 });
+    }
+    if (hostUser && checkIn < today) {
+      return NextResponse.json({ error: "Check-in date cannot be in the past." }, { status: 400 });
     }
     const nights = nightsBetween(checkIn, checkOut);
     if (nights < minNightsFor(mode, propertyId) || nights > prop.maxNights) {
@@ -203,8 +210,25 @@ export async function POST(req: NextRequest) {
     }
 
     // payment split — advance = 25% of total (rounded), balance at check-in
-    const amountPaid = paymentPlan === "ADVANCE" ? quote.advanceAmount : quote.totalAmount;
-    const amountDue = quote.totalAmount - amountPaid;
+    const totalAmount = hostUser && body.customTotalAmount !== undefined && Number(body.customTotalAmount) >= 0
+      ? Number(body.customTotalAmount)
+      : quote.totalAmount;
+
+    const baseAmount = hostUser && body.customBaseAmount !== undefined && Number(body.customBaseAmount) >= 0
+      ? Number(body.customBaseAmount)
+      : quote.baseAmount;
+
+    const extraGuestFee = hostUser && body.customExtraFee !== undefined && Number(body.customExtraFee) >= 0
+      ? Number(body.customExtraFee)
+      : quote.extraGuestFee;
+
+    const amountPaid = hostUser && body.amountPaid !== undefined && Number(body.amountPaid) >= 0
+      ? Number(body.amountPaid)
+      : (paymentPlan === "ADVANCE" ? quote.advanceAmount : totalAmount);
+
+    const amountDue = Math.max(0, totalAmount - amountPaid);
+    const source = hostUser && body.source ? String(body.source).toUpperCase() : "DIRECT";
+    const paymentStatus = hostUser && body.paymentStatus ? String(body.paymentStatus).toUpperCase() : "PENDING";
 
     const prefix = propertyId === "vc-royal-blossom" ? "VC-RB" : "VC-RM";
     const confirmationCode = `${prefix}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
@@ -234,22 +258,23 @@ export async function POST(req: NextRequest) {
         checkOut,
         nights: quote.nights,
         guests,
-        baseAmount: quote.baseAmount,
-        extraGuestFee: quote.extraGuestFee,
-        totalAmount: quote.totalAmount,
+        baseAmount,
+        extraGuestFee,
+        totalAmount,
         paymentPlan,
         amountPaid,
         amountDue,
         upiRef: upiRef || null,
-        paymentStatus: "PENDING", // Reception verifies the UPI payment manually
+        paymentStatus,
         status: "CONFIRMED",
-        source: "DIRECT",
+        source,
         specialRequests: enrichedRequests || null,
       },
     });
 
-    // Auto-mail booking confirmation to guest
-    if (booking.guestEmail) {
+    // Auto-mail booking confirmation to guest (unless host explicitly skipped, e.g. walk-in)
+    const shouldSendGuestEmail = Boolean(booking.guestEmail) && (!hostUser || body.skipEmail !== true);
+    if (shouldSendGuestEmail && !booking.guestEmail.endsWith("@direct.vccottages.com")) {
       sendBookingConfirmationEmail({
         guestName: booking.guestName,
         guestEmail: booking.guestEmail,
