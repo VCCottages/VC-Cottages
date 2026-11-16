@@ -93,24 +93,29 @@ const brandInit = `try{var b=localStorage.getItem("orm-brand");document.document
 const jsonLd = JSON.stringify({
   "@context": "https://schema.org",
   "@type": ["LodgingBusiness", "BedAndBreakfast"],
+  "@id": `${BASE_URL}/#lodging`,
   name: "VC Cottages",
   description:
-    "5-bedroom hill retreat in Coonoor, The Nilgiris — every bedroom with an attached bathroom. Private bedrooms from ₹3,500/night or the entire villa at ₹25,000/night with complimentary breakfast.",
+    "Boutique hill retreats & homestays in Coonoor, The Nilgiris — Ooty Royal Misty Retreat (5 bedrooms) & VC Royal Blossom Villa (4 bedrooms). Private bedrooms from ₹2,500/night or full villas from ₹12,500/night with complimentary home breakfast.",
   url: BASE_URL,
-  image: `${BASE_URL}/card.jpeg`,
   telephone: "+91 94893 92414",
   email: "vccottageooty@gmail.com",
-  priceRange: "₹3,500 – ₹25,000 per night",
+  priceRange: "₹2,500 – ₹25,000",
   currenciesAccepted: "INR",
-  paymentAccepted: "UPI, Cash, Bank Transfer",
-  checkinTime: "13:00",
-  checkoutTime: "11:00",
+  paymentAccepted: "UPI, Cash",
+  image: [
+    `${BASE_URL}/card.jpeg`,
+    `${BASE_URL}/images/royal-misty/exterior.webp`,
+    `${BASE_URL}/images/royal-blossom/exterior.webp`,
+    `${BASE_URL}/images/royal-misty/gf-living-1.webp`,
+    `${BASE_URL}/images/royal-misty/bedroom-1.webp`,
+  ],
   address: {
     "@type": "PostalAddress",
     streetAddress: "Bengal 7 Acre, near Bengal Tea Factory",
     addressLocality: "Coonoor",
     addressRegion: "Tamil Nadu",
-    postalCode: "643102",
+    postalCode: "643101",
     addressCountry: "IN",
   },
   geo: { "@type": "GeoCoordinates", latitude: 11.342329, longitude: 76.761467 },
@@ -126,7 +131,10 @@ const jsonLd = JSON.stringify({
     { "@type": "LocationFeatureSpecification", name: "Free parking", value: true },
     { "@type": "LocationFeatureSpecification", name: "Breakfast included", value: true },
     { "@type": "LocationFeatureSpecification", name: "Attached bathrooms", value: true },
+    { "@type": "LocationFeatureSpecification", name: "Bonfire corner", value: true },
   ],
+  checkinTime: "12:00",
+  checkoutTime: "11:00",
 });
 
 export default function RootLayout({
