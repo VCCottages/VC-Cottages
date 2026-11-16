@@ -50,6 +50,7 @@ import {
   Cell,
   Legend,
 } from "recharts";
+import { PlatformBadge } from "./PlatformBadge";
 import type { AdminBooking, ChannelFeedRecord } from "@/types/admin";
 
 interface ChannelsTabProps {
@@ -464,7 +465,7 @@ export function ChannelsTab({
             <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gold/15 text-gold">
               <Globe className="h-4 w-4" />
             </span>
-            <h2 className="font-serif text-lg sm:text-xl font-bold text-bark">
+            <h2 className="font-serif text-lg sm:text-xl font-bold text-foreground">
               Multi-Channel Distribution &amp; OTA Sync
             </h2>
           </div>
@@ -478,7 +479,7 @@ export function ChannelsTab({
             variant="outline"
             size="sm"
             onClick={() => setInstructionsOpen(true)}
-            className="rounded-xl border-border hover:bg-sand/60 text-xs font-medium"
+            className="rounded-xl border-border hover:bg-sand/60 text-xs font-medium text-foreground"
           >
             <HelpCircle className="mr-1.5 h-3.5 w-3.5 text-gold" />
             Setup Guide
@@ -489,7 +490,7 @@ export function ChannelsTab({
             size="sm"
             onClick={() => handleSync()}
             disabled={syncingAll || feeds.length === 0}
-            className="rounded-xl border-border hover:bg-sand/60 text-xs font-medium"
+            className="rounded-xl border-border hover:bg-sand/60 text-xs font-medium text-foreground"
           >
             <RefreshCw
               className={`mr-1.5 h-3.5 w-3.5 ${syncingAll ? "animate-spin text-gold" : ""}`}
@@ -514,11 +515,11 @@ export function ChannelsTab({
         <div className="rounded-2xl border border-border bg-card p-4 shadow-2xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-muted-foreground">Connected Channels</span>
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-sand text-bark">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-sand/60 dark:bg-sand/20 text-foreground">
               <Layers className="h-4 w-4" />
             </span>
           </div>
-          <p className="mt-2 text-2xl font-bold text-bark">
+          <p className="mt-2 text-2xl font-bold text-foreground">
             {feeds.length} <span className="text-xs font-normal text-muted-foreground">feeds</span>
           </p>
           <p className="mt-1 text-[11px] text-muted-foreground flex items-center gap-1">
@@ -528,17 +529,17 @@ export function ChannelsTab({
         </div>
 
         {/* Card 2: Commission Saved */}
-        <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/40 p-4 shadow-2xs">
+        <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 shadow-2xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-emerald-800">OTA Commission Saved</span>
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
+            <span className="text-xs font-medium text-emerald-800 dark:text-emerald-300">OTA Commission Saved</span>
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/20 text-emerald-700 dark:text-emerald-300">
               <Sparkles className="h-4 w-4" />
             </span>
           </div>
-          <p className="mt-2 text-2xl font-bold text-emerald-900">
+          <p className="mt-2 text-2xl font-bold text-emerald-900 dark:text-emerald-200">
             {formatINR(commissionSaved)}
           </p>
-          <p className="mt-1 text-[11px] text-emerald-700 font-medium">
+          <p className="mt-1 text-[11px] text-emerald-700 dark:text-emerald-300 font-medium">
             Saved via {directBookings.length} direct bookings (vs ~18% OTA cut)
           </p>
         </div>
@@ -547,11 +548,11 @@ export function ChannelsTab({
         <div className="rounded-2xl border border-border bg-card p-4 shadow-2xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-muted-foreground">Direct vs OTA Share</span>
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-sand text-bark">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-sand/60 dark:bg-sand/20 text-foreground">
               <TrendingUp className="h-4 w-4" />
             </span>
           </div>
-          <p className="mt-2 text-2xl font-bold text-bark">
+          <p className="mt-2 text-2xl font-bold text-foreground">
             {totalCombinedNights > 0
               ? `${Math.round((directNights / totalCombinedNights) * 100)}%`
               : "100%"}
@@ -566,11 +567,11 @@ export function ChannelsTab({
         <div className="rounded-2xl border border-border bg-card p-4 shadow-2xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-muted-foreground">Total Revenue</span>
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-sand text-bark">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-sand/60 dark:bg-sand/20 text-foreground">
               <IndianRupee className="h-4 w-4" />
             </span>
           </div>
-          <p className="mt-2 text-2xl font-bold text-bark">
+          <p className="mt-2 text-2xl font-bold text-foreground">
             {formatINR(totalCombinedRevenue)}
           </p>
           <p className="mt-1 text-[11px] text-muted-foreground">
@@ -583,7 +584,7 @@ export function ChannelsTab({
       <div className="rounded-2xl border border-border bg-card p-5 shadow-xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border/60 pb-3">
           <div>
-            <h3 className="font-serif text-base font-bold text-bark flex items-center gap-2">
+            <h3 className="font-serif text-base font-bold text-foreground flex items-center gap-2">
               <CalendarCheck className="h-4 w-4 text-forest" />
               Export Feeds for External Booking Platforms
             </h3>
@@ -595,9 +596,9 @@ export function ChannelsTab({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
           {/* Feed 1: Ooty Royal Misty */}
-          <div className="rounded-xl border border-border/80 bg-sand/30 p-4 space-y-2">
+          <div className="rounded-xl border border-border/80 bg-sand/30 dark:bg-sand/10 p-4 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-bark flex items-center gap-1.5">
+              <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
                 <Building2 className="h-3.5 w-3.5 text-forest" />
                 Ooty Royal Misty Retreat (5-BHK)
               </span>
@@ -628,9 +629,9 @@ export function ChannelsTab({
           </div>
 
           {/* Feed 2: VC Royal Blossom */}
-          <div className="rounded-xl border border-border/80 bg-sand/30 p-4 space-y-2">
+          <div className="rounded-xl border border-border/80 bg-sand/30 dark:bg-sand/10 p-4 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-bark flex items-center gap-1.5">
+              <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
                 <Building2 className="h-3.5 w-3.5 text-gold" />
                 VC Royal Blossom Villa (4-BHK)
               </span>
@@ -666,7 +667,7 @@ export function ChannelsTab({
       <div className="rounded-2xl border border-border bg-card p-5 shadow-xs space-y-4">
         <div className="flex items-center justify-between border-b border-border/60 pb-3">
           <div>
-            <h3 className="font-serif text-base font-bold text-bark">
+            <h3 className="font-serif text-base font-bold text-foreground">
               Connected External Feeds
             </h3>
             <p className="text-xs text-muted-foreground mt-0.5">
@@ -691,7 +692,7 @@ export function ChannelsTab({
         ) : feeds.length === 0 ? (
           <div className="rounded-xl border border-dashed border-border p-8 text-center">
             <Globe className="mx-auto h-8 w-8 text-muted-foreground/60 mb-2" />
-            <p className="text-sm font-semibold text-bark">No External Channels Connected Yet</p>
+            <p className="text-sm font-semibold text-foreground">No External Channels Connected Yet</p>
             <p className="mt-1 text-xs text-muted-foreground max-w-md mx-auto">
               Add your Airbnb or Booking.com calendar export link to automatically sync reservations and prevent double-bookings.
             </p>
@@ -751,7 +752,7 @@ export function ChannelsTab({
                       </span>
                     </div>
 
-                    <h4 className="mt-2 text-sm font-bold text-bark line-clamp-1">
+                    <h4 className="mt-2 text-sm font-bold text-foreground line-clamp-1">
                       {feed.name}
                     </h4>
 
@@ -820,14 +821,14 @@ export function ChannelsTab({
         <div className="rounded-2xl border border-border bg-card p-5 shadow-xs space-y-3">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="font-serif text-base font-bold text-bark">
+              <h3 className="font-serif text-base font-bold text-foreground">
                 Revenue by Booking Channel
               </h3>
               <p className="text-xs text-muted-foreground">
                 Compare direct earnings against external booking platforms
               </p>
             </div>
-            <span className="text-xs font-bold text-forest">
+            <span className="text-xs font-bold text-forest dark:text-emerald-400">
               {formatINR(totalCombinedRevenue)} Total
             </span>
           </div>
@@ -857,10 +858,11 @@ export function ChannelsTab({
                   <Tooltip
                     formatter={(value: any) => [formatINR(Number(value)), "Revenue"]}
                     contentStyle={{
-                      backgroundColor: "#fff",
+                      backgroundColor: "var(--card)",
                       borderRadius: "12px",
-                      border: "1px solid #e5e7eb",
+                      border: "1px solid var(--border)",
                       fontSize: "12px",
+                      color: "var(--foreground)",
                     }}
                   />
                   <Bar dataKey="revenue" radius={[6, 6, 0, 0]}>
@@ -877,7 +879,7 @@ export function ChannelsTab({
         {/* Chart 2: Direct vs OTA Channel Share */}
         <div className="rounded-2xl border border-border bg-card p-5 shadow-xs space-y-3">
           <div>
-            <h3 className="font-serif text-base font-bold text-bark">
+            <h3 className="font-serif text-base font-bold text-foreground">
               Direct vs. OTA Distribution
             </h3>
             <p className="text-xs text-muted-foreground">
@@ -911,10 +913,11 @@ export function ChannelsTab({
                   <Tooltip
                     formatter={(val: any) => [`${val} Bookings`, "Share"]}
                     contentStyle={{
-                      backgroundColor: "#fff",
+                      backgroundColor: "var(--card)",
                       borderRadius: "12px",
-                      border: "1px solid #e5e7eb",
+                      border: "1px solid var(--border)",
                       fontSize: "12px",
+                      color: "var(--foreground)",
                     }}
                   />
                 </PieChart>
@@ -928,7 +931,7 @@ export function ChannelsTab({
       <div className="rounded-2xl border border-border bg-card p-5 shadow-xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border/60 pb-3">
           <div>
-            <h3 className="font-serif text-base font-bold text-bark">
+            <h3 className="font-serif text-base font-bold text-foreground">
               External Channel Bookings ({otaBookings.length})
             </h3>
             <p className="text-xs text-muted-foreground mt-0.5">
@@ -944,7 +947,7 @@ export function ChannelsTab({
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-border bg-sand/30 text-bark font-semibold">
+              <thead className="border-b border-border bg-sand/30 dark:bg-sand/10 text-foreground font-semibold">
                 <tr>
                   <th className="p-3">Platform</th>
                   <th className="p-3">Code / ID</th>
@@ -955,18 +958,12 @@ export function ChannelsTab({
                   <th className="p-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border/60 text-bark/90">
+              <tbody className="divide-y divide-border/60 text-foreground">
                 {otaBookings.map((b) => {
-                  const preset = PLATFORM_PRESETS.find((p) => p.id === b.source);
                   return (
                     <tr key={b.id} className="hover:bg-sand/20 transition">
                       <td className="p-3">
-                        <span
-                          className="rounded px-2 py-0.5 text-[10px] font-bold text-primary-foreground uppercase"
-                          style={{ backgroundColor: preset?.color || "#c88a1b" }}
-                        >
-                          {b.source || "OTA"}
-                        </span>
+                        <PlatformBadge source={b.source} />
                       </td>
                       <td className="p-3 font-mono font-medium text-xs">
                         {b.confirmationCode}
@@ -1033,7 +1030,7 @@ export function ChannelsTab({
       <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
         <DialogContent className="max-w-lg rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="font-serif text-lg font-bold text-bark">
+            <DialogTitle className="font-serif text-lg font-bold text-foreground">
               Connect External Booking Channel
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
@@ -1044,7 +1041,7 @@ export function ChannelsTab({
           <form onSubmit={handleCreateFeed} className="space-y-4 pt-2">
             {/* Platform Selector */}
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold">Channel Platform</Label>
+              <Label className="text-xs font-semibold text-foreground">Channel Platform</Label>
               <div className="grid grid-cols-3 gap-2">
                 {PLATFORM_PRESETS.map((p) => (
                   <button
@@ -1053,8 +1050,8 @@ export function ChannelsTab({
                     onClick={() => handlePlatformChange(p.id)}
                     className={`rounded-xl border p-2 text-left text-xs transition ${
                       formPlatform === p.id
-                        ? "border-forest bg-sand/60 font-bold text-forest shadow-xs"
-                        : "border-border hover:bg-sand/30 text-bark"
+                        ? "border-forest bg-sand/60 dark:bg-sand/20 font-bold text-forest dark:text-gold shadow-xs"
+                        : "border-border hover:bg-sand/30 dark:hover:bg-sand/10 text-foreground"
                     }`}
                   >
                     <span
@@ -1069,12 +1066,12 @@ export function ChannelsTab({
 
             {/* Feed Name */}
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold">Feed Label / Name</Label>
+              <Label className="text-xs font-semibold text-foreground">Feed Label / Name</Label>
               <Input
                 value={formName}
                 onChange={(e) => setFormName(e.target.value)}
                 placeholder="e.g. Airbnb - Misty Villa"
-                className="text-xs"
+                className="text-xs text-foreground"
                 required
               />
             </div>
@@ -1082,7 +1079,7 @@ export function ChannelsTab({
             {/* Target Property */}
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold">Assign to Property</Label>
+                <Label className="text-xs font-semibold text-foreground">Assign to Property</Label>
                 <select
                   value={formPropertyId}
                   onChange={(e) => {
@@ -1092,7 +1089,7 @@ export function ChannelsTab({
                       e.target.value === "vc-royal-blossom" ? "Blossom" : "Misty Retreat";
                     setFormName(`${preset?.label || "OTA"} - ${propLabel}`);
                   }}
-                  className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs text-bark"
+                  className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs text-foreground"
                 >
                   <option value="ooty-royal-misty">Ooty Royal Misty Retreat</option>
                   <option value="vc-royal-blossom">VC Royal Blossom Villa</option>
@@ -1100,11 +1097,11 @@ export function ChannelsTab({
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold">Stay Mode</Label>
+                <Label className="text-xs font-semibold text-foreground">Stay Mode</Label>
                 <select
                   value={formMode}
                   onChange={(e) => setFormMode(e.target.value)}
-                  className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs text-bark"
+                  className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs text-foreground"
                 >
                   <option value="VILLA">Entire Villa (Full property block)</option>
                   <option value="ROOM">Individual Room</option>
@@ -1203,12 +1200,12 @@ export function ChannelsTab({
       >
         <DialogContent className="max-w-md rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="font-serif text-lg font-bold text-bark">
+            <DialogTitle className="font-serif text-lg font-bold text-foreground">
               Edit Recorded Payout
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
               Update the net payout received from {editPayoutBooking?.source} for reservation{" "}
-              <span className="font-mono font-bold text-bark">
+              <span className="font-mono font-bold text-foreground">
                 {editPayoutBooking?.confirmationCode}
               </span>
               .
@@ -1216,7 +1213,7 @@ export function ChannelsTab({
           </DialogHeader>
 
           <div className="space-y-4 pt-2">
-            <div className="rounded-xl bg-sand/40 p-3 text-xs space-y-1">
+            <div className="rounded-xl bg-sand/40 dark:bg-sand/10 p-3 text-xs space-y-1 text-foreground">
               <div>
                 <strong>Guest:</strong> {editPayoutBooking?.guestName}
               </div>
@@ -1233,14 +1230,14 @@ export function ChannelsTab({
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold">Net Payout Received (INR ₹)</Label>
+              <Label className="text-xs font-semibold text-foreground">Net Payout Received (INR ₹)</Label>
               <div className="relative">
                 <IndianRupee className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
                   type="number"
                   value={payoutAmount}
                   onChange={(e) => setPayoutAmount(e.target.value)}
-                  className="pl-9 text-xs font-bold"
+                  className="pl-9 text-xs font-bold text-foreground"
                   placeholder="e.g. 21500"
                 />
               </div>
@@ -1250,12 +1247,12 @@ export function ChannelsTab({
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold">Host Notes / Payout Ref</Label>
+              <Label className="text-xs font-semibold text-foreground">Host Notes / Payout Ref</Label>
               <Input
                 value={payoutNotes}
                 onChange={(e) => setPayoutNotes(e.target.value)}
                 placeholder="e.g. Received via Airbnb Payout Batch #9823"
-                className="text-xs"
+                className="text-xs text-foreground"
               />
             </div>
           </div>
@@ -1266,7 +1263,7 @@ export function ChannelsTab({
               variant="outline"
               size="sm"
               onClick={() => setEditPayoutBooking(null)}
-              className="rounded-xl text-xs"
+              className="rounded-xl text-xs text-foreground"
             >
               Cancel
             </Button>
@@ -1286,7 +1283,7 @@ export function ChannelsTab({
       <Dialog open={instructionsOpen} onOpenChange={setInstructionsOpen}>
         <DialogContent className="max-w-xl rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="font-serif text-lg font-bold text-bark flex items-center gap-2">
+            <DialogTitle className="font-serif text-lg font-bold text-foreground flex items-center gap-2">
               <Globe className="h-5 w-5 text-forest" />
               How 2-Way Calendar Synchronization Works
             </DialogTitle>
@@ -1295,10 +1292,10 @@ export function ChannelsTab({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4 text-xs text-bark pt-2">
+          <div className="space-y-4 text-xs text-foreground pt-2">
             {/* Step 1 */}
-            <div className="rounded-xl border border-border/80 bg-sand/30 p-3.5 space-y-1.5">
-              <div className="font-bold text-forest flex items-center gap-1.5">
+            <div className="rounded-xl border border-border/80 bg-sand/30 dark:bg-sand/10 p-3.5 space-y-1.5">
+              <div className="font-bold text-forest dark:text-emerald-400 flex items-center gap-1.5">
                 <span className="flex h-5 w-5 items-center justify-center rounded-full bg-forest text-primary-foreground text-[10px]">
                   1
                 </span>
@@ -1310,15 +1307,15 @@ export function ChannelsTab({
             </div>
 
             {/* Step 2 */}
-            <div className="rounded-xl border border-border/80 bg-sand/30 p-3.5 space-y-1.5">
+            <div className="rounded-xl border border-border/80 bg-sand/30 dark:bg-sand/10 p-3.5 space-y-1.5">
               <div className="font-bold text-gold flex items-center gap-1.5">
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-gold text-bark text-[10px]">
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-gold text-bark text-[10px] font-bold">
                   2
                 </span>
                 Import Airbnb &amp; Booking.com into VC Cottages
               </div>
               <p className="text-muted-foreground leading-relaxed">
-                On Airbnb, click <strong>Export Calendar</strong> and copy the <code className="font-mono text-[10px] bg-sand px-1 rounded">.ics</code> link. Click <strong>&ldquo;Add Channel Feed&rdquo;</strong> here and paste that link. VC Cottages will automatically read Airbnb&apos;s bookings and block those dates on your website.
+                On Airbnb, click <strong>Export Calendar</strong> and copy the <code className="font-mono text-[10px] bg-sand dark:bg-sand/20 px-1 rounded">.ics</code> link. Click <strong>&ldquo;Add Channel Feed&rdquo;</strong> here and paste that link. VC Cottages will automatically read Airbnb&apos;s bookings and block those dates on your website.
               </p>
             </div>
 

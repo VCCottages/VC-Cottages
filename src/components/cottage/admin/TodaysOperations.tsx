@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { LogIn, LogOut, Users, Phone, MessageSquare, CheckCircle, Home, Bed } from "lucide-react";
 import { formatINR, toISODate } from "@/lib/cottage";
+import { PlatformBadge } from "./PlatformBadge";
 import type { AdminBooking } from "@/types/admin";
 
 interface TodaysOperationsProps {
@@ -53,7 +54,7 @@ export function TodaysOperations({ bookings, onSelectBooking, onQuickWhatsApp }:
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
             <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
           </span>
-          <h3 className="font-display text-lg font-semibold text-bark">Today&apos;s Front Desk Operations</h3>
+          <h3 className="font-display text-lg font-semibold text-foreground">Today&apos;s Front Desk Operations</h3>
         </div>
         <span className="font-mono text-xs text-muted-foreground font-semibold">
           {new Date().toLocaleDateString("en-IN", {
@@ -86,8 +87,11 @@ export function TodaysOperations({ bookings, onSelectBooking, onQuickWhatsApp }:
                   <div key={b.id} className="rounded-lg border border-border bg-background p-2.5 shadow-2xs">
                     <div className="flex items-start justify-between">
                       <div>
-                        <p className="font-semibold text-xs text-bark">{b.guestName}</p>
-                        <p className="text-[11px] text-muted-foreground">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <p className="font-semibold text-xs text-foreground">{b.guestName}</p>
+                          <PlatformBadge source={b.source} />
+                        </div>
+                        <p className="text-[11px] text-muted-foreground mt-0.5">
                           {b.mode === "VILLA" ? "Entire Villa" : b.roomType || "Room"} · {b.guests} pax
                         </p>
                       </div>
@@ -103,7 +107,7 @@ export function TodaysOperations({ bookings, onSelectBooking, onQuickWhatsApp }:
                     <div className="mt-2 flex items-center gap-2">
                       <a
                         href={`tel:${cleanPhone(b.guestPhone)}`}
-                        className="inline-flex items-center gap-1 rounded bg-sand/80 px-2 py-1 text-[10px] font-semibold text-bark hover:bg-sand"
+                        className="inline-flex items-center gap-1 rounded bg-sand/80 dark:bg-sand/20 px-2 py-1 text-[10px] font-semibold text-foreground hover:bg-sand"
                         title="Call guest"
                       >
                         <Phone className="h-2.5 w-2.5" /> Call
@@ -131,7 +135,7 @@ export function TodaysOperations({ bookings, onSelectBooking, onQuickWhatsApp }:
                       {onSelectBooking && (
                         <button
                           onClick={() => onSelectBooking(b)}
-                          className="ml-auto text-[10px] font-semibold text-muted-foreground hover:text-bark"
+                          className="ml-auto text-[10px] font-semibold text-muted-foreground hover:text-foreground"
                         >
                           View
                         </button>
@@ -164,8 +168,11 @@ export function TodaysOperations({ bookings, onSelectBooking, onQuickWhatsApp }:
                   <div key={b.id} className="rounded-lg border border-border bg-background p-2.5 shadow-2xs">
                     <div className="flex items-start justify-between">
                       <div>
-                        <p className="font-semibold text-xs text-bark">{b.guestName}</p>
-                        <p className="text-[11px] text-muted-foreground">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <p className="font-semibold text-xs text-foreground">{b.guestName}</p>
+                          <PlatformBadge source={b.source} />
+                        </div>
+                        <p className="text-[11px] text-muted-foreground mt-0.5">
                           {b.mode === "VILLA" ? "Entire Villa" : b.roomType || "Room"} · {b.nights}N stay
                         </p>
                       </div>
@@ -187,7 +194,7 @@ export function TodaysOperations({ bookings, onSelectBooking, onQuickWhatsApp }:
                         {onSelectBooking && (
                           <button
                             onClick={() => onSelectBooking(b)}
-                            className="text-[10px] font-semibold text-bark underline"
+                            className="text-[10px] font-semibold text-foreground underline"
                           >
                             Details
                           </button>
@@ -202,13 +209,13 @@ export function TodaysOperations({ bookings, onSelectBooking, onQuickWhatsApp }:
         </div>
 
         {/* Currently In-House */}
-        <div className="rounded-xl border border-border bg-sand/30 p-4 flex flex-col justify-between">
+        <div className="rounded-xl border border-border bg-sand/30 dark:bg-sand/10 p-4 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-bark">
-                <Users className="h-4 w-4 text-gold-deep" /> In-House Guests
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-foreground">
+                <Users className="h-4 w-4 text-gold-deep dark:text-gold" /> In-House Guests
               </span>
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-bark text-xs font-bold text-cream">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-bark dark:bg-gold text-xs font-bold text-cream dark:text-bark">
                 {inHouse.length}
               </span>
             </div>
@@ -221,8 +228,11 @@ export function TodaysOperations({ bookings, onSelectBooking, onQuickWhatsApp }:
                   <div key={b.id} className="rounded-lg border border-border bg-background p-2.5 shadow-2xs">
                     <div className="flex items-start justify-between">
                       <div>
-                        <p className="text-xs font-semibold text-bark">{b.guestName}</p>
-                        <p className="text-[11px] text-muted-foreground">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <p className="text-xs font-semibold text-foreground">{b.guestName}</p>
+                          <PlatformBadge source={b.source} />
+                        </div>
+                        <p className="text-[11px] text-muted-foreground mt-0.5">
                           {b.mode === "VILLA" ? "Villa" : b.roomType || "Room"} · Departs {b.checkOut} ({b.guests} guests)
                         </p>
                       </div>
@@ -240,7 +250,7 @@ export function TodaysOperations({ bookings, onSelectBooking, onQuickWhatsApp }:
                         {onSelectBooking && (
                           <button
                             onClick={() => onSelectBooking(b)}
-                            className="text-[10px] font-semibold text-bark underline"
+                            className="text-[10px] font-semibold text-foreground underline"
                           >
                             View
                           </button>

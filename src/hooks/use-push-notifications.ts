@@ -6,10 +6,16 @@ import { useToast } from "@/hooks/use-toast";
 const PASSCODE_KEY = "orm-admin-passcode";
 
 function getHostPasscodeHeader(): HeadersInit {
+  let passcode = "";
+  if (typeof window !== "undefined") {
+    passcode =
+      sessionStorage.getItem(PASSCODE_KEY) ||
+      localStorage.getItem(PASSCODE_KEY) ||
+      "";
+  }
   return {
     "Content-Type": "application/json",
-    "x-host-passcode":
-      typeof window !== "undefined" ? sessionStorage.getItem(PASSCODE_KEY) ?? "" : "",
+    "x-host-passcode": passcode,
   };
 }
 
@@ -206,25 +212,31 @@ export function usePushNotifications() {
         }),
       });
 
-      const data = await res.json();
+      let data: any = {};
+      try {
+        data = await res.json();
+      } catch {
+        data = { error: `Server response status: ${res.status} (${res.statusText || "Request failed"})` };
+      }
+
       if (res.ok && data.success) {
         toast({
-          title: "Test notification sent!",
+          title: "Test notification sent! 🔔",
           description: data.message || "Check your system tray or mobile notification shade.",
         });
         return true;
       } else {
         toast({
-          title: "Could not send test",
-          description: data.warning || data.error || "Please verify you have at least one device subscribed.",
+          title: "Push Notification Alert",
+          description: data.warning || data.error || "Please verify that notifications are enabled on this device.",
           variant: data.warning ? "default" : "destructive",
         });
         return false;
       }
-    } catch {
+    } catch (err: any) {
       toast({
-        title: "Network error",
-        description: "Failed to reach server.",
+        title: "Push test error",
+        description: err?.message || "Failed to reach server.",
         variant: "destructive",
       });
       return false;
@@ -243,6 +255,7 @@ export function usePushNotifications() {
     subscribe,
     unsubscribe,
     sendTestNotification,
+    testPush: sendTestNotification,
     refreshStatus: checkStatus,
   };
 }

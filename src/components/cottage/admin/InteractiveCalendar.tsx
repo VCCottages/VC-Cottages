@@ -17,7 +17,8 @@ import {
   Filter,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { formatINR, formatDateShort, eachNight, type PropertyId } from "@/lib/cottage";
+import { formatINR, formatDateShort, eachNight, toISODate, type PropertyId } from "@/lib/cottage";
+import { PlatformIcon, PlatformBadge } from "@/components/cottage/admin/PlatformBadge";
 import {
   Dialog,
   DialogContent,
@@ -232,22 +233,22 @@ export function InteractiveCalendar({
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4 shadow-xs">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2">
-            <h3 className="font-display text-xl font-bold text-bark">{monthName}</h3>
+            <h3 className="font-display text-xl font-bold text-foreground">{monthName}</h3>
             <button
               onClick={goToToday}
-              className="rounded-lg border border-border bg-sand/60 px-2.5 py-1 text-xs font-semibold text-bark hover:bg-sand transition"
+              className="rounded-lg border border-border bg-sand/60 dark:bg-sand/20 px-2.5 py-1 text-xs font-semibold text-foreground hover:bg-sand transition"
             >
               Today
             </button>
           </div>
 
           {/* Property Filter Tabs */}
-          <div className="inline-flex rounded-xl border border-border bg-sand/30 p-1">
+          <div className="inline-flex rounded-xl border border-border bg-sand/30 dark:bg-sand/10 p-1">
             <button
               onClick={() => setPropertyFilter("ALL")}
               className={cn(
                 "rounded-lg px-2.5 py-1 text-xs font-semibold transition",
-                propertyFilter === "ALL" ? "bg-card text-bark shadow-2xs" : "text-muted-foreground hover:text-bark"
+                propertyFilter === "ALL" ? "bg-card text-foreground shadow-2xs" : "text-muted-foreground hover:text-foreground"
               )}
             >
               All Properties
@@ -256,7 +257,7 @@ export function InteractiveCalendar({
               onClick={() => setPropertyFilter("ooty-royal-misty")}
               className={cn(
                 "rounded-lg px-2.5 py-1 text-xs font-semibold transition",
-                propertyFilter === "ooty-royal-misty" ? "bg-card text-bark shadow-2xs" : "text-muted-foreground hover:text-bark"
+                propertyFilter === "ooty-royal-misty" ? "bg-card text-foreground shadow-2xs" : "text-muted-foreground hover:text-foreground"
               )}
             >
               Royal Misty
@@ -265,7 +266,7 @@ export function InteractiveCalendar({
               onClick={() => setPropertyFilter("vc-royal-blossom")}
               className={cn(
                 "rounded-lg px-2.5 py-1 text-xs font-semibold transition",
-                propertyFilter === "vc-royal-blossom" ? "bg-card text-bark shadow-2xs" : "text-muted-foreground hover:text-bark"
+                propertyFilter === "vc-royal-blossom" ? "bg-card text-foreground shadow-2xs" : "text-muted-foreground hover:text-foreground"
               )}
             >
               Royal Blossom
@@ -283,7 +284,7 @@ export function InteractiveCalendar({
               setRangeEnd(toISODate(nextWeek));
               setShowRangeModal(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-sand/50 px-3 py-1.5 text-xs font-semibold text-bark hover:bg-sand transition"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-sand/50 dark:bg-sand/20 px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-sand transition"
           >
             <CalendarRange className="h-3.5 w-3.5 text-ember" />
             <span>Block Date Range</span>
@@ -292,14 +293,14 @@ export function InteractiveCalendar({
           <div className="flex items-center gap-1">
             <button
               onClick={prevMonth}
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-background text-bark hover:bg-sand transition"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-background text-foreground hover:bg-sand transition"
               aria-label="Previous month"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
             <button
               onClick={nextMonth}
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-background text-bark hover:bg-sand transition"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-background text-foreground hover:bg-sand transition"
               aria-label="Next month"
             >
               <ChevronRight className="h-4 w-4" />
@@ -311,38 +312,56 @@ export function InteractiveCalendar({
       {/* Month Occupancy KPI Bar */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="rounded-xl border border-border bg-card p-3 shadow-2xs">
-          <span className="text-[11px] text-muted-foreground block">Month Occupancy</span>
+          <span className="text-[11px] text-muted-foreground block font-medium">Month Occupancy</span>
           <div className="flex items-center gap-1.5 mt-0.5">
-            <TrendingUp className="h-4 w-4 text-emerald-600" />
-            <span className="font-display text-lg font-bold text-bark">{monthStats.occupancyPercent}%</span>
+            <TrendingUp className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+            <span className="font-display text-lg font-bold text-foreground">{monthStats.occupancyPercent}%</span>
           </div>
         </div>
 
         <div className="rounded-xl border border-border bg-card p-3 shadow-2xs">
-          <span className="text-[11px] text-muted-foreground block">Booked Nights</span>
+          <span className="text-[11px] text-muted-foreground block font-medium">Booked Nights</span>
           <div className="flex items-center gap-1.5 mt-0.5">
             <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
-            <span className="font-display text-lg font-bold text-bark">{monthStats.bookedNights} days</span>
+            <span className="font-display text-lg font-bold text-foreground">{monthStats.bookedNights} days</span>
           </div>
         </div>
 
         <div className="rounded-xl border border-border bg-card p-3 shadow-2xs">
-          <span className="text-[11px] text-muted-foreground block">Owner Holds</span>
+          <span className="text-[11px] text-muted-foreground block font-medium">Owner Holds</span>
           <div className="flex items-center gap-1.5 mt-0.5">
             <span className="h-2.5 w-2.5 rounded-full bg-rose-500" />
-            <span className="font-display text-lg font-bold text-bark">{monthStats.blockedNights} days</span>
+            <span className="font-display text-lg font-bold text-foreground">{monthStats.blockedNights} days</span>
           </div>
         </div>
 
         <div className="rounded-xl border border-border bg-card p-3 shadow-2xs">
-          <span className="text-[11px] text-muted-foreground block">Open Nights</span>
+          <span className="text-[11px] text-muted-foreground block font-medium">Open Nights</span>
           <div className="flex items-center gap-1.5 mt-0.5">
             <span className="h-2.5 w-2.5 rounded-full bg-border" />
-            <span className="font-display text-lg font-bold text-bark">
+            <span className="font-display text-lg font-bold text-foreground">
               {monthStats.daysInMonth - monthStats.bookedNights - monthStats.blockedNights} days
             </span>
           </div>
         </div>
+      </div>
+
+      {/* Booking Channels & Source Badges Legend */}
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card/70 px-3.5 py-2.5 shadow-2xs">
+        <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground dark:text-gold/90 mr-1">
+          Platforms &amp; Sources:
+        </span>
+        <PlatformBadge source="AIRBNB" />
+        <PlatformBadge source="BOOKING_COM" />
+        <PlatformBadge source="AGODA" />
+        <PlatformBadge source="MAKEMYTRIP" />
+        <PlatformBadge source="VRBO" />
+        <PlatformBadge source="DIRECT" />
+        <PlatformBadge source="WALK_IN" />
+        <PlatformBadge source="WHATSAPP" />
+        <span className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-bold bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30">
+          <Ban className="h-3 w-3" /> Hold / Blocked
+        </span>
       </div>
 
       {/* Grid Layout: Calendar + Side Inspector */}
@@ -351,7 +370,7 @@ export function InteractiveCalendar({
         <div className="lg:col-span-2 overflow-x-auto rounded-2xl border border-border bg-card shadow-xs">
           <div className="min-w-[280px]">
             {/* Weekday headers */}
-            <div className="grid grid-cols-7 border-b border-border bg-sand/40 text-center text-xs font-semibold text-cocoa">
+            <div className="grid grid-cols-7 border-b border-border bg-sand/40 dark:bg-sand/10 text-center text-xs font-semibold text-muted-foreground dark:text-slate-300">
               {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
                 <div key={day} className="py-2 sm:py-2.5 text-[11px] sm:text-xs">
                   {day}
@@ -375,10 +394,10 @@ export function InteractiveCalendar({
                     type="button"
                     onClick={() => setSelectedDate(c.dateStr)}
                     className={cn(
-                      "group relative flex min-h-[58px] sm:min-h-[86px] flex-col justify-between p-1 sm:p-2 text-left transition hover:bg-sand/40 focus:outline-hidden",
+                      "group relative flex min-h-[64px] sm:min-h-[92px] flex-col justify-between p-1 sm:p-2 text-left transition hover:bg-sand/40 dark:hover:bg-sand/15 focus:outline-hidden",
                       !c.isCurrentMonth && "bg-muted/30 text-muted-foreground/40",
-                      isSelected && "ring-2 ring-inset ring-ember bg-amber-500/5",
-                      isToday && "font-bold text-bark"
+                      isSelected && "ring-2 ring-inset ring-ember bg-amber-500/10",
+                      isToday && "font-bold text-foreground"
                     )}
                   >
                     {/* Top Row: Date Number + Today indicator */}
@@ -386,7 +405,7 @@ export function InteractiveCalendar({
                       <span
                         className={cn(
                           "flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold",
-                          isToday && "bg-bark text-cream",
+                          isToday && "bg-bark text-cream dark:bg-gold dark:text-bark font-bold",
                           isSelected && !isToday && "bg-ember text-primary-foreground font-bold"
                         )}
                       >
@@ -403,21 +422,36 @@ export function InteractiveCalendar({
                       ) : null}
                     </div>
 
-                    {/* Bottom Status Labels (hidden on ultra-small mobile) */}
-                    <div className="mt-1 space-y-0.5 truncate">
+                    {/* Bottom Status Labels with Platform Logo */}
+                    <div className="mt-1 space-y-0.5 truncate w-full">
                       {hasVilla && (
-                        <span className="block truncate rounded bg-emerald-500/20 px-1 py-0.5 font-mono text-[9px] sm:text-[10px] font-bold text-emerald-800 dark:text-emerald-300">
-                          Villa Booked
+                        <span className="flex items-center gap-1 truncate rounded bg-emerald-500/20 px-1 py-0.5 text-[9px] sm:text-[10px] font-bold text-emerald-900 dark:text-emerald-200 border border-emerald-500/30">
+                          <PlatformIcon source={occ?.villaBooking?.source} className="h-3 w-3 shrink-0" />
+                          <span className="truncate">{occ?.villaBooking?.guestName ? occ.villaBooking.guestName.split(" ")[0] : "Villa"}</span>
                         </span>
                       )}
                       {!hasVilla && roomCount > 0 && (
-                        <span className="block truncate rounded bg-amber-500/20 px-1 py-0.5 font-mono text-[9px] sm:text-[10px] font-bold text-amber-900 dark:text-amber-200">
-                          {roomCount} {roomCount === 1 ? "Room" : "Rooms"}
-                        </span>
+                        <div className="space-y-0.5 truncate">
+                          {occ?.roomBookings.slice(0, 2).map((rb) => (
+                            <span
+                              key={rb.id}
+                              className="flex items-center gap-1 truncate rounded bg-amber-500/20 px-1 py-0.5 text-[9px] sm:text-[10px] font-bold text-amber-950 dark:text-amber-200 border border-amber-500/30"
+                            >
+                              <PlatformIcon source={rb.source} className="h-2.5 w-2.5 shrink-0" />
+                              <span className="truncate">{rb.guestName ? rb.guestName.split(" ")[0] : (rb.roomType || "Room")}</span>
+                            </span>
+                          ))}
+                          {occ && occ.roomBookings.length > 2 && (
+                            <span className="block text-[8px] font-bold text-muted-foreground px-0.5">
+                              +{occ.roomBookings.length - 2} more
+                            </span>
+                          )}
+                        </div>
                       )}
                       {isBlocked && (
-                        <span className="block truncate rounded bg-rose-500/20 px-1 py-0.5 font-mono text-[9px] sm:text-[10px] font-bold text-rose-800 dark:text-rose-300">
-                          Blocked Hold
+                        <span className="flex items-center gap-1 truncate rounded bg-rose-500/20 px-1 py-0.5 text-[9px] sm:text-[10px] font-bold text-rose-900 dark:text-rose-300 border border-rose-500/30">
+                          <Ban className="h-2.5 w-2.5 shrink-0" />
+                          <span className="truncate">{occ?.blocked?.reason || "Hold"}</span>
                         </span>
                       )}
                     </div>
@@ -433,10 +467,10 @@ export function InteractiveCalendar({
           {selectedDate ? (
             <div className="space-y-4">
               <div className="border-b border-border pb-3">
-                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground dark:text-gold/90">
                   Date Inspector
                 </span>
-                <h4 className="font-display text-lg font-bold text-bark mt-0.5">
+                <h4 className="font-display text-lg font-bold text-foreground mt-0.5">
                   {formatDateShort(selectedDate)}
                 </h4>
               </div>
@@ -445,29 +479,32 @@ export function InteractiveCalendar({
               <div className="space-y-3">
                 {selectedOccupancy?.villaBooking && (
                   <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5">
-                    <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-900 dark:text-emerald-300">
-                        <Home className="h-3.5 w-3.5" /> Entire Villa Reserved
-                        {selectedOccupancy.villaBooking.source && selectedOccupancy.villaBooking.source !== "DIRECT" && (
-                          <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-bold text-rose-800 dark:text-rose-300 uppercase">
-                            {selectedOccupancy.villaBooking.source}
-                          </span>
-                        )}
-                      </span>
-                      <span className="font-mono text-[11px] font-semibold text-emerald-700">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div className="flex items-center gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-900 dark:text-emerald-300">
+                          <Home className="h-3.5 w-3.5" /> Entire Villa Reserved
+                        </span>
+                        <PlatformBadge source={selectedOccupancy.villaBooking.source} />
+                      </div>
+                      <span className="font-mono text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
                         {selectedOccupancy.villaBooking.confirmationCode}
                       </span>
                     </div>
-                    <p className="mt-1 text-sm font-semibold text-bark">
+                    <p className="mt-1.5 text-sm font-semibold text-foreground">
                       {selectedOccupancy.villaBooking.guestName}
                     </p>
                     <p className="text-xs text-muted-foreground">
                       {selectedOccupancy.villaBooking.guests} Guests · {formatINR(selectedOccupancy.villaBooking.totalAmount)}
                     </p>
+                    {selectedOccupancy.villaBooking.externalBookingId && (
+                      <p className="mt-1 font-mono text-[11px] text-muted-foreground">
+                        OTA Ref: <span className="font-semibold text-foreground">{selectedOccupancy.villaBooking.externalBookingId}</span>
+                      </p>
+                    )}
                     {onSelectBooking && (
                       <button
                         onClick={() => onSelectBooking(selectedOccupancy.villaBooking!)}
-                        className="mt-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300 underline underline-offset-2"
+                        className="mt-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300 underline underline-offset-2 hover:opacity-80 transition"
                       >
                         Inspect Reservation →
                       </button>
@@ -477,18 +514,34 @@ export function InteractiveCalendar({
 
                 {selectedOccupancy?.roomBookings && selectedOccupancy.roomBookings.length > 0 && (
                   <div className="space-y-2">
-                    <span className="text-xs font-semibold text-bark">
+                    <span className="text-xs font-semibold text-foreground">
                       Room Stays ({selectedOccupancy.roomBookings.length}):
                     </span>
                     {selectedOccupancy.roomBookings.map((b) => (
                       <div key={b.id} className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold text-amber-900 dark:text-amber-200">
-                            {b.roomType || "Room"}
-                          </span>
-                          <span className="font-mono text-[10px] text-amber-700">{b.confirmationCode}</span>
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-bold text-amber-900 dark:text-amber-200">
+                              {b.roomType || "Room"}
+                            </span>
+                            <PlatformBadge source={b.source} />
+                          </div>
+                          <span className="font-mono text-[10px] text-amber-700 dark:text-amber-300">{b.confirmationCode}</span>
                         </div>
-                        <p className="mt-1 text-xs font-medium text-bark">{b.guestName} ({b.guests} pax)</p>
+                        <p className="mt-1 text-xs font-medium text-foreground">{b.guestName} ({b.guests} pax)</p>
+                        {b.externalBookingId && (
+                          <p className="mt-0.5 font-mono text-[10px] text-muted-foreground">
+                            OTA Ref: <span className="font-semibold text-foreground">{b.externalBookingId}</span>
+                          </p>
+                        )}
+                        {onSelectBooking && (
+                          <button
+                            onClick={() => onSelectBooking(b)}
+                            className="mt-1.5 text-[11px] font-semibold text-amber-800 dark:text-amber-300 underline underline-offset-2 hover:opacity-80 transition"
+                          >
+                            Inspect Reservation →
+                          </button>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -521,9 +574,9 @@ export function InteractiveCalendar({
                 {!selectedOccupancy?.villaBooking &&
                   (!selectedOccupancy?.roomBookings || selectedOccupancy.roomBookings.length === 0) &&
                   !selectedOccupancy?.blocked && (
-                    <div className="rounded-xl border border-border bg-sand/30 p-4 text-center">
-                      <CheckCircle2 className="mx-auto h-6 w-6 text-emerald-600" />
-                      <p className="mt-1 text-xs font-semibold text-bark">Date is Open &amp; Available</p>
+                    <div className="rounded-xl border border-border bg-sand/30 dark:bg-sand/10 p-4 text-center">
+                      <CheckCircle2 className="mx-auto h-6 w-6 text-emerald-600 dark:text-emerald-400" />
+                      <p className="mt-1 text-xs font-semibold text-foreground">Date is Open &amp; Available</p>
                       <p className="text-[11px] text-muted-foreground mt-0.5">
                         Guests can reserve entire villa or individual rooms for this night.
                       </p>
@@ -533,14 +586,14 @@ export function InteractiveCalendar({
                 {/* Quick Block Date form if not currently blocked */}
                 {!selectedOccupancy?.blocked && (
                   <div className="mt-4 border-t border-border pt-4">
-                    <h5 className="text-xs font-semibold text-bark mb-2">Block this date for maintenance/owner:</h5>
+                    <h5 className="text-xs font-semibold text-foreground mb-2">Block this date for maintenance/owner:</h5>
                     <div className="space-y-2">
                       <input
                         type="text"
                         value={quickReason}
                         onChange={(e) => setQuickReason(e.target.value)}
                         placeholder="Reason (e.g. Owner hold, deep clean)"
-                        className="h-9 w-full rounded-lg border border-input bg-background px-3 text-xs"
+                        className="h-9 w-full rounded-lg border border-input bg-background px-3 text-xs text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-ember"
                       />
                       <button
                         disabled={isSubmitting}
@@ -549,9 +602,9 @@ export function InteractiveCalendar({
                           await onAddBlock(selectedDate, quickReason);
                           setIsSubmitting(false);
                         }}
-                        className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-bark text-xs font-semibold text-cream hover:bg-bark/90 disabled:opacity-50 transition"
+                        className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-bark dark:bg-forest-light text-xs font-semibold text-cream dark:text-gold hover:bg-bark/90 dark:hover:bg-forest transition disabled:opacity-50"
                       >
-                        <Ban className="h-3.5 w-3.5" /> Hold / Block {formatDateShort(selectedDate)}
+                        <Ban className="h-3.5 w-3.5 text-rose-400" /> Hold / Block {formatDateShort(selectedDate)}
                       </button>
                     </div>
                   </div>
@@ -561,7 +614,7 @@ export function InteractiveCalendar({
           ) : (
             <div className="flex h-full flex-col items-center justify-center py-10 text-center text-muted-foreground">
               <CalendarCheck2 className="h-10 w-10 text-muted-foreground/60 mb-2" />
-              <p className="text-sm font-semibold text-bark">Select any date</p>
+              <p className="text-sm font-semibold text-foreground">Select any date</p>
               <p className="text-xs mt-1 max-w-[200px]">
                 Click a day on the calendar grid to inspect reservations, check room occupancy, or block dates.
               </p>
@@ -574,7 +627,7 @@ export function InteractiveCalendar({
       <Dialog open={showRangeModal} onOpenChange={setShowRangeModal}>
         <DialogContent className="max-w-md sm:rounded-2xl border-border bg-card shadow-2xl">
           <DialogHeader>
-            <DialogTitle className="font-display text-xl font-bold text-bark">
+            <DialogTitle className="font-display text-xl font-bold text-foreground">
               Block Date Range
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
@@ -585,7 +638,7 @@ export function InteractiveCalendar({
           <form onSubmit={submitRangeBlock} className="space-y-4 py-2">
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label htmlFor="range-start" className="text-xs font-semibold text-cocoa">
+                <Label htmlFor="range-start" className="text-xs font-semibold text-foreground/80 dark:text-slate-300">
                   Start Date (From)
                 </Label>
                 <Input
@@ -593,13 +646,13 @@ export function InteractiveCalendar({
                   type="date"
                   value={rangeStart}
                   onChange={(e) => setRangeStart(e.target.value)}
-                  className="mt-1.5 text-xs font-medium"
+                  className="mt-1.5 text-xs font-medium text-foreground"
                   required
                 />
               </div>
 
               <div>
-                <Label htmlFor="range-end" className="text-xs font-semibold text-cocoa">
+                <Label htmlFor="range-end" className="text-xs font-semibold text-foreground/80 dark:text-slate-300">
                   End Date (To)
                 </Label>
                 <Input
@@ -607,14 +660,14 @@ export function InteractiveCalendar({
                   type="date"
                   value={rangeEnd}
                   onChange={(e) => setRangeEnd(e.target.value)}
-                  className="mt-1.5 text-xs font-medium"
+                  className="mt-1.5 text-xs font-medium text-foreground"
                   required
                 />
               </div>
             </div>
 
             <div>
-              <Label htmlFor="range-reason" className="text-xs font-semibold text-cocoa">
+              <Label htmlFor="range-reason" className="text-xs font-semibold text-foreground/80 dark:text-slate-300">
                 Reason for Block
               </Label>
               <Input
@@ -622,7 +675,7 @@ export function InteractiveCalendar({
                 placeholder="e.g. Owner personal stay, deep painting, monsoon maintenance"
                 value={rangeReason}
                 onChange={(e) => setRangeReason(e.target.value)}
-                className="mt-1.5 text-xs"
+                className="mt-1.5 text-xs text-foreground placeholder:text-muted-foreground"
                 required
               />
             </div>
@@ -631,7 +684,7 @@ export function InteractiveCalendar({
               <button
                 type="button"
                 onClick={() => setShowRangeModal(false)}
-                className="rounded-xl border border-border px-4 py-2 text-xs font-semibold text-bark hover:bg-sand"
+                className="rounded-xl border border-border px-4 py-2 text-xs font-semibold text-foreground hover:bg-sand transition"
               >
                 Cancel
               </button>

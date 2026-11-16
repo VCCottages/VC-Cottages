@@ -56,6 +56,7 @@ import { NewBookingModal } from "../admin/NewBookingModal";
 import { AdminCommandPalette } from "../admin/AdminCommandPalette";
 import { FrontDeskQuickWhatsApp } from "../admin/FrontDeskQuickWhatsApp";
 import { PwaStatusBanner } from "../admin/PwaStatusBanner";
+import { PlatformBadge } from "../admin/PlatformBadge";
 import { usePushNotifications } from "@/hooks/use-push-notifications";
 import { usePwaInstall } from "@/hooks/use-pwa-install";
 import type { AdminBooking as Booking, BlockedDateRecord as Blocked } from "@/types/admin";
@@ -72,10 +73,16 @@ type UploadItem = {
 const PASSCODE_KEY = "orm-admin-passcode";
 
 function hostHeaders(): HeadersInit {
+  let passcode = "";
+  if (typeof window !== "undefined") {
+    passcode =
+      sessionStorage.getItem(PASSCODE_KEY) ||
+      localStorage.getItem(PASSCODE_KEY) ||
+      "";
+  }
   return {
     "Content-Type": "application/json",
-    "x-host-passcode":
-      typeof window !== "undefined" ? sessionStorage.getItem(PASSCODE_KEY) ?? "" : "",
+    "x-host-passcode": passcode,
   };
 }
 
@@ -87,8 +94,13 @@ export default function AdminView() {
   const [checking, setChecking] = useState(false);
 
   useEffect(() => {
-    // Check local storage or existing HttpOnly server-side cookie
-    if (sessionStorage.getItem(PASSCODE_KEY)) {
+    // Check session or local storage, or existing HttpOnly server-side cookie
+    const stored =
+      typeof window !== "undefined"
+        ? sessionStorage.getItem(PASSCODE_KEY) || localStorage.getItem(PASSCODE_KEY)
+        : null;
+    if (stored) {
+      sessionStorage.setItem(PASSCODE_KEY, stored);
       setAuthed(true);
     } else {
       fetch("/api/admin/auth")
@@ -110,6 +122,7 @@ export default function AdminView() {
       });
       if (res.ok) {
         sessionStorage.setItem(PASSCODE_KEY, passcode);
+        localStorage.setItem(PASSCODE_KEY, passcode);
         setAuthed(true);
       } else {
         const data = await res.json().catch(() => ({}));
@@ -131,6 +144,7 @@ export default function AdminView() {
       await fetch("/api/admin/auth", { method: "DELETE" });
     } catch {}
     sessionStorage.removeItem(PASSCODE_KEY);
+    localStorage.removeItem(PASSCODE_KEY);
     setAuthed(false);
   };
 
@@ -778,7 +792,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
       <aside
         className={cn(
           "hidden md:flex flex-col border-r border-border bg-card transition-all duration-200 z-20 shrink-0",
-          isSidebarCollapsed ? "w-20" : "w-64"
+          isSidebarCollapsed ? "w-20" : "w-72"
         )}
       >
         {/* Sidebar Header Brand */}
@@ -789,10 +803,10 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
                 VC
               </div>
               <div className="min-w-0">
-                <span className="font-display font-bold text-sm text-bark truncate block">
+                <span className="font-display font-bold text-sm text-bark dark:text-cream truncate block">
                   VC Cottages
                 </span>
-                <span className="text-[10px] font-mono font-semibold text-muted-foreground block -mt-0.5">
+                <span className="text-[10px] font-mono font-semibold text-muted-foreground dark:text-gold/80 block -mt-0.5">
                   FrontDesk OS v2.5
                 </span>
               </div>
@@ -808,7 +822,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
           <button
             type="button"
             onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-            className="rounded-lg p-1.5 text-muted-foreground hover:bg-sand hover:text-bark transition"
+            className="rounded-lg p-1.5 text-muted-foreground hover:bg-sand hover:text-bark dark:hover:text-cream transition"
             title={isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
             {isSidebarCollapsed ? <PanelLeft className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
@@ -821,17 +835,17 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
             type="button"
             onClick={() => setShowCommandPalette(true)}
             className={cn(
-              "flex w-full items-center gap-2 rounded-xl border border-border bg-sand/30 py-2 text-xs font-medium text-muted-foreground hover:bg-sand/60 hover:text-bark transition shadow-2xs",
+              "flex w-full items-center gap-2 rounded-xl border border-border bg-sand/30 dark:bg-sand/10 py-2 text-xs font-medium text-muted-foreground dark:text-slate-300 hover:bg-sand/60 dark:hover:bg-sand/20 hover:text-bark dark:hover:text-cream transition shadow-2xs",
               isSidebarCollapsed ? "justify-center px-2" : "px-3 justify-between"
             )}
             title="Open Command Palette (⌘K)"
           >
             <div className="flex items-center gap-2">
-              <Search className="h-3.5 w-3.5 text-cocoa shrink-0" />
+              <Search className="h-3.5 w-3.5 text-cocoa dark:text-slate-400 shrink-0" />
               {!isSidebarCollapsed && <span className="truncate">Search or jump...</span>}
             </div>
             {!isSidebarCollapsed && (
-              <span className="font-mono text-[10px] bg-background/80 px-1.5 py-0.5 rounded border border-border/80">
+              <span className="font-mono text-[10px] bg-background/80 px-1.5 py-0.5 rounded border border-border/80 text-foreground">
                 ⌘K
               </span>
             )}
@@ -843,7 +857,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
           {navigationGroups.map((group) => (
             <div key={group.category} className="space-y-1">
               {!isSidebarCollapsed && (
-                <p className="px-2.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                <p className="px-2.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground dark:text-gold/90">
                   {group.category}
                 </p>
               )}
@@ -862,12 +876,12 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
                         "group flex w-full items-center rounded-xl transition-all",
                         isSidebarCollapsed ? "justify-center p-2.5" : "gap-3 px-3 py-2 text-left",
                         isActive
-                          ? "bg-sand text-bark font-semibold shadow-2xs border border-border"
-                          : "text-muted-foreground hover:bg-sand/40 hover:text-bark border border-transparent"
+                          ? "bg-sand text-bark dark:bg-forest-light/60 dark:text-gold font-semibold shadow-2xs border border-border"
+                          : "text-muted-foreground dark:text-slate-200 hover:bg-sand/40 dark:hover:bg-sand/20 hover:text-bark dark:hover:text-white border border-transparent"
                       )}
                       title={item.label}
                     >
-                      <span className={cn("shrink-0 transition", isActive ? "text-ember" : "text-muted-foreground group-hover:text-bark")}>
+                      <span className={cn("shrink-0 transition", isActive ? "text-ember dark:text-gold" : "text-muted-foreground dark:text-slate-400 group-hover:text-bark dark:group-hover:text-white")}>
                         {item.icon}
                       </span>
                       {!isSidebarCollapsed && (
@@ -896,12 +910,12 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
         {/* Sidebar Footer User & Controls */}
         <div className="border-t border-border p-3 space-y-2 bg-sand/10">
           {!isSidebarCollapsed && (
-            <div className="flex items-center justify-between px-2 text-[11px] text-muted-foreground">
+            <div className="flex items-center justify-between px-2 text-[11px] text-muted-foreground dark:text-slate-300">
               <span className="flex items-center gap-1.5">
                 <span className={cn("h-2 w-2 rounded-full", isOnline ? "bg-emerald-500" : "bg-amber-500 animate-pulse")} />
                 {isOnline ? "Host Suite Live" : "Offline"}
               </span>
-              <span className="font-mono text-[10px] text-cocoa">{currentTimeStr}</span>
+              <span className="font-mono text-[10px] text-cocoa dark:text-slate-400">{currentTimeStr}</span>
             </div>
           )}
 
@@ -1024,7 +1038,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
               <select
                 value={globalProperty}
                 onChange={(e) => setGlobalProperty(e.target.value as any)}
-                className="h-9 rounded-xl border border-border bg-sand/30 px-3 text-xs font-bold text-bark shadow-2xs hover:bg-sand/50 transition cursor-pointer"
+                className="h-9 rounded-xl border border-border bg-sand/30 dark:bg-card px-3 text-xs font-bold text-bark dark:text-foreground shadow-2xs hover:bg-sand/50 dark:hover:bg-card/80 transition cursor-pointer"
                 title="Filter entire dashboard by property"
               >
                 <option value="ALL">All Properties (2 Villas)</option>
@@ -1039,7 +1053,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
             <button
               type="button"
               onClick={() => setShowCommandPalette(true)}
-              className="flex w-full items-center justify-between rounded-xl border border-border bg-sand/20 px-3.5 py-1.5 text-xs text-muted-foreground hover:bg-sand/40 hover:text-bark transition shadow-2xs"
+              className="flex w-full items-center justify-between rounded-xl border border-border bg-sand/20 dark:bg-sand/10 px-3.5 py-1.5 text-xs text-muted-foreground dark:text-slate-300 hover:bg-sand/40 dark:hover:bg-sand/20 hover:text-bark dark:hover:text-foreground transition shadow-2xs"
             >
               <div className="flex items-center gap-2">
                 <Search className="h-3.5 w-3.5 text-cocoa" />
@@ -1516,11 +1530,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
                                 >
                                   {getBookingProperty(b).badge}
                                 </span>
-                                {b.source && b.source !== "DIRECT" && (
-                                  <span className="ml-1 inline-block rounded bg-amber-500/10 px-1 py-0.5 text-[9px] font-bold text-amber-800 dark:text-amber-200 border border-amber-500/20 uppercase">
-                                    {b.source}
-                                  </span>
-                                )}
+                                <PlatformBadge source={b.source} className="ml-1.5 align-middle" />
                               </td>
 
                               <td className={cn("px-4", tableDensity === "compact" ? "py-2" : "py-3")}>

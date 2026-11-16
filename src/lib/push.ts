@@ -10,15 +10,21 @@ const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || DEFAULT_PUBLI
 const vapidPrivateKey = process.env.VAPID_PRIVATE_KEY || DEFAULT_PRIVATE_KEY;
 const vapidSubject = process.env.VAPID_SUBJECT || DEFAULT_SUBJECT;
 
-try {
-  if (vapidPublicKey && vapidPrivateKey) {
-    webpush.setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey);
+export function ensureVapid(): void {
+  try {
+    if (vapidPublicKey && vapidPrivateKey) {
+      webpush.setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey);
+    }
+  } catch (e) {
+    console.error("VAPID initialization error:", e);
   }
-} catch (e) {
-  console.error("VAPID initialization error:", e);
 }
 
+// Initial set
+ensureVapid();
+
 export function getVapidPublicKey(): string {
+  ensureVapid();
   return vapidPublicKey;
 }
 
@@ -40,6 +46,7 @@ export async function sendPushNotificationToAdmins(
   payload: PushNotificationPayload
 ): Promise<{ sent: number; failed: number; total: number }> {
   try {
+    ensureVapid();
     const subscriptions = await db.pushSubscription.findMany();
     if (!subscriptions.length) {
       return { sent: 0, failed: 0, total: 0 };

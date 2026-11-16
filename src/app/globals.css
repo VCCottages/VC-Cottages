@@ -105,37 +105,37 @@
 }
 
 .dark {
-  /* Royal mist palette — mountain night */
-  --cream: #0e1a12;
-  --sand: #1b2c20;
-  --bark: #ece4d0;
-  --cocoa: #b4c0a7;
-  --ember: #4c9a71;
-  --ember-dark: #5cad83;
-  --ember-soft: #1d3a2a;
-  --pine: #d9e5d0;
-  --pine-soft: #1d3a2a;
-  --gold: #d2ac55;
-  --gold-deep: #b6923f;
-  --gold-soft: #33290f;
-  --background: #0e1a12;
-  --foreground: #ece4d0;
-  --card: #16251a;
-  --card-foreground: #ece4d0;
-  --popover: #16251a;
-  --popover-foreground: #ece4d0;
-  --primary: #35825f;
-  --primary-foreground: #0e1a12;
-  --secondary: #24382a;
-  --secondary-foreground: #ece4d0;
-  --muted: #24382a;
-  --muted-foreground: #a8b39c;
-  --accent: #2c4433;
-  --accent-foreground: #ece4d0;
-  --destructive: #d0604a;
-  --border: #2c4433;
-  --input: #2c4433;
-  --ring: #35825f;
+  /* Royal mist palette — mountain night high contrast */
+  --cream: #0c120e;
+  --sand: #18221b;
+  --bark: #f8fafc;
+  --cocoa: #e2e8f0;
+  --ember: #10b981;
+  --ember-dark: #059669;
+  --ember-soft: #132b1d;
+  --pine: #f1f5f9;
+  --pine-soft: #1a271e;
+  --gold: #f59e0b;
+  --gold-deep: #d97706;
+  --gold-soft: #38280f;
+  --background: #0b110d;
+  --foreground: #f8fafc;
+  --card: #131c16;
+  --card-foreground: #f8fafc;
+  --popover: #131c16;
+  --popover-foreground: #f8fafc;
+  --primary: #10b981;
+  --primary-foreground: #0b110d;
+  --secondary: #1e2c22;
+  --secondary-foreground: #f8fafc;
+  --muted: #1e2c22;
+  --muted-foreground: #cbd5e1;
+  --accent: #27382c;
+  --accent-foreground: #f8fafc;
+  --destructive: #ef4444;
+  --border: #2c3e31;
+  --input: #2c3e31;
+  --ring: #10b981;
 }
 
 /* ─── Royal Gold brand theme — from the VG Cottage metallic-gold logo ─── */
@@ -143,8 +143,8 @@ html[data-brand="royal"] {
   /* champagne ivory surfaces, metallic gold accents, deep bronze text */
   --cream: #fdf6e2;
   --sand: #f4e9cc;
-  --bark: #3a2000;
-  --cocoa: #7d5f2f;
+  --bark: #1a150e;
+  --cocoa: #334155;
   --ember: #a5730a;
   --ember-dark: #8a5e06;
   --ember-soft: #f6e8c2;
@@ -154,17 +154,17 @@ html[data-brand="royal"] {
   --gold-deep: #8c5404;
   --gold-soft: #f0dfae;
   --background: #fdf6e2;
-  --foreground: #3a2000;
+  --foreground: #1a150e;
   --card: #fffaeb;
-  --card-foreground: #3a2000;
+  --card-foreground: #1a150e;
   --popover: #fffaeb;
-  --popover-foreground: #3a2000;
+  --popover-foreground: #1a150e;
   --primary: #a5730a;
   --primary-foreground: #fff8e4;
   --secondary: #f4e9cc;
-  --secondary-foreground: #5a3c10;
+  --secondary-foreground: #334155;
   --muted: #efe2bd;
-  --muted-foreground: #8a6f45;
+  --muted-foreground: #475569;
   --accent: #f6e8c2;
   --accent-foreground: #6e4000;
   --destructive: #b3402d;
@@ -177,52 +177,52 @@ html[data-brand="royal"] {
   --chart-4: #7d5f2f;
   --chart-5: #6e4000;
   --sidebar: #fdf6e2;
-  --sidebar-foreground: #3a2000;
+  --sidebar-foreground: #1a150e;
   --sidebar-primary: #a5730a;
   --sidebar-primary-foreground: #fff8e4;
   --sidebar-accent: #f4e9cc;
-  --sidebar-accent-foreground: #5a3c10;
+  --sidebar-accent-foreground: #334155;
   --sidebar-border: #e4d4a8;
   --sidebar-ring: #a5730a;
 }
 
-/* Royal night — deep espresso brown with lamplight gold */
+/* Royal night — executive high-contrast dark software suite */
 html[data-brand="royal"].dark {
-  --cream: #171106;
-  --sand: #251b0c;
-  --bark: #f0e2bb;
-  --cocoa: #c8ae7e;
+  --cream: #0c120e;
+  --sand: #18221b;
+  --bark: #f8fafc;
+  --cocoa: #e2e8f0;
   --ember: #d4a017;
-  --ember-dark: #e2b33c;
-  --ember-soft: #33260d;
-  --pine: #ecd9a4;
-  --pine-soft: #2d210c;
-  --gold: #e2b33c;
-  --gold-deep: #caa23c;
-  --gold-soft: #33260d;
-  --background: #171106;
-  --foreground: #f0e2bb;
-  --card: #20170a;
-  --card-foreground: #f0e2bb;
-  --popover: #20170a;
-  --popover-foreground: #f0e2bb;
-  --primary: #d4a017;
-  --primary-foreground: #1d1404;
-  --secondary: #2c200d;
-  --secondary-foreground: #f0e2bb;
-  --muted: #2c200d;
-  --muted-foreground: #b19a68;
-  --accent: #3b2c10;
-  --accent-foreground: #ecd9a4;
-  --destructive: #d0604a;
-  --border: #3b2c10;
-  --input: #3b2c10;
-  --ring: #d4a017;
-  --chart-1: #e2b33c;
-  --chart-2: #caa23c;
-  --chart-3: #d4a017;
-  --chart-4: #c8ae7e;
-  --chart-5: #8c5404;
+  --ember-dark: #f59e0b;
+  --ember-soft: #27210e;
+  --pine: #f1f5f9;
+  --pine-soft: #1a271e;
+  --gold: #f59e0b;
+  --gold-deep: #d97706;
+  --gold-soft: #38280f;
+  --background: #0b110d;
+  --foreground: #f8fafc;
+  --card: #131c16;
+  --card-foreground: #f8fafc;
+  --popover: #131c16;
+  --popover-foreground: #f8fafc;
+  --primary: #f59e0b;
+  --primary-foreground: #0b110d;
+  --secondary: #1e2c22;
+  --secondary-foreground: #f8fafc;
+  --muted: #1e2c22;
+  --muted-foreground: #cbd5e1;
+  --accent: #27382c;
+  --accent-foreground: #f8fafc;
+  --destructive: #ef4444;
+  --border: #2c3e31;
+  --input: #2c3e31;
+  --ring: #f59e0b;
+  --chart-1: #f59e0b;
+  --chart-2: #10b981;
+  --chart-3: #38bdf8;
+  --chart-4: #cbd5e1;
+  --chart-5: #d97706;
 }
 
 html[data-brand="royal"].dark .nice-scroll::-webkit-scrollbar-thumb {
