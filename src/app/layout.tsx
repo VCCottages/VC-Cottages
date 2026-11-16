@@ -92,23 +92,35 @@ const brandInit = `try{var b=localStorage.getItem("orm-brand");document.document
 // Structured data — helps Google show rich results (rating, rooms, location).
 const jsonLd = JSON.stringify({
   "@context": "https://schema.org",
-  "@type": ["LodgingBusiness", "VacationRental"],
+  "@type": ["LodgingBusiness", "BedAndBreakfast"],
   name: "VC Cottages",
   description:
     "5-bedroom hill retreat in Coonoor, The Nilgiris — every bedroom with an attached bathroom. Private bedrooms from ₹3,500/night or the entire villa at ₹25,000/night with complimentary breakfast.",
   url: BASE_URL,
+  image: `${BASE_URL}/card.jpeg`,
   telephone: "+91 94893 92414",
   email: "vccottageooty@gmail.com",
   priceRange: "₹3,500 – ₹25,000 per night",
+  currenciesAccepted: "INR",
+  paymentAccepted: "UPI, Cash, Bank Transfer",
+  checkinTime: "13:00",
+  checkoutTime: "11:00",
   address: {
     "@type": "PostalAddress",
     streetAddress: "Bengal 7 Acre, near Bengal Tea Factory",
     addressLocality: "Coonoor",
     addressRegion: "Tamil Nadu",
+    postalCode: "643102",
     addressCountry: "IN",
   },
   geo: { "@type": "GeoCoordinates", latitude: 11.342329, longitude: 76.761467 },
-  aggregateRating: { "@type": "AggregateRating", ratingValue: "4.88", reviewCount: "96" },
+  aggregateRating: {
+    "@type": "AggregateRating",
+    ratingValue: "4.88",
+    reviewCount: "96",
+    bestRating: "5",
+    worstRating: "1",
+  },
   amenityFeature: [
     { "@type": "LocationFeatureSpecification", name: "Free Wi-Fi", value: true },
     { "@type": "LocationFeatureSpecification", name: "Free parking", value: true },
