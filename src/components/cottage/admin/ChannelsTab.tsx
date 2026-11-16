@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo, useId } from "react";
 import { formatINR, formatDateShort } from "@/lib/cottage";
+import { BASE_URL } from "@/lib/siteUrl";
 import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -348,7 +349,7 @@ export function ChannelsTab({
   const origin =
     typeof window !== "undefined" && window.location.origin && !window.location.origin.includes("localhost")
       ? window.location.origin
-      : process.env.NEXT_PUBLIC_SITE_URL || "https://vccottages.vercel.app";
+      : BASE_URL;
   const mistyExportUrl = `${origin}/api/calendar/ooty-royal-misty.ics`;
   const blossomExportUrl = `${origin}/api/calendar/vc-royal-blossom.ics`;
 

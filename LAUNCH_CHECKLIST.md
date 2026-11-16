@@ -8,6 +8,32 @@
 
 ---
 
+### 0. 🌐 Custom Domain Setup (`vccottages.com` via Spaceship & Vercel)
+- [x] **Codebase updated for `vccottages.com`**:
+  - `src/lib/siteUrl.ts` fallback set to `https://vccottages.com`
+  - Automated emails and calendar feeds set to `vccottages.com`
+  - Local `.env` and `.env.example` canonical URL updated
+- [ ] **Vercel Project Domain Linking**:
+  1. Open [Vercel Dashboard](https://vercel.com) → Select **VC Cottages** project.
+  2. Navigate to **Settings** → **Domains**.
+  3. Add `vccottages.com` (Vercel will recommend adding `www.vccottages.com` with redirect).
+- [ ] **Spaceship DNS Configuration**:
+  1. Log into your [Spaceship Dashboard](https://spaceship.com) → **Domain List** → **vccottages.com** → **Advanced DNS**.
+  2. Remove default Spaceship parking `A` records (e.g. `54.149.79.189`, `34.216.117.25`).
+  3. Add the Vercel DNS records:
+     - **Record 1 (Apex):** Type: `A`, Host: `@`, Value: `76.76.21.21`, TTL: `1 min` (or Automatic)
+     - **Record 2 (Subdomain):** Type: `CNAME`, Host: `www`, Value: `cname.vercel-dns.com`, TTL: `1 min` (or Automatic)
+  4. Save changes and wait 2–5 minutes for SSL certificates to provision.
+- [ ] **Vercel Production Environment Variables**:
+  - `NEXT_PUBLIC_SITE_URL`: `https://vccottages.com`
+  - `NEXTAUTH_URL`: `https://vccottages.com`
+- [ ] **Google Cloud OAuth Console**:
+  - Open Google Cloud Console → APIs & Services → Credentials → Your OAuth 2.0 Client.
+  - Add Authorized JavaScript Origins: `https://vccottages.com`, `https://www.vccottages.com`
+  - Add Authorized Redirect URIs: `https://vccottages.com/api/auth/callback/google`, `https://www.vccottages.com/api/auth/callback/google`
+
+---
+
 ### 1. 📍 Google Business Profile & Reviews (High Priority)
 - [ ] Complete Google Business Profile verification for **VC Cottages** (address: *Bengal 7 Acre, near Bengal Tea Factory, Coonoor, The Nilgiris*).
 - [ ] Once verified, open your Google Business Profile dashboard on [business.google.com](https://business.google.com).

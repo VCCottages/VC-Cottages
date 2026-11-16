@@ -2,6 +2,7 @@ import nodemailer from "nodemailer";
 import path from "path";
 import fs from "fs";
 import { COTTAGE, formatINR, formatDateShort, whatsappLink } from "@/lib/cottage";
+import { BASE_URL } from "@/lib/siteUrl";
 import { getEffectiveTemplate } from "./emailTemplates";
 import { renderEmail } from "./emailRenderer";
 
@@ -278,7 +279,7 @@ export function wrapLuxuryEmailTemplate({
                 <p style="margin: 0;">
                   <a href="${whatsappUrl}" class="footer-link">💬 Chat on WhatsApp</a> &nbsp;·&nbsp;
                   <a href="${mapsUrl}" class="footer-link">📍 Google Maps Location</a> &nbsp;·&nbsp;
-                  <a href="https://vccottages.vercel.app" class="footer-link">🌐 vccottages.vercel.app</a>
+                  <a href="${BASE_URL}" class="footer-link">🌐 vccottages.com</a>
                 </p>
               </td>
             </tr>
