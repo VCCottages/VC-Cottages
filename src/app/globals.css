@@ -54,6 +54,9 @@
   --color-gold: var(--gold);
   --color-gold-deep: var(--gold-deep);
   --color-gold-soft: var(--gold-soft);
+  --color-forest: var(--forest);
+  --color-forest-dark: var(--forest-dark);
+  --color-forest-light: var(--forest-light);
 }
 
 :root {
@@ -63,6 +66,9 @@
   --sand: #efe8d6;
   --bark: #142a1d;
   --cocoa: #4a5a42;
+  --forest: #1d5c41;
+  --forest-dark: #134832;
+  --forest-light: #2e8b62;
   --ember: #1d5c41;
   --ember-dark: #134832;
   --ember-soft: #e2efe2;
@@ -110,6 +116,9 @@
   --sand: #18221b;
   --bark: #f8fafc;
   --cocoa: #e2e8f0;
+  --forest: #10b981;
+  --forest-dark: #059669;
+  --forest-light: #34d399;
   --ember: #10b981;
   --ember-dark: #059669;
   --ember-soft: #132b1d;
@@ -125,7 +134,7 @@
   --popover: #131c16;
   --popover-foreground: #f8fafc;
   --primary: #10b981;
-  --primary-foreground: #0b110d;
+  --primary-foreground: #ffffff;
   --secondary: #1e2c22;
   --secondary-foreground: #f8fafc;
   --muted: #1e2c22;
@@ -145,6 +154,9 @@ html[data-brand="royal"] {
   --sand: #f4e9cc;
   --bark: #1a150e;
   --cocoa: #334155;
+  --forest: #1d5c41;
+  --forest-dark: #134832;
+  --forest-light: #2e8b62;
   --ember: #a5730a;
   --ember-dark: #8a5e06;
   --ember-soft: #f6e8c2;
@@ -192,6 +204,9 @@ html[data-brand="royal"].dark {
   --sand: #18221b;
   --bark: #f8fafc;
   --cocoa: #e2e8f0;
+  --forest: #10b981;
+  --forest-dark: #059669;
+  --forest-light: #34d399;
   --ember: #d4a017;
   --ember-dark: #f59e0b;
   --ember-soft: #27210e;
@@ -207,7 +222,7 @@ html[data-brand="royal"].dark {
   --popover: #131c16;
   --popover-foreground: #f8fafc;
   --primary: #f59e0b;
-  --primary-foreground: #0b110d;
+  --primary-foreground: #ffffff;
   --secondary: #1e2c22;
   --secondary-foreground: #f8fafc;
   --muted: #1e2c22;

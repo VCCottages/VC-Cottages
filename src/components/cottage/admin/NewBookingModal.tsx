@@ -669,19 +669,19 @@ export function NewBookingModal({
             )}
           </div>
 
-          <DialogFooter className="p-4 sm:p-0 pt-4 border-t border-border gap-2 sm:justify-end">
+          <DialogFooter className="p-4 sm:p-0 pt-4 border-t border-border gap-2 sm:justify-end flex flex-row items-center justify-end">
             <button
               type="button"
               onClick={() => onOpenChange(false)}
               disabled={submitting}
-              className="rounded-xl border border-border px-4 py-2.5 text-xs font-semibold text-bark hover:bg-sand transition"
+              className="rounded-xl border border-border bg-card px-4 py-2.5 text-xs font-semibold text-foreground hover:bg-sand/40 dark:hover:bg-sand/20 transition cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-ember px-5 py-2.5 text-xs font-bold text-primary-foreground shadow-xs hover:bg-ember-dark transition disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 px-5 py-2.5 text-xs font-bold text-white shadow-md transition disabled:opacity-50 cursor-pointer"
             >
               {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
               <span>{submitting ? "Confirming Stay…" : "Confirm Reservation"}</span>

@@ -941,19 +941,19 @@ export function PropertyMediaManager({ hostHeaders }: PropertyMediaManagerProps)
               />
             </div>
 
-            <DialogFooter className="mt-6 flex flex-row items-center justify-end gap-2">
+            <DialogFooter className="mt-6 flex flex-row items-center justify-end gap-2 border-t border-border pt-3">
               <button
                 type="button"
                 onClick={() => setIsUploadOpen(false)}
                 disabled={isUploading}
-                className="rounded-xl border border-border px-4 py-2 text-xs font-semibold text-bark hover:bg-sand transition"
+                className="rounded-xl border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground hover:bg-sand/40 dark:hover:bg-sand/20 transition cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={isUploading || uploadFiles.length === 0}
-                className="flex items-center gap-2 rounded-xl bg-ember px-5 py-2 text-xs font-semibold text-primary-foreground shadow-sm hover:bg-ember-dark transition disabled:opacity-50"
+                className="flex items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 px-5 py-2 text-xs font-bold text-white shadow-md transition disabled:opacity-50 cursor-pointer"
               >
                 {isUploading ? (
                   <>
@@ -1000,12 +1000,12 @@ export function PropertyMediaManager({ hostHeaders }: PropertyMediaManagerProps)
             </div>
           )}
 
-          <DialogFooter className="mt-6 flex flex-row items-center justify-end gap-2">
+          <DialogFooter className="mt-6 flex flex-row items-center justify-end gap-2 border-t border-border pt-3">
             <button
               type="button"
               onClick={() => setDeleteTarget(null)}
               disabled={isDeleting}
-              className="rounded-xl border border-border px-4 py-2 text-xs font-semibold text-bark hover:bg-sand transition"
+              className="rounded-xl border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground hover:bg-sand/40 dark:hover:bg-sand/20 transition cursor-pointer"
             >
               Cancel
             </button>
@@ -1013,7 +1013,7 @@ export function PropertyMediaManager({ hostHeaders }: PropertyMediaManagerProps)
               type="button"
               onClick={confirmDeletePropertyImage}
               disabled={isDeleting}
-              className="flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-cream shadow-sm hover:bg-rose-700 transition disabled:opacity-50"
+              className="flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white shadow-md hover:bg-rose-700 transition disabled:opacity-50 cursor-pointer"
             >
               {isDeleting ? (
                 <>
@@ -1050,18 +1050,18 @@ export function PropertyMediaManager({ hostHeaders }: PropertyMediaManagerProps)
                 className="h-16 w-16 rounded-lg object-cover"
               />
               <div className="min-w-0 flex-1 text-xs">
-                <p className="font-semibold text-bark truncate">{deleteGuestTarget.guestName || "Guest"}</p>
-                <p className="text-[11px] text-cocoa italic truncate">{deleteGuestTarget.caption}</p>
+                <p className="font-semibold text-foreground truncate">{deleteGuestTarget.guestName || "Guest"}</p>
+                <p className="text-[11px] text-muted-foreground italic truncate">{deleteGuestTarget.caption}</p>
               </div>
             </div>
           )}
 
-          <DialogFooter className="mt-6 flex flex-row items-center justify-end gap-2">
+          <DialogFooter className="mt-6 flex flex-row items-center justify-end gap-2 border-t border-border pt-3">
             <button
               type="button"
               onClick={() => setDeleteGuestTarget(null)}
               disabled={isDeleting}
-              className="rounded-xl border border-border px-4 py-2 text-xs font-semibold text-bark hover:bg-sand transition"
+              className="rounded-xl border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground hover:bg-sand/40 dark:hover:bg-sand/20 transition cursor-pointer"
             >
               Cancel
             </button>
@@ -1069,7 +1069,7 @@ export function PropertyMediaManager({ hostHeaders }: PropertyMediaManagerProps)
               type="button"
               onClick={confirmDeleteGuestUpload}
               disabled={isDeleting}
-              className="flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-cream shadow-sm hover:bg-rose-700 transition disabled:opacity-50"
+              className="flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white shadow-md hover:bg-rose-700 transition disabled:opacity-50 cursor-pointer"
             >
               {isDeleting ? (
                 <>

@@ -606,7 +606,7 @@ export function EmailTemplateManager() {
                   type="button"
                   onClick={handleSave}
                   disabled={saving}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-bark px-5 py-2 text-xs font-semibold text-cream hover:bg-bark/90 transition disabled:opacity-50 shadow-xs"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 px-5 py-2 text-xs font-bold text-white transition disabled:opacity-50 shadow-md cursor-pointer"
                 >
                   {saving ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -619,8 +619,8 @@ export function EmailTemplateManager() {
             </div>
 
             {/* Test Email Dispatcher for this Template */}
-            <div className="mt-6 rounded-xl border border-border bg-sand/30 p-4">
-              <h5 className="font-display text-xs font-bold uppercase tracking-wider text-bark">
+            <div className="mt-6 rounded-xl border border-border bg-sand/30 dark:bg-sand/10 p-4">
+              <h5 className="font-display text-xs font-bold uppercase tracking-wider text-foreground">
                 Send a Live Test to Your Inbox
               </h5>
               <p className="text-[11px] text-muted-foreground mt-0.5">
@@ -633,13 +633,13 @@ export function EmailTemplateManager() {
                   value={testEmail}
                   onChange={(e) => setTestEmail(e.target.value)}
                   placeholder="recipient@gmail.com"
-                  className="flex-1 min-w-[200px] h-9 text-xs"
+                  className="flex-1 min-w-[200px] h-9 text-xs text-foreground"
                   required
                 />
                 <button
                   type="submit"
                   disabled={sendingTest}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-ember px-4 py-2 text-xs font-semibold text-primary-foreground hover:bg-ember-dark transition disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 active:scale-95 px-4 py-2 text-xs font-bold text-white transition disabled:opacity-50 cursor-pointer"
                 >
                   {sendingTest ? (
                     <>

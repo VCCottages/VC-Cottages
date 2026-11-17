@@ -602,9 +602,9 @@ export function InteractiveCalendar({
                           await onAddBlock(selectedDate, quickReason);
                           setIsSubmitting(false);
                         }}
-                        className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-bark dark:bg-forest-light text-xs font-semibold text-cream dark:text-gold hover:bg-bark/90 dark:hover:bg-forest transition disabled:opacity-50"
+                        className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 active:scale-95 text-xs font-bold text-white transition disabled:opacity-50 shadow-xs cursor-pointer"
                       >
-                        <Ban className="h-3.5 w-3.5 text-rose-400" /> Hold / Block {formatDateShort(selectedDate)}
+                        <Ban className="h-3.5 w-3.5 text-rose-300" /> Hold / Block {formatDateShort(selectedDate)}
                       </button>
                     </div>
                   </div>
@@ -680,18 +680,18 @@ export function InteractiveCalendar({
               />
             </div>
 
-            <DialogFooter className="gap-2 sm:justify-end pt-2">
+            <DialogFooter className="gap-2.5 sm:justify-end pt-3 mt-2 border-t border-border flex flex-row items-center justify-end">
               <button
                 type="button"
                 onClick={() => setShowRangeModal(false)}
-                className="rounded-xl border border-border px-4 py-2 text-xs font-semibold text-foreground hover:bg-sand transition"
+                className="rounded-xl border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground hover:bg-sand/40 dark:hover:bg-sand/20 transition cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={rangeSubmitting}
-                className="inline-flex items-center gap-2 rounded-xl bg-destructive px-5 py-2 text-xs font-bold text-destructive-foreground hover:bg-destructive/90 transition disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-xl bg-destructive px-5 py-2 text-xs font-bold text-white hover:bg-destructive/90 transition disabled:opacity-50 shadow-md cursor-pointer"
               >
                 {rangeSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Ban className="h-4 w-4" />}
                 <span>Block Selected Range</span>

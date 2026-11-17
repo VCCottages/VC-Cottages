@@ -2095,12 +2095,12 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
             </p>
           </div>
 
-          <DialogFooter className="gap-2 sm:justify-end">
+          <DialogFooter className="gap-2.5 sm:justify-end border-t border-border pt-3 mt-2 flex flex-row items-center justify-end">
             <button
               type="button"
               onClick={() => setCancelTarget(null)}
               disabled={cancelling}
-              className="rounded-xl border border-border px-4 py-2 text-xs font-semibold text-bark hover:bg-sand transition"
+              className="rounded-xl border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground hover:bg-sand/40 dark:hover:bg-sand/20 transition cursor-pointer"
             >
               Keep Reservation
             </button>
@@ -2108,7 +2108,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
               type="button"
               onClick={submitCancellation}
               disabled={cancelling}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-destructive px-4 py-2 text-xs font-bold text-destructive-foreground transition hover:bg-destructive/90 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-destructive px-5 py-2 text-xs font-bold text-white transition hover:bg-destructive/90 disabled:opacity-50 shadow-md cursor-pointer"
             >
               {cancelling && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               <span>Confirm Cancellation</span>
