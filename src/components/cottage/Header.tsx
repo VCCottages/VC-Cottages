@@ -2,8 +2,8 @@
 
 import { useStore, type ViewName } from "@/lib/store";
 import { PROPERTIES, getProperty } from "@/lib/cottage";
-import { Menu, Moon, Sun, X, ChevronDown, Check, CalendarDays } from "lucide-react";
-import { useState } from "react";
+import { Menu, Moon, Sun, X, ChevronDown, Check, CalendarDays, ShieldCheck, ArrowRight } from "lucide-react";
+import { useState, useEffect } from "react";
 import { useTheme } from "next-themes";
 import { cn } from "@/lib/utils";
 import VisitorAuthButton from "@/components/cottage/VisitorAuthButton";
@@ -133,9 +133,72 @@ function PropertySwitcher({ compact = false }: { compact?: boolean }) {
 export default function Header() {
   const { view, setView, selectedPropertyId, setSelectedProperty } = useStore();
   const [open, setOpen] = useState(false);
+  const [bannerDismissed, setBannerDismissed] = useState(false);
+
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem("vc_direct_discount_banner_dismissed") === "1") {
+        setBannerDismissed(true);
+      }
+    } catch {
+      // ignore SSR or storage restrictions
+    }
+  }, []);
+
+  const handleDismissBanner = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setBannerDismissed(true);
+    try {
+      sessionStorage.setItem("vc_direct_discount_banner_dismissed", "1");
+    } catch {}
+  };
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border/80 bg-cream/95 backdrop-blur-md">
+      {/* ── Direct Booking Privilege Banner ── */}
+      {!bannerDismissed && (
+        <aside
+          aria-label="Direct booking discount announcement"
+          className="relative z-50 w-full border-b border-gold-deep/30 bg-gradient-to-r from-[#0d1e15] via-[#142d1f] to-[#0d1e15] text-[#faf7ec] transition-all duration-300"
+        >
+          <div className="mx-auto flex max-w-7xl items-center justify-between px-3 py-1.5 sm:px-6 sm:py-2">
+            <button
+              type="button"
+              onClick={() => setView("booking")}
+              className="group flex flex-1 items-center justify-center gap-1.5 sm:gap-2 text-center text-[11px] sm:text-xs font-medium hover:text-gold-soft transition focus:outline-none min-w-0"
+            >
+              <span className="inline-flex items-center gap-1 rounded-full bg-gold-deep/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-gold shrink-0 border border-gold-deep/30">
+                <ShieldCheck className="h-3 w-3 text-gold" />
+                <span className="hidden min-[480px]:inline">Best Rate Guarantee</span>
+                <span className="inline min-[480px]:hidden">Direct</span>
+              </span>
+
+              <span className="truncate text-white/90">
+                <span className="hidden md:inline">Book directly on vccottages.com for </span>
+                <span className="font-bold text-gold">up to 15% lower rates</span>
+                <span className="hidden sm:inline"> than Booking.com &amp; Airbnb</span>
+                <span className="hidden lg:inline text-white/70"> · Free home breakfast &amp; 0 platform fee</span>
+              </span>
+
+              <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-gold group-hover:translate-x-0.5 transition-transform shrink-0 ml-1">
+                <span className="hidden min-[380px]:inline">Book Direct</span>
+                <ArrowRight className="h-3 w-3" />
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleDismissBanner}
+              aria-label="Dismiss banner"
+              title="Dismiss announcement"
+              className="ml-2 rounded-full p-1 text-white/60 hover:bg-white/10 hover:text-white transition shrink-0"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </aside>
+      )}
+
       <div className="mx-auto flex h-16 sm:h-18 max-w-7xl items-center justify-between px-3 sm:px-6 lg:px-8">
         {/* Brand logo & title */}
         <button

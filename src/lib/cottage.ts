@@ -1193,6 +1193,10 @@ export type Quote = {
   totalAmount: number;
   advanceAmount: number;
   dueAtStay: number;
+  minNightsRequired?: number;
+  seasonalRulesApplied?: string[];
+  hasWeekendRates?: boolean;
+  hasSeasonalRates?: boolean;
 };
 
 export function minNightsFor(mode: BookingMode, propertyId?: PropertyId | string | null): number {

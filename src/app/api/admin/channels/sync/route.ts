@@ -76,7 +76,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const results = [];
+    const results: any[] = [];
     let totalImported = 0;
     let totalUpdated = 0;
     let totalCancelled = 0;

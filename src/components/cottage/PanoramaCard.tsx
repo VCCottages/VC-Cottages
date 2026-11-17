@@ -227,7 +227,7 @@ export default function PanoramaCard({
 
               {/* Direct Link External Fallback (accessible on all screens) */}
               <a
-                href={embedUrl.replace("/embed", "")}
+                href={embedUrl ? embedUrl.replace("/embed", "") : "#"}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex h-9 items-center gap-1.5 rounded-full bg-white/15 px-3 text-xs font-semibold text-white transition hover:bg-white/25 active:scale-95"

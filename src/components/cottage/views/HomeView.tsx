@@ -31,6 +31,7 @@ import {
   Wifi,
   Building2,
   Check,
+  ShieldCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -102,7 +103,11 @@ export default function HomeView() {
                 Explore {current.shortName}
               </button>
             </div>
-            <div className="anim-fade-up-3 mt-6 sm:mt-7 flex flex-wrap items-center gap-2 sm:gap-x-4 sm:gap-y-2 text-xs sm:text-sm text-[#faf7ec]/90">
+            <div className="anim-fade-up-3 mt-6 sm:mt-7 flex flex-wrap items-center gap-2 sm:gap-x-3 sm:gap-y-2 text-xs sm:text-sm text-[#faf7ec]/90">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 px-3 py-1 font-semibold text-emerald-300 backdrop-blur-sm text-xs">
+                <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+                Best Rate Guaranteed · Save up to 15% Direct
+              </span>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#faf7ec]/12 px-3 py-1 backdrop-blur-sm">
                 <Stars rating={5} className="[&_svg]:h-3.5 [&_svg]:w-3.5" />
                 <span className="font-semibold">{current.rating}</span> · {current.reviewCount} reviews

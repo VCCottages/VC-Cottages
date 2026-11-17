@@ -25,7 +25,7 @@ import { useToast } from "@/hooks/use-toast";
 import {
   ArrowLeft, ArrowRight, CalendarDays, Users, Smartphone, CheckCircle2,
   PartyPopper, MessageCircle, ShieldCheck, Loader2, BedDouble, Home, Coffee,
-  QrCode, Copy, BadgeCheck, Hourglass, Car, X, Building2, Printer, Moon,
+  QrCode, Copy, BadgeCheck, Hourglass, Car, X, Building2, Printer, Moon, Sparkles,
 } from "lucide-react";
 import QRCode from "qrcode";
 import { cn } from "@/lib/utils";
