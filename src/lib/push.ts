@@ -105,6 +105,7 @@ export async function sendPushToSubscription(
   payload: PushNotificationPayload
 ): Promise<boolean> {
   try {
+    ensureVapid();
     const notificationData = JSON.stringify({
       title: payload.title,
       body: payload.body,

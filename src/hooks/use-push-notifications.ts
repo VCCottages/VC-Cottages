@@ -69,8 +69,25 @@ export function usePushNotifications() {
         headers: getHostPasscodeHeader(),
       });
       if (statusRes.ok) {
-        const data = await statusRes.json();
-        setDeviceCount(data.deviceCount ?? 0);
+        const data = await statusRes.json().catch(() => ({}));
+        const count = data.deviceCount ?? 0;
+        setDeviceCount(count);
+
+        // Self-heal: If browser is locally subscribed but server DB has 0 devices, sync to server
+        if (sub && count === 0) {
+          fetch("/api/admin/push/subscribe", {
+            method: "POST",
+            headers: getHostPasscodeHeader(),
+            body: JSON.stringify({
+              subscription: sub.toJSON(),
+              userAgent: window.navigator.userAgent,
+            }),
+          })
+            .then((r) => {
+              if (r.ok) setDeviceCount(1);
+            })
+            .catch(() => {});
+        }
       }
     } catch (err) {
       console.error("Failed to check push notification status:", err);
@@ -115,11 +132,36 @@ export function usePushNotifications() {
         throw new Error("VAPID public key unavailable");
       }
 
+      const rawKey = urlBase64ToUint8Array(publicKey);
       const reg = await navigator.serviceWorker.ready;
       let subscription = await reg.pushManager.getSubscription();
 
+      // If already subscribed, check if key is valid or renewal is needed
+      if (subscription) {
+        try {
+          const currentKeyBuffer = subscription.options.applicationServerKey;
+          if (currentKeyBuffer) {
+            const currentArr = new Uint8Array(currentKeyBuffer);
+            let matches = currentArr.length === rawKey.length;
+            if (matches) {
+              for (let i = 0; i < currentArr.length; i++) {
+                if (currentArr[i] !== rawKey[i]) {
+                  matches = false;
+                  break;
+                }
+              }
+            }
+            if (!matches) {
+              await subscription.unsubscribe();
+              subscription = null;
+            }
+          }
+        } catch {
+          // If inspection fails, proceed with existing
+        }
+      }
+
       if (!subscription) {
-        const rawKey = urlBase64ToUint8Array(publicKey);
         subscription = await reg.pushManager.subscribe({
           userVisibleOnly: true,
           applicationServerKey: rawKey as unknown as BufferSource,
@@ -213,10 +255,16 @@ export function usePushNotifications() {
       });
 
       let data: any = {};
-      try {
-        data = await res.json();
-      } catch {
-        data = { error: `Server response status: ${res.status} (${res.statusText || "Request failed"})` };
+      const cType = res.headers.get("content-type") || "";
+      if (cType.includes("application/json")) {
+        data = await res.json().catch(() => ({}));
+      } else {
+        const txt = await res.text().catch(() => "");
+        if (res.status === 404) {
+          data = { error: "Test push route (404) not found on server. Deploy in progress." };
+        } else {
+          data = { error: `Server returned status ${res.status}: ${txt.slice(0, 80)}` };
+        }
       }
 
       if (res.ok && data.success) {
@@ -228,15 +276,20 @@ export function usePushNotifications() {
       } else {
         toast({
           title: "Push Notification Alert",
-          description: data.warning || data.error || "Please verify that notifications are enabled on this device.",
+          description:
+            data.warning ||
+            data.error ||
+            "Please verify that notifications are enabled on this device.",
           variant: data.warning ? "default" : "destructive",
         });
         return false;
       }
     } catch (err: any) {
       toast({
-        title: "Push test error",
-        description: err?.message || "Failed to reach server.",
+        title: "Connection error",
+        description:
+          err?.message ||
+          "Could not contact server. Please verify your internet connection or reload the page.",
         variant: "destructive",
       });
       return false;
