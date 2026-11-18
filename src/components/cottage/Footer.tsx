@@ -3,6 +3,7 @@
 import { useStore } from "@/lib/store";
 import { COTTAGE, whatsappLink } from "@/lib/cottage";
 import { Heart, Lock, ShieldCheck, Star } from "lucide-react";
+import Link from "next/link";
 
 export default function Footer() {
   const setView = useStore((s) => s.setView);
@@ -11,11 +12,13 @@ export default function Footer() {
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 w-full max-w-full min-w-0">
         <div className="grid gap-10 md:grid-cols-4 w-full max-w-full">
           <div className="md:col-span-2 min-w-0">
-            <img
-              src="/images/logo/vc-logo.svg"
-              alt="VC Cottages crest"
-              className="h-16 w-auto"
-            />
+            <Link href="/" onClick={() => setView("home")} className="inline-block focus:outline-none">
+              <img
+                src="/images/logo/vc-logo.svg"
+                alt="VC Cottages crest"
+                className="h-16 w-auto transition-transform hover:scale-105"
+              />
+            </Link>
             <h3 className="mt-3 font-display text-2xl font-semibold">
               VC <span className="text-gold-soft">Cottages</span>
             </h3>
@@ -36,17 +39,21 @@ export default function Footer() {
             </h4>
             <ul className="mt-3 space-y-2 text-sm">
               {[
-                { v: "cottage" as const, l: "The Cottage" },
-                { v: "gallery" as const, l: "Photo Gallery" },
-                { v: "reviews" as const, l: "Guest Reviews & Google" },
-                { v: "booking" as const, l: "Book Your Stay" },
-                { v: "about" as const, l: "About & Contact" },
-                { v: "policies" as const, l: "Privacy & Policies" },
+                { h: "/villas", v: "cottage" as const, l: "The Cottage & Villas" },
+                { h: "/gallery", v: "gallery" as const, l: "Photo Gallery" },
+                { h: "/reviews", v: "reviews" as const, l: "Guest Reviews & Google" },
+                { h: "/booking", v: "booking" as const, l: "Book Your Stay" },
+                { h: "/about", v: "about" as const, l: "About & Contact" },
+                { h: "/policies", v: "policies" as const, l: "Privacy & Policies" },
               ].map((i) => (
                 <li key={i.v}>
-                  <button onClick={() => setView(i.v)} className="transition-colors hover:text-gold-soft">
+                  <Link
+                    href={i.h}
+                    onClick={() => setView(i.v)}
+                    className="transition-colors hover:text-gold-soft"
+                  >
                     {i.l}
-                  </button>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -91,12 +98,13 @@ export default function Footer() {
           <p>
             © 2026 VC Cottages · Bengal 7 Acre, Coonoor, The Nilgiris · All rights
             reserved · GSTIN {COTTAGE.gstin} ·{" "}
-            <button
+            <Link
+              href="/policies"
               onClick={() => setView("policies")}
               className="underline underline-offset-2 transition-colors hover:text-gold-soft"
             >
               Privacy &amp; Policies
-            </button>{" "}
+            </Link>{" "}
             ·{" "}
             <a
               href="/admin"

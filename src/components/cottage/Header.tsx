@@ -5,15 +5,17 @@ import { PROPERTIES, getProperty } from "@/lib/cottage";
 import { Menu, Moon, Sun, X, ChevronDown, Check, CalendarDays, ShieldCheck, ArrowRight } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useTheme } from "next-themes";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import VisitorAuthButton from "@/components/cottage/VisitorAuthButton";
 
-const NAV: { name: ViewName; label: string }[] = [
-  { name: "home", label: "Home" },
-  { name: "cottage", label: "Our Villas" },
-  { name: "gallery", label: "Gallery" },
-  { name: "reviews", label: "Reviews" },
-  { name: "about", label: "About" },
+const NAV: { name: ViewName; label: string; href: string }[] = [
+  { name: "home", label: "Home", href: "/" },
+  { name: "cottage", label: "Our Villas", href: "/villas" },
+  { name: "gallery", label: "Gallery", href: "/gallery" },
+  { name: "reviews", label: "Reviews", href: "/reviews" },
+  { name: "about", label: "About", href: "/about" },
 ];
 
 function ThemeToggle() {
@@ -134,6 +136,20 @@ export default function Header() {
   const { view, setView, selectedPropertyId, setSelectedProperty } = useStore();
   const [open, setOpen] = useState(false);
   const [bannerDismissed, setBannerDismissed] = useState(false);
+  const pathname = usePathname();
+
+  useEffect(() => {
+    if (!pathname) return;
+    if (pathname === "/villas") setView("cottage");
+    else if (pathname === "/reviews") setView("reviews");
+    else if (pathname === "/about") setView("about");
+    else if (pathname === "/gallery") setView("gallery");
+    else if (pathname === "/booking") setView("booking");
+    else if (pathname === "/policies") setView("policies");
+    else if (pathname === "/" && typeof window !== "undefined" && !window.location.hash) {
+      setView("home");
+    }
+  }, [pathname, setView]);
 
   useEffect(() => {
     try {
@@ -162,8 +178,8 @@ export default function Header() {
           className="relative z-50 w-full border-b border-gold-deep/30 bg-gradient-to-r from-[#0d1e15] via-[#142d1f] to-[#0d1e15] text-[#faf7ec] transition-all duration-300"
         >
           <div className="mx-auto flex max-w-7xl items-center justify-between px-3 py-1.5 sm:px-6 sm:py-2">
-            <button
-              type="button"
+            <Link
+              href="/booking"
               onClick={() => setView("booking")}
               className="group flex flex-1 items-center justify-center gap-1.5 sm:gap-2 text-center text-[11px] sm:text-xs font-medium hover:text-gold-soft transition focus:outline-none min-w-0"
             >
@@ -184,7 +200,7 @@ export default function Header() {
                 <span className="hidden min-[380px]:inline">Book Direct</span>
                 <ArrowRight className="h-3 w-3" />
               </span>
-            </button>
+            </Link>
 
             <button
               type="button"
@@ -201,7 +217,8 @@ export default function Header() {
 
       <div className="mx-auto flex h-16 sm:h-18 max-w-7xl items-center justify-between px-3 sm:px-6 lg:px-8">
         {/* Brand logo & title */}
-        <button
+        <Link
+          href="/"
           onClick={() => setView("home")}
           className="group flex shrink-0 items-center gap-2.5 text-left focus:outline-none"
           aria-label="VC Cottages Home"
@@ -219,13 +236,14 @@ export default function Header() {
               Coonoor · Nilgiris
             </span>
           </div>
-        </button>
+        </Link>
 
         {/* Desktop Navigation Links */}
         <nav className="hidden items-center gap-1 xl:gap-1.5 lg:flex shrink-0" aria-label="Primary Navigation">
           {NAV.map((n) => (
-            <button
+            <Link
               key={n.name}
+              href={n.href}
               onClick={() => setView(n.name)}
               className={cn(
                 "shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs xl:text-sm font-medium transition-colors",
@@ -235,7 +253,7 @@ export default function Header() {
               )}
             >
               {n.label}
-            </button>
+            </Link>
           ))}
         </nav>
 
@@ -244,13 +262,14 @@ export default function Header() {
           <PropertySwitcher />
           <ThemeToggle />
           <VisitorAuthButton />
-          <button
+          <Link
+            href="/booking"
             onClick={() => setView("booking")}
             className="flex h-9 shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full bg-ember px-3.5 xl:px-4 text-xs xl:text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-ember-dark active:scale-[0.98]"
           >
             <CalendarDays className="h-3.5 w-3.5 shrink-0" />
             <span>Check dates</span>
-          </button>
+          </Link>
         </div>
 
         {/* Mobile / Tablet controls (< lg) */}
@@ -304,8 +323,9 @@ export default function Header() {
 
           <div className="space-y-1">
             {NAV.map((n) => (
-              <button
+              <Link
                 key={n.name}
+                href={n.href}
                 onClick={() => {
                   setView(n.name);
                   setOpen(false);
@@ -316,11 +336,12 @@ export default function Header() {
                 )}
               >
                 {n.label}
-              </button>
+              </Link>
             ))}
           </div>
 
-          <button
+          <Link
+            href="/booking"
             onClick={() => {
               setView("booking");
               setOpen(false);
@@ -329,7 +350,7 @@ export default function Header() {
           >
             <CalendarDays className="h-4 w-4" />
             <span>Check dates</span>
-          </button>
+          </Link>
         </nav>
       )}
     </header>
