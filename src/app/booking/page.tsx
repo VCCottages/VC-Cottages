@@ -8,7 +8,7 @@ import BookingView from "@/components/cottage/views/BookingView";
 export const metadata: Metadata = {
   title: "Direct Booking & Best Tariff Guarantee — VC Cottages",
   description:
-    "Book direct for best rates guaranteed on rooms from ₹2,500/night and private villas from ₹12,500/night in Coonoor, Nilgiris. Free breakfast, UPI payments, no platform fees.",
+    "Book direct for best rates guaranteed on private rooms and hillside villas in Coonoor, Nilgiris. Free breakfast, UPI payments, zero platform fees.",
   alternates: { canonical: "/booking" },
   openGraph: {
     title: "Direct Booking & Tariff Guarantee — VC Cottages Coonoor",

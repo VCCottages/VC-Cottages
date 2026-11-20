@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Our Boutique Hill Villas — Ooty Royal Misty & Royal Blossom | VC Cottages",
     description:
-      "Explore 5-bed Ooty Royal Misty Retreat & 4-bed VC Royal Blossom Villa in Coonoor. Rooms from ₹2,500, full villas from ₹12,500.",
+      "Explore 5-bed Ooty Royal Misty Retreat & 4-bed VC Royal Blossom Villa in Coonoor. Best direct rates guaranteed, complimentary breakfast & mountain views.",
     url: "/villas",
   },
 };

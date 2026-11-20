@@ -2,6 +2,7 @@
 
 import { useStore, type ViewName } from "@/lib/store";
 import { PROPERTIES, getProperty } from "@/lib/cottage";
+import { getDynamicVillaRate, getDynamicRoomStartingRate } from "@/lib/pricingEngine";
 import { Menu, Moon, Sun, X, ChevronDown, Check, CalendarDays, ShieldCheck, ArrowRight } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useTheme } from "next-themes";
@@ -34,7 +35,7 @@ function ThemeToggle() {
 }
 
 function PropertySwitcher({ compact = false }: { compact?: boolean }) {
-  const { selectedPropertyId, setSelectedProperty } = useStore();
+  const { selectedPropertyId, setSelectedProperty, pricingConfig } = useStore();
   const current = getProperty(selectedPropertyId);
   const [dropdownOpen, setDropdownOpen] = useState(false);
 
@@ -118,7 +119,7 @@ function PropertySwitcher({ compact = false }: { compact?: boolean }) {
                         {prop.bedrooms} Bedrooms · {prop.location.split(",")[0]}
                       </p>
                       <p className="text-[10.5px] font-semibold text-ember mt-0.5">
-                        Villa: ₹{prop.pricing.villaNight.toLocaleString("en-IN")} · Room from ₹{prop.pricing.roomNightFrom.toLocaleString("en-IN")}
+                        Villa: ₹{getDynamicVillaRate(prop.id, pricingConfig).toLocaleString("en-IN")} · Room from ₹{getDynamicRoomStartingRate(prop.id, pricingConfig).toLocaleString("en-IN")}
                       </p>
                     </div>
                   </button>

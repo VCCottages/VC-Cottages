@@ -795,7 +795,7 @@ export const PROPERTY_MISTY: Property = {
   location: "Bengal 7 Acre, near Bengal Tea Factory, Coonoor",
   region: "Coonoor, The Nilgiris",
   description:
-    "Set on a quiet lane at 1,850 m above sea level on Bengal 7 Acre, just past the Bengal Tea Factory in Coonoor, Ooty Royal Misty Retreat is a homely hill retreat wrapped in greenery. All five comfortable bedrooms come with their own attached bathroom and toilet, and open onto mountain, valley and tea-plantation views — mist rolls over the balcony almost every evening, and the bonfire corner keeps chilly Nilgiris nights warm. Book a bedroom from ₹3,500 a night or the whole 5-bedroom villa for ₹25,000 a night — complimentary home-style breakfast with every booking, and a free separate driver room when you take the villa.",
+    "Set on a quiet lane at 1,850 m above sea level on Bengal 7 Acre, just past the Bengal Tea Factory in Coonoor, Ooty Royal Misty Retreat is a homely hill retreat wrapped in greenery. All five comfortable bedrooms come with their own attached bathroom and toilet, and open onto mountain, valley and tea-plantation views — mist rolls over the balcony almost every evening, and the bonfire corner keeps chilly Nilgiris nights warm. Book individual bedrooms or reserve the whole 5-bedroom villa for your private group — complimentary home-style breakfast with every booking, and a free separate driver room when you take the villa.",
   propertyType: "5-bedroom retreat · all attached baths",
   bedrooms: 5,
   beds: 7,
@@ -851,7 +851,7 @@ export const PROPERTY_BLOSSOM: Property = {
   location: "Bengal 7 Acre, Coonoor (Within 1 km of Bengal Tea Factory)",
   region: "Coonoor, The Nilgiris",
   description:
-    "Set peacefully within a 1 km radius of Bengal Tea Factory in Coonoor, VC Royal Blossom Villa is an intimate 4-bedroom sanctuary surrounded by lush tea gardens and fresh mountain air. Featuring 2 step-free ground-floor bedrooms with garden access and 2 first-floor bedrooms with private balconies overlooking misty valleys, it offers the ultimate homely getaway. Book individual bedrooms from ₹2,500 a night or reserve the full 4-bedroom villa for ₹12,500 a night for up to 12 guests with complimentary breakfast, an extra bed for each room, a warm bonfire corner and driver accommodation.",
+    "Set peacefully within a 1 km radius of Bengal Tea Factory in Coonoor, VC Royal Blossom Villa is an intimate 4-bedroom sanctuary surrounded by lush tea gardens and fresh mountain air. Featuring 2 step-free ground-floor bedrooms with garden access and 2 first-floor bedrooms with private balconies overlooking misty valleys, it offers the ultimate homely getaway. Book individual bedrooms or reserve the full 4-bedroom villa for your private group for up to 12 guests with complimentary breakfast, an extra bed for each room, a warm bonfire corner and driver accommodation.",
   propertyType: "4-bedroom villa · all attached baths",
   bedrooms: 4,
   beds: 5,
@@ -886,7 +886,7 @@ export const PROPERTY_BLOSSOM: Property = {
     villaMaxGuests: 12,
     extraGuestFee: 500,
     advancePercent: 25,
-    villaPerkNote: "₹12,500 for up to 12 guests if booked fully · complimentary breakfast & one additional bed for each room included",
+    villaPerkNote: "Covers up to 12 guests if booked fully · complimentary breakfast & one additional bed for each room included",
   },
   roomTypes: ROOM_TYPES_BLOSSOM,
   floors: FLOORS_BLOSSOM,
@@ -1104,7 +1104,7 @@ export const FAQS = [
   },
   {
     q: "What is the difference between Ooty Royal Misty Retreat and VC Royal Blossom Villa?",
-    a: "Ooty Royal Misty Retreat is a spacious 5-bedroom hill retreat accommodating up to 20 guests (GF: 2 rooms, FF: 3 rooms including a Royal Master Suite), with a 360° rooftop terrace deck. VC Royal Blossom Villa is an intimate 4-bedroom sanctuary (GF: 2 rooms @ ₹2,500, FF: 2 balcony rooms @ ₹3,000, or entire villa ₹12,500 for up to 12 guests with an extra bed per room) set amidst lush blossom gardens within 1 km radius.",
+    a: "Ooty Royal Misty Retreat is a spacious 5-bedroom hill retreat accommodating up to 20 guests (GF: 2 rooms, FF: 3 rooms including a Royal Master Suite), with a 360° rooftop terrace deck. VC Royal Blossom Villa is an intimate 4-bedroom sanctuary (GF: 2 step-free rooms, FF: 2 balcony rooms) set amidst lush blossom gardens within 1 km radius. Both properties can be reserved as individual bedrooms or as private entire villas with complimentary breakfast.",
   },
   {
     q: "We're driving down — can our drivers stay over?",

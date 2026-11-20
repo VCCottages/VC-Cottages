@@ -19,7 +19,7 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import { formatINR } from "@/lib/cottage";
-import { PropertyId } from "@/lib/store";
+import { useStore, PropertyId } from "@/lib/store";
 import {
   DEFAULT_PRICING,
   PropertyPricingData,
@@ -133,6 +133,7 @@ export default function RatesPricingTab({ hostHeaders, onRefreshNeeded }: RatesP
           title: "Rates saved successfully! 🎉",
           description: `Updated rates and weekend settings for ${activeProperty === "vc-royal-blossom" ? "Royal Blossom" : "Royal Misty"}.`,
         });
+        useStore.getState().fetchPricing();
         if (onRefreshNeeded) onRefreshNeeded();
       } else {
         const err = await res.json().catch(() => ({}));
@@ -199,6 +200,7 @@ export default function RatesPricingTab({ hostHeaders, onRefreshNeeded }: RatesP
           title: "Season / Period added!",
           description: `"${data.rule.name}" is now configured.`,
         });
+        useStore.getState().fetchPricing();
         if (onRefreshNeeded) onRefreshNeeded();
       } else {
         const err = await res.json().catch(() => ({}));
@@ -234,6 +236,7 @@ export default function RatesPricingTab({ hostHeaders, onRefreshNeeded }: RatesP
         toast({
           title: !currentStatus ? "Season activated" : "Season paused",
         });
+        useStore.getState().fetchPricing();
         if (onRefreshNeeded) onRefreshNeeded();
       }
     } catch {
@@ -252,6 +255,7 @@ export default function RatesPricingTab({ hostHeaders, onRefreshNeeded }: RatesP
       if (res.ok) {
         setRules((prev) => prev.filter((r) => r.id !== id));
         toast({ title: "Season rule removed" });
+        useStore.getState().fetchPricing();
         if (onRefreshNeeded) onRefreshNeeded();
       }
     } catch {

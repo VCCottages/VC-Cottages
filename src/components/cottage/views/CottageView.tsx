@@ -20,7 +20,12 @@ import {
   roomTypeById,
   type BookingMode,
 } from "@/lib/cottage";
-import { calculateDynamicQuote } from "@/lib/pricingEngine";
+import {
+  calculateDynamicQuote,
+  getDynamicVillaRate,
+  getDynamicRoomStartingRate,
+  getDynamicRoomRate,
+} from "@/lib/pricingEngine";
 import { Stars, RatingBadge } from "../Stars";
 import AvailabilityCalendar from "../AvailabilityCalendar";
 import PanoramaCard from "../PanoramaCard";
@@ -321,9 +326,10 @@ export default function CottageView() {
                             if (foundIdx >= 0) {
                               openLightbox(foundIdx);
                             } else {
+                              const curRoomRate = getDynamicRoomRate(current.id, rm.roomTypeId, pricingConfig);
                               setLightboxPhotos([
                                 ...allPhotos,
-                                { url: rm.photo, caption: `${rm.label} · ${fl.label} · ₹${rm.rate.toLocaleString("en-IN")}/night` }
+                                { url: rm.photo, caption: `${rm.label} · ${fl.label} · ₹${curRoomRate.toLocaleString("en-IN")}/night` }
                               ]);
                               openLightbox(allPhotos.length);
                             }
@@ -345,7 +351,7 @@ export default function CottageView() {
                           <h4 className="text-sm font-bold text-bark truncate">{rm.label}</h4>
                           <p className="text-xs text-muted-foreground truncate">{rm.bed}</p>
                           <p className="mt-0.5 text-xs font-semibold text-ember">
-                            ₹{(pricingConfig[current.id]?.roomRates[rm.roomTypeId] ?? rm.rate).toLocaleString("en-IN")}/night
+                            ₹{getDynamicRoomRate(current.id, rm.roomTypeId, pricingConfig).toLocaleString("en-IN")}/night
                           </p>
                           <p className="mt-0.5 text-[11px] text-cocoa leading-tight line-clamp-2 break-words">{rm.detail}</p>
                         </div>
@@ -540,8 +546,8 @@ export default function CottageView() {
         <div className="flex items-center justify-between gap-2 px-1 max-w-full">
           <div className="min-w-0 flex-1">
             <p className="text-xs sm:text-sm font-bold text-bark truncate">
-              from {formatINR(current.pricing.roomNightFrom)}
-              <span className="text-[11px] sm:text-xs font-normal text-muted-foreground"> / room · villa {formatINR(current.pricing.villaNight)}</span>
+              from {formatINR(getDynamicRoomStartingRate(current.id, pricingConfig))}
+              <span className="text-[11px] sm:text-xs font-normal text-muted-foreground"> / room · villa {formatINR(getDynamicVillaRate(current.id, pricingConfig))}</span>
             </p>
             <p className="text-xs text-muted-foreground truncate">
               {draft.checkIn && draft.checkOut ? (
@@ -586,10 +592,8 @@ function BookingWidget({
   const mode: BookingMode = draft.mode;
 
   const currentPricing = pricingConfig[property.id];
-  const startingRoomRate = currentPricing && Object.values(currentPricing.roomRates).length > 0
-    ? Math.min(...Object.values(currentPricing.roomRates))
-    : property.pricing.roomNightFrom;
-  const currentVillaRate = currentPricing?.villaNight ?? property.pricing.villaNight;
+  const startingRoomRate = getDynamicRoomStartingRate(property.id, pricingConfig);
+  const currentVillaRate = getDynamicVillaRate(property.id, pricingConfig);
 
   const quote =
     draft.checkIn && draft.checkOut
@@ -645,7 +649,7 @@ function BookingWidget({
       </div>
       <p className="mt-2 text-xs text-muted-foreground">
         {mode === "room"
-          ? `From ${formatINR(property.pricing.roomNightFrom)}/night · breakfast included`
+          ? `From ${formatINR(startingRoomRate)}/night · breakfast included`
           : property.pricing.villaPerkNote}
       </p>
 

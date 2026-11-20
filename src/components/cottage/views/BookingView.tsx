@@ -13,7 +13,14 @@ import {
   UPI, upiLink, FLOORS, floorById, floorIdForRoomType, type FloorId, type Room,
   PROPERTIES, getProperty, type PropertyId,
 } from "@/lib/cottage";
-import { calculateDynamicQuote } from "@/lib/pricingEngine";
+import {
+  calculateDynamicQuote,
+  getDynamicVillaRate,
+  getDynamicRoomStartingRate,
+  getDynamicRoomRate,
+  getDynamicFloorGuideText,
+  getDynamicExtraMattressFee,
+} from "@/lib/pricingEngine";
 import AvailabilityCalendar from "../AvailabilityCalendar";
 import TapToPayModal from "../TapToPayModal";
 import { Stars } from "../Stars";
@@ -92,10 +99,8 @@ export default function BookingView() {
   const activePropertyId: PropertyId = (draft.propertyId || selectedPropertyId || "ooty-royal-misty") as PropertyId;
   const currentProperty = getProperty(activePropertyId);
   const currentPricing = pricingConfig[activePropertyId];
-  const startingRoomRate = currentPricing && Object.values(currentPricing.roomRates).length > 0
-    ? Math.min(...Object.values(currentPricing.roomRates))
-    : currentProperty.pricing.roomNightFrom;
-  const currentVillaRate = currentPricing?.villaNight ?? currentProperty.pricing.villaNight;
+  const startingRoomRate = getDynamicRoomStartingRate(activePropertyId, pricingConfig);
+  const currentVillaRate = getDynamicVillaRate(activePropertyId, pricingConfig);
 
   const MODES = useMemo(() => [
     {
@@ -490,10 +495,10 @@ export default function BookingView() {
                           </p>
                           <div className="mt-1 flex flex-wrap items-center justify-between gap-1 text-xs">
                             <span className="font-semibold text-ember">
-                              Villa: {formatINR(prop.pricing.villaNight)}
+                              Villa: {formatINR(getDynamicVillaRate(prop.id, pricingConfig))}
                             </span>
                             <span className="text-[11px] text-muted-foreground">
-                              Room from {formatINR(prop.pricing.roomNightFrom)}
+                              Room from {formatINR(getDynamicRoomStartingRate(prop.id, pricingConfig))}
                             </span>
                           </div>
                         </div>
@@ -563,9 +568,7 @@ export default function BookingView() {
                     Pick your floor
                   </h3>
                   <p className="mt-1 text-xs text-muted-foreground break-words">
-                    {currentProperty.id === "vc-royal-blossom"
-                      ? "Ground floor has 2 bedrooms (₹2,500), first floor has 2 balcony bedrooms (₹3,000) — breakfast included."
-                      : "Ground floor has 2 bedrooms (₹3,500), first floor has 3 bedrooms (₹4,000 – ₹4,500) — breakfast included."}
+                    {getDynamicFloorGuideText(currentProperty.id, pricingConfig)}
                   </p>
 
                   {/* Two floor options */}
@@ -715,7 +718,7 @@ export default function BookingView() {
                     <p className="text-sm font-semibold text-bark">Guests</p>
                     <p className="text-xs text-muted-foreground break-words">
                       {mode === "room"
-                        ? `2 adults included · max ${currentProperty.pricing.roomMaxGuests} guests (extra bed ${formatINR(currentProperty.pricing.extraMattressFee)}/night)`
+                        ? `2 adults included · max ${currentProperty.pricing.roomMaxGuests} guests (extra bed ${formatINR(getDynamicExtraMattressFee(currentProperty.id, pricingConfig))}/night)`
                         : `Up to ${currentProperty.pricing.villaMaxGuests} members — ${currentProperty.pricing.villaPerkNote}`}
                     </p>
                   </div>

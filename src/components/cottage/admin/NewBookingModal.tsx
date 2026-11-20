@@ -20,6 +20,8 @@ import {
   type PropertyId,
   type BookingMode,
 } from "@/lib/cottage";
+import { useStore } from "@/lib/store";
+import { getDynamicRoomRate } from "@/lib/pricingEngine";
 import {
   Calendar as CalendarIcon,
   User,
@@ -61,6 +63,7 @@ export function NewBookingModal({
   defaultCheckOut,
 }: NewBookingModalProps) {
   const { toast } = useToast();
+  const { pricingConfig } = useStore();
 
   const todayStr = useMemo(() => todayIST(), []);
   const tomorrowStr = useMemo(() => {
@@ -381,7 +384,7 @@ export function NewBookingModal({
                   >
                     {property.roomTypes.map((rt) => (
                       <option key={rt.id} value={rt.id}>
-                        {rt.label} ({formatINR(rt.rate)}/night)
+                        {rt.label} ({formatINR(getDynamicRoomRate(propertyId, rt.id, pricingConfig))}/night)
                       </option>
                     ))}
                   </select>

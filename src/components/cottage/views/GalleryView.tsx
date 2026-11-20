@@ -11,6 +11,7 @@ import {
   FLOORS_MISTY, FLOORS_BLOSSOM,
   formatINR,
 } from "@/lib/cottage";
+import { getDynamicRoomRate } from "@/lib/pricingEngine";
 import { cn } from "@/lib/utils";
 import VisitorPhotoUploader from "@/components/cottage/VisitorPhotoUploader";
 
@@ -21,7 +22,7 @@ type Album = (typeof ALBUMS)[number];
 const VILLA_CATS = ["All", "Exterior", "Living", "Bedrooms", "Bathrooms", "Dining", "Views & Outdoor"] as const;
 
 export default function GalleryView() {
-  const { openLightbox, setLightboxPhotos, selectedPropertyId, setSelectedProperty } = useStore();
+  const { openLightbox, setLightboxPhotos, selectedPropertyId, setSelectedProperty, pricingConfig } = useStore();
   const [propertyFilter, setPropertyFilter] = useState<"all" | PropertyId>(selectedPropertyId || "all");
   const [album, setAlbum] = useState<Album>("Villa");
   const [cat, setCat] = useState<string>("All");
@@ -289,7 +290,8 @@ export default function GalleryView() {
       {album === "Rooms" && (
         <div className="mt-4 flex flex-wrap items-center gap-2">
           {activeFloors.map((f, idx) => {
-            const from = Math.min(...f.rooms.map((r) => r.rate));
+            const propId = (propertyFilter === "all" ? selectedPropertyId : propertyFilter) as PropertyId;
+            const from = Math.min(...f.rooms.map((r) => getDynamicRoomRate(propId, r.roomTypeId, pricingConfig)));
             const names = Array.from(new Set(f.rooms.map((r) => r.label))).join(" · ");
             return (
               <span

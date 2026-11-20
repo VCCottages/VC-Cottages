@@ -1,13 +1,23 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { DEFAULT_PRICING, PropertyPricingData, SeasonalRuleData } from "@/lib/pricingEngine";
+import { DEFAULT_PRICING, PropertyPricingData, SeasonalRuleData, calculateDynamicQuote } from "@/lib/pricingEngine";
+import { quoteStay, type BookingMode } from "@/lib/cottage";
 import { PropertyId } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
-// GET /api/pricing → public endpoint returning active pricing for all properties & active seasonal rules
-export async function GET() {
+// GET /api/pricing → public endpoint returning active pricing for all properties & active seasonal rules,
+// or computing an authoritative quote if stay parameters (checkIn, checkOut, mode, etc.) are supplied.
+export async function GET(req: NextRequest) {
   try {
+    const { searchParams } = new URL(req.url);
+    const checkIn = searchParams.get("checkIn");
+    const checkOut = searchParams.get("checkOut");
+    const propertyId = (searchParams.get("propertyId") || "ooty-royal-misty") as PropertyId;
+    const mode = (searchParams.get("mode") || "villa") as BookingMode;
+    const roomTypeId = searchParams.get("roomTypeId") || undefined;
+    const guests = Math.max(1, Number(searchParams.get("guests")) || 2);
+
     const [pricingRows, seasonalRules] = await Promise.all([
       db.propertyPricing.findMany(),
       db.seasonalRule.findMany({
@@ -60,7 +70,39 @@ export async function GET() {
       notes: r.notes,
     }));
 
-    return NextResponse.json({ ok: true, pricing: pricingMap, rules });
+    // If query parameters for a stay quote are provided, compute dynamic quote
+    let quoteResult: ReturnType<typeof calculateDynamicQuote> | null = null;
+    if (checkIn && checkOut) {
+      quoteResult =
+        calculateDynamicQuote(
+          checkIn,
+          checkOut,
+          guests,
+          mode,
+          roomTypeId,
+          propertyId,
+          pricingMap[propertyId],
+          rules
+        ) || quoteStay(checkIn, checkOut, guests, mode, roomTypeId, propertyId);
+    }
+
+    return NextResponse.json({
+      ok: true,
+      pricing: pricingMap,
+      rules,
+      ...(quoteResult
+        ? {
+            totalAmount: quoteResult.totalAmount,
+            baseAmount: quoteResult.baseAmount,
+            extraGuestFee: quoteResult.extraGuestFee,
+            advanceAmount: quoteResult.advanceAmount,
+            dueAtStay: quoteResult.dueAtStay,
+            nights: quoteResult.nights,
+            nightRate: quoteResult.nightRate,
+            breakdown: quoteResult.breakdown,
+          }
+        : {}),
+    });
   } catch (err) {
     console.error("GET /api/pricing error:", err);
     return NextResponse.json({

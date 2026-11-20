@@ -21,6 +21,19 @@ const AdminView = dynamic(() => import("@/components/cottage/views/AdminView"), 
 export default function Home() {
   const { view, setView } = useStore();
 
+  // Load latest pricing from database on startup & tab refocus
+  useEffect(() => {
+    useStore.getState().fetchPricing();
+
+    const onVisible = () => {
+      if (document.visibilityState === "visible") {
+        useStore.getState().fetchPricing();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, []);
+
   // Reveal view from URL hash on first load (e.g. #booking, #admin)
   // and keep in sync with browser back/forward navigation.
   useEffect(() => {

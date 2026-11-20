@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { useStore, type PropertyId } from "@/lib/store";
 import {
   COTTAGE,
@@ -14,6 +15,7 @@ import {
   formatINR,
   whatsappLink,
 } from "@/lib/cottage";
+import { getDynamicVillaRate, getDynamicRoomStartingRate } from "@/lib/pricingEngine";
 import { Stars } from "../Stars";
 import {
   ArrowRight,
@@ -51,8 +53,17 @@ function hideSelf(e: React.SyntheticEvent<HTMLImageElement>) {
 }
 
 export default function HomeView() {
-  const { setView, selectedPropertyId, setSelectedProperty, pricingConfig } = useStore();
+  const { setView, selectedPropertyId, setSelectedProperty, pricingConfig, fetchPricing } = useStore();
   const current = getProperty(selectedPropertyId);
+
+  useEffect(() => {
+    fetchPricing();
+  }, [fetchPricing]);
+
+  const startingRateAll = Math.min(
+    getDynamicRoomStartingRate("ooty-royal-misty", pricingConfig),
+    getDynamicRoomStartingRate("vc-royal-blossom", pricingConfig)
+  );
 
   return (
     <div className="anim-fade-up w-full max-w-full min-w-0 overflow-x-hidden">
@@ -113,10 +124,10 @@ export default function HomeView() {
                 <span className="font-semibold">{current.rating}</span> · {current.reviewCount} reviews
               </span>
               <span className="inline-flex items-center rounded-full bg-[#faf7ec]/15 px-3 py-1 font-semibold text-gold backdrop-blur-sm">
-                Rooms from {formatINR(current.pricing.roomNightFrom)}/night
+                Rooms from {formatINR(getDynamicRoomStartingRate(current.id, pricingConfig))}/night
               </span>
               <span className="inline-flex items-center rounded-full bg-[#faf7ec]/12 px-3 py-1 backdrop-blur-sm">
-                Entire villa {formatINR(current.pricing.villaNight)} · sleeps {current.maxGuests}
+                Entire villa {formatINR(getDynamicVillaRate(current.id, pricingConfig))} · sleeps {current.maxGuests}
               </span>
             </div>
           </div>
@@ -213,11 +224,7 @@ export default function HomeView() {
                             Private Rooms
                           </div>
                           <div className="mt-1 text-lg font-bold text-bark">
-                            from {formatINR(
-                              pricingConfig[prop.id] && Object.values(pricingConfig[prop.id].roomRates).length > 0
-                                ? Math.min(...Object.values(pricingConfig[prop.id].roomRates))
-                                : prop.pricing.roomNightFrom
-                            )}
+                            from {formatINR(getDynamicRoomStartingRate(prop.id, pricingConfig))}
                             <span className="text-xs font-normal text-muted-foreground"> /night</span>
                           </div>
                           <div className="text-[11px] text-cocoa">
@@ -230,7 +237,7 @@ export default function HomeView() {
                             Entire Villa
                           </div>
                           <div className="mt-1 text-lg font-bold text-ember">
-                            {formatINR(pricingConfig[prop.id]?.villaNight ?? prop.pricing.villaNight)}
+                            {formatINR(getDynamicVillaRate(prop.id, pricingConfig))}
                             <span className="text-xs font-normal text-muted-foreground"> /night</span>
                           </div>
                           <div className="text-[11px] text-cocoa">
@@ -461,7 +468,7 @@ export default function HomeView() {
               onClick={() => setView("booking")}
               className="rounded-full bg-cream px-4 py-3 text-xs sm:text-base font-semibold text-ember shadow-lg transition hover:bg-white active:scale-[0.98] sm:px-8 sm:py-3.5"
             >
-              Book your stay — from {formatINR(PRICING.roomNightFrom)}/night
+              Book your stay — from {formatINR(startingRateAll)}/night
             </button>
             <a
               href={whatsappLink("Hi VC Cottages! I'd like to plan a weekend stay. Can you help?")}

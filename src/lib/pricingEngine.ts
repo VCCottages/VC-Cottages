@@ -76,6 +76,85 @@ export const DEFAULT_PRICING: Record<PropertyId, PropertyPricingData> = {
   },
 };
 
+// ── Dynamic Rate Helpers (Single Source of Truth) ──
+
+export function getDynamicVillaRate(
+  propertyId: PropertyId,
+  pricingConfig?: Record<PropertyId, PropertyPricingData> | null
+): number {
+  if (pricingConfig && pricingConfig[propertyId]?.villaNight) {
+    return pricingConfig[propertyId].villaNight;
+  }
+  return DEFAULT_PRICING[propertyId]?.villaNight ?? 25000;
+}
+
+export function getDynamicRoomStartingRate(
+  propertyId: PropertyId,
+  pricingConfig?: Record<PropertyId, PropertyPricingData> | null
+): number {
+  const pConfig = pricingConfig?.[propertyId];
+  if (pConfig && pConfig.roomRates && Object.values(pConfig.roomRates).length > 0) {
+    return Math.min(...Object.values(pConfig.roomRates));
+  }
+  const defaultRates = DEFAULT_PRICING[propertyId]?.roomRates;
+  if (defaultRates && Object.values(defaultRates).length > 0) {
+    return Math.min(...Object.values(defaultRates));
+  }
+  return propertyId === "vc-royal-blossom" ? 2500 : 3500;
+}
+
+export function getDynamicRoomRate(
+  propertyId: PropertyId,
+  roomTypeId: string,
+  pricingConfig?: Record<PropertyId, PropertyPricingData> | null
+): number {
+  const pConfig = pricingConfig?.[propertyId];
+  if (pConfig?.roomRates && pConfig.roomRates[roomTypeId] !== undefined) {
+    return pConfig.roomRates[roomTypeId];
+  }
+  return DEFAULT_PRICING[propertyId]?.roomRates?.[roomTypeId] ?? 3500;
+}
+
+export function getDynamicExtraMattressFee(
+  propertyId: PropertyId,
+  pricingConfig?: Record<PropertyId, PropertyPricingData> | null
+): number {
+  return pricingConfig?.[propertyId]?.extraMattressFee ?? DEFAULT_PRICING[propertyId]?.extraMattressFee ?? 750;
+}
+
+export function getDynamicExtraGuestFee(
+  propertyId: PropertyId,
+  pricingConfig?: Record<PropertyId, PropertyPricingData> | null
+): number {
+  return pricingConfig?.[propertyId]?.extraGuestFee ?? DEFAULT_PRICING[propertyId]?.extraGuestFee ?? 1000;
+}
+
+export function getDynamicFloorGuideText(
+  propertyId: PropertyId,
+  pricingConfig?: Record<PropertyId, PropertyPricingData> | null
+): string {
+  const prop = getProperty(propertyId);
+  const gf = prop.floors.find((f) => f.id === "ground");
+  const ff = prop.floors.find((f) => f.id === "first");
+
+  const gfRates = (gf?.rooms || []).map((r) => getDynamicRoomRate(propertyId, r.roomTypeId, pricingConfig));
+  const ffRates = (ff?.rooms || []).map((r) => getDynamicRoomRate(propertyId, r.roomTypeId, pricingConfig));
+
+  const formatRange = (rates: number[]) => {
+    if (!rates.length) return "";
+    const min = Math.min(...rates);
+    const max = Math.max(...rates);
+    return min === max
+      ? `₹${min.toLocaleString("en-IN")}`
+      : `₹${min.toLocaleString("en-IN")} – ₹${max.toLocaleString("en-IN")}`;
+  };
+
+  const gfPart = gf ? `Ground floor has ${gf.rooms.length} bedrooms (${formatRange(gfRates)})` : "";
+  const ffPart = ff ? `first floor has ${ff.rooms.length} bedrooms (${formatRange(ffRates)})` : "";
+
+  return [gfPart, ffPart].filter(Boolean).join(", ") + " — breakfast included.";
+}
+
 const DAY_CODES = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"] as const;
 const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 

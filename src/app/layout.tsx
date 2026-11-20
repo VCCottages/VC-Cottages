@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     template: "%s | VC Cottages Coonoor",
   },
   description:
-    "5-bed & 4-bed boutique hill villas in Coonoor with valley views & home breakfast. Rooms from ₹2,500, full villas from ₹12,500. Direct booking, best rate guaranteed.",
+    "5-bed & 4-bed boutique hill retreats and private villas in Coonoor with valley views & home breakfast. Direct booking, best rate guaranteed.",
   keywords: [
     "VC Cottages",
     "Ooty Royal Misty Retreat",
@@ -36,13 +36,13 @@ export const metadata: Metadata = {
     "Nilgiris mountain retreat",
     "tea estate stay Coonoor",
     "vc cottages coonoor",
-    "Coonoor rooms 2500",
+    "Coonoor villas",
   ],
   alternates: { canonical: "/" },
   openGraph: {
     title: "VC Cottages — Boutique Hill Retreats & Villas, Coonoor",
     description:
-      "Homely stay, peaceful vibes and misty mountain views in Coonoor. Rooms from ₹2,500/night, villas from ₹12,500/night with complimentary breakfast. Book direct for best rates.",
+      "Homely stay, peaceful vibes and misty mountain views in Coonoor. Private bedrooms and full villas with complimentary breakfast. Book direct for best rates.",
     url: BASE_URL,
     siteName: "VC Cottages",
     locale: "en_IN",
@@ -60,7 +60,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "VC Cottages — Boutique Hill Retreats & Villas, Coonoor",
     description:
-      "Homely stay, peaceful vibes and misty mountain views in Coonoor. Rooms from ₹2,500/night, villas from ₹12,500/night.",
+      "Homely stay, peaceful vibes and misty mountain views in Coonoor. Private bedrooms and hillside villas.",
     images: ["/card.jpeg"],
   },
   manifest: "/manifest.webmanifest",
@@ -102,11 +102,11 @@ const jsonLd = JSON.stringify({
       "@id": `${BASE_URL}/#lodging`,
       name: "VC Cottages",
       description:
-        "Boutique hill retreats & homestays in Coonoor, The Nilgiris — Ooty Royal Misty Retreat (5 bedrooms) & VC Royal Blossom Villa (4 bedrooms). Private bedrooms from ₹2,500/night or full villas from ₹12,500/night with complimentary home breakfast.",
+        "Boutique hill retreats & homestays in Coonoor, The Nilgiris — Ooty Royal Misty Retreat (5 bedrooms) & VC Royal Blossom Villa (4 bedrooms). Private bedrooms and entire hillside villas with complimentary home breakfast.",
       url: BASE_URL,
       telephone: "+91 94893 92414",
       email: "vccottageooty@gmail.com",
-      priceRange: "₹2,500 – ₹25,000",
+      priceRange: "₹₹ - ₹₹₹",
       currenciesAccepted: "INR",
       paymentAccepted: "UPI, Cash",
       image: [
