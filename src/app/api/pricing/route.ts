@@ -83,32 +83,48 @@ export async function GET(req: NextRequest) {
           propertyId,
           pricingMap[propertyId],
           rules
-        ) || quoteStay(checkIn, checkOut, guests, mode, roomTypeId, propertyId);
+        ) || quoteStay(checkIn, checkOut, guests, mode, roomTypeId, propertyId, pricingMap[propertyId]);
     }
 
-    return NextResponse.json({
-      ok: true,
-      pricing: pricingMap,
-      rules,
-      ...(quoteResult
-        ? {
-            totalAmount: quoteResult.totalAmount,
-            baseAmount: quoteResult.baseAmount,
-            extraGuestFee: quoteResult.extraGuestFee,
-            advanceAmount: quoteResult.advanceAmount,
-            dueAtStay: quoteResult.dueAtStay,
-            nights: quoteResult.nights,
-            nightRate: quoteResult.nightRate,
-            breakdown: quoteResult.breakdown,
-          }
-        : {}),
-    });
+    return NextResponse.json(
+      {
+        ok: true,
+        pricing: pricingMap,
+        rules,
+        ...(quoteResult
+          ? {
+              totalAmount: quoteResult.totalAmount,
+              baseAmount: quoteResult.baseAmount,
+              extraGuestFee: quoteResult.extraGuestFee,
+              advanceAmount: quoteResult.advanceAmount,
+              dueAtStay: quoteResult.dueAtStay,
+              nights: quoteResult.nights,
+              nightRate: quoteResult.nightRate,
+              breakdown: quoteResult.breakdown,
+            }
+          : {}),
+      },
+      {
+        headers: {
+          "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0",
+          Pragma: "no-cache",
+          Expires: "0",
+        },
+      }
+    );
   } catch (err) {
     console.error("GET /api/pricing error:", err);
-    return NextResponse.json({
-      ok: true,
-      pricing: DEFAULT_PRICING,
-      rules: [],
-    });
+    return NextResponse.json(
+      {
+        ok: true,
+        pricing: DEFAULT_PRICING,
+        rules: [],
+      },
+      {
+        headers: {
+          "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0",
+        },
+      }
+    );
   }
 }

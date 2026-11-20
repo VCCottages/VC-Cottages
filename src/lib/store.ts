@@ -100,7 +100,7 @@ export const useStore = create<StoreState>()(
       setSeasonalRules: (rules) => set({ seasonalRules: rules }),
       fetchPricing: async () => {
         try {
-          const res = await fetch("/api/pricing");
+          const res = await fetch("/api/pricing?t=" + Date.now(), { cache: "no-store" });
           if (res.ok) {
             const data = await res.json();
             if (data.pricing) set({ pricingConfig: data.pricing });
@@ -116,7 +116,15 @@ export const useStore = create<StoreState>()(
       partialize: (state) => ({
         selectedPropertyId: state.selectedPropertyId,
         draft: state.draft,
+        pricingConfig: state.pricingConfig,
       }),
     }
   )
 );
+
+// Eagerly sync pricing on client initialization
+if (typeof window !== "undefined") {
+  setTimeout(() => {
+    useStore.getState().fetchPricing();
+  }, 0);
+}

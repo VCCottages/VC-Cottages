@@ -607,7 +607,7 @@ function BookingWidget({
           currentPricing,
           seasonalRules
         ) ||
-        quoteStay(draft.checkIn, draft.checkOut, draft.guests, mode, draft.roomTypeId, property.id)
+        quoteStay(draft.checkIn, draft.checkOut, draft.guests, mode, draft.roomTypeId, property.id, currentPricing)
       : null;
 
   return (

@@ -252,7 +252,7 @@ export default function BookingView() {
             currentPricing,
             seasonalRules
           ) ||
-          quoteStay(draft.checkIn, draft.checkOut, draft.guests, mode, draft.roomTypeId, currentProperty.id)
+          quoteStay(draft.checkIn, draft.checkOut, draft.guests, mode, draft.roomTypeId, currentProperty.id, currentPricing)
         : null,
     [draft.checkIn, draft.checkOut, draft.guests, mode, draft.roomTypeId, currentProperty.id, currentPricing, seasonalRules]
   );

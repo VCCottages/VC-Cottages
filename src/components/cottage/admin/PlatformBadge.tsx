@@ -21,7 +21,7 @@ export type PlatformSource =
 export function getPlatformMeta(source?: string | null) {
   const s = (source || "DIRECT").toUpperCase();
 
-  if (s === "AIRBNB") {
+  if (s.includes("AIRBNB")) {
     return {
       key: "AIRBNB",
       label: "Airbnb",
@@ -151,7 +151,7 @@ export function PlatformIcon({
     return (
       <svg
         viewBox="0 0 32 32"
-        className={cn("inline-block shrink-0 fill-current", className)}
+        className={cn("inline-block shrink-0 fill-[#FF5A5F]", className)}
         aria-label="Airbnb"
       >
         <path d="M16 1.5c2.3 0 4.1 1.2 5.5 3.7l.5 1c2.2 4.1 5.9 11.4 5.9 15 0 6.6-4.9 11.8-11.9 11.8S4.1 27.8 4.1 21.2c0-3.6 3.7-10.9 5.9-15l.5-1C11.9 2.7 13.7 1.5 16 1.5zm0 2.2c-1.5 0-2.8.8-3.9 2.8L11.5 7.6C9.4 11.5 5.9 18.5 5.9 21.2c0 5.4 4 9.6 10.1 9.6s10.1-4.2 10.1-9.6c0-2.7-3.5-9.7-5.6-13.6l-.6-1.1C18.8 4.5 17.5 3.7 16 3.7zm0 10.2c2.6 0 4.7 2.1 4.7 4.7 0 2.3-1.6 4.2-3.8 4.6v1.3h-1.8v-1.3c-2.2-.4-3.8-2.3-3.8-4.6 0-2.6 2.1-4.7 4.7-4.7zm0 1.9c-1.5 0-2.8 1.3-2.8 2.8s1.3 2.8 2.8 2.8 2.8-1.3 2.8-2.8-1.3-2.8-2.8-2.8z" />

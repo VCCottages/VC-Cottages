@@ -158,7 +158,7 @@ export const ROOM_TYPES_MISTY: RoomType[] = [
     id: "gf-bedroom",
     label: "Deluxe Double Room",
     detail: "Step-free ground floor bedroom — double bed, attached bathroom, garden & sit-out access",
-    rate: 3500,
+    rate: 2750,
     count: 2,
     propertyId: "ooty-royal-misty",
   },
@@ -166,7 +166,7 @@ export const ROOM_TYPES_MISTY: RoomType[] = [
     id: "ff-balcony",
     label: "Super Deluxe Balcony Room",
     detail: "First-floor bedroom with a private balcony, mist & valley views, attached bathroom",
-    rate: 4000,
+    rate: 3250,
     count: 2,
     propertyId: "ooty-royal-misty",
   },
@@ -174,7 +174,7 @@ export const ROOM_TYPES_MISTY: RoomType[] = [
     id: "ff-master-suite",
     label: "Royal Master Suite",
     detail: "Our largest luxury suite with private balcony, sitting lounge, wardrobes & attached bath",
-    rate: 4500,
+    rate: 3750,
     count: 1,
     propertyId: "ooty-royal-misty",
   },
@@ -192,7 +192,7 @@ export const FLOORS_MISTY: Floor[] = [
         label: "Deluxe Double",
         bed: "Garden Sit-out",
         detail: "Double bed & TV wall · attached bathroom · step-free garden access",
-        rate: 3500,
+        rate: 2750,
         photo: "/images/royal-misty/gf-bedroom-1.webp",
         roomTypeId: "gf-bedroom",
       },
@@ -202,7 +202,7 @@ export const FLOORS_MISTY: Floor[] = [
         label: "Deluxe Double",
         bed: "Tea Walk Access",
         detail: "Double bed & wardrobe nook · attached bathroom · step-free garden access",
-        rate: 3500,
+        rate: 2750,
         photo: "/images/royal-misty/gf-bedroom-2.webp",
         roomTypeId: "gf-bedroom",
       },
@@ -219,7 +219,7 @@ export const FLOORS_MISTY: Floor[] = [
         label: "Super Deluxe Balcony",
         bed: "Mountain View",
         detail: "Mountain-view double with a private balcony · attached bathroom",
-        rate: 4000,
+        rate: 3250,
         photo: "/images/royal-misty/bedroom-1.webp",
         roomTypeId: "ff-balcony",
       },
@@ -229,7 +229,7 @@ export const FLOORS_MISTY: Floor[] = [
         label: "Super Deluxe Balcony",
         bed: "Valley View",
         detail: "Bright & cosy with a private balcony over valley views · attached bathroom",
-        rate: 4000,
+        rate: 3250,
         photo: "/images/royal-misty/bedroom-2.webp",
         roomTypeId: "ff-balcony",
       },
@@ -239,7 +239,7 @@ export const FLOORS_MISTY: Floor[] = [
         label: "Royal Master Suite",
         bed: "Balcony Lounge",
         detail: "Our largest bedroom — sitting lounge, wardrobes, private balcony & attached bath",
-        rate: 4500,
+        rate: 3750,
         photo: "/images/royal-misty/bedroom-3.webp",
         roomTypeId: "ff-master-suite",
       },
@@ -822,10 +822,10 @@ export const PROPERTY_MISTY: Property = {
   googleReviewUrl: BRAND.googleReviewUrl,
   host: BRAND.host,
   pricing: {
-    roomNightFrom: 3500,
+    roomNightFrom: 2750,
     roomMaxGuests: 3,
     extraMattressFee: 500,
-    villaNight: 25000,
+    villaNight: 20000,
     villaIncludedGuests: 20,
     villaMaxGuests: 20,
     extraGuestFee: 700,
@@ -1215,7 +1215,15 @@ export function quoteStay(
   guests: number,
   mode: BookingMode = "villa",
   roomTypeId?: string | null,
-  propertyId: PropertyId = "ooty-royal-misty"
+  propertyId: PropertyId = "ooty-royal-misty",
+  customPricing?: {
+    villaNight?: number;
+    roomRates?: Record<string, number>;
+    extraGuestFee?: number;
+    extraMattressFee?: number;
+    advancePercent?: number;
+    villaIncludedGuests?: number;
+  } | null
 ): Quote | null {
   const prop = getProperty(propertyId);
   const nights = nightsBetween(checkIn, checkOut);
@@ -1228,14 +1236,25 @@ export function quoteStay(
     return null;
 
   const room = roomTypeById(roomTypeId);
-  const nightRate = mode === "room" ? room.rate : prop.pricing.villaNight;
+  const roomRates = customPricing?.roomRates || {};
+  const nightRate =
+    mode === "room"
+      ? (roomRates[room.id] ?? room.rate)
+      : (customPricing?.villaNight ?? prop.pricing.villaNight);
   const baseAmount = nightRate * nights;
-  const included = mode === "room" ? 2 : prop.pricing.villaIncludedGuests;
-  const extraFeePerGuest = mode === "room" ? prop.pricing.extraMattressFee : prop.pricing.extraGuestFee;
+  const included =
+    mode === "room"
+      ? 2
+      : (customPricing?.villaIncludedGuests ?? prop.pricing.villaIncludedGuests);
+  const extraFeePerGuest =
+    mode === "room"
+      ? (customPricing?.extraMattressFee ?? prop.pricing.extraMattressFee)
+      : (customPricing?.extraGuestFee ?? prop.pricing.extraGuestFee);
   const extraGuests = Math.max(0, guests - included);
   const extraGuestFee = extraGuests * extraFeePerGuest * nights;
   const totalAmount = baseAmount + extraGuestFee;
-  const advanceAmount = Math.round(totalAmount * (prop.pricing.advancePercent / 100));
+  const advPct = customPricing?.advancePercent ?? prop.pricing.advancePercent;
+  const advanceAmount = Math.round(totalAmount * (advPct / 100));
 
   return {
     mode,

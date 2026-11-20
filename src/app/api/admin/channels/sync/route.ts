@@ -63,11 +63,16 @@ export async function POST(req: NextRequest) {
     const body = await req.json().catch(() => ({}));
     const { feedId } = body;
 
-    const feeds = await db.channelFeed.findMany({
-      where: {
-        ...(feedId ? { id: feedId } : { isActive: true }),
-      },
-    });
+    const [feeds, pricingRows] = await Promise.all([
+      db.channelFeed.findMany({
+        where: {
+          ...(feedId ? { id: feedId } : { isActive: true }),
+        },
+      }),
+      db.propertyPricing.findMany(),
+    ]);
+
+    const pricingMap = new Map(pricingRows.map((r) => [r.propertyId, r]));
 
     if (feeds.length === 0) {
       return NextResponse.json({
@@ -111,12 +116,17 @@ export async function POST(req: NextRequest) {
         let feedUpdated = 0;
         let feedCancelled = 0;
 
-        // Find property default pricing for baseline revenue estimate
+        // Find property dynamic pricing for baseline revenue estimate
         const property = getProperty(feed.propertyId as PropertyId);
+        const dbPrice = pricingMap.get(feed.propertyId);
+        const roomRates = (dbPrice?.roomRates as Record<string, number>) || {};
+        const roomStarting = Object.values(roomRates).length > 0
+          ? Math.min(...Object.values(roomRates))
+          : property.pricing.roomNightFrom;
         const baseNightRate =
           feed.mode === "VILLA"
-            ? property.pricing.villaNight
-            : property.pricing.roomNightFrom;
+            ? (dbPrice?.villaNight ?? property.pricing.villaNight)
+            : (feed.roomType && roomRates[feed.roomType] ? roomRates[feed.roomType] : roomStarting);
 
         for (const event of activeEvents) {
           const guestName = extractGuestName(event, feed.platform);

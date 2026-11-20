@@ -1028,7 +1028,7 @@ export function ChannelsTab({
 
       {/* ── DIALOG 1: ADD CHANNEL FEED ── */}
       <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
-        <DialogContent className="max-w-lg rounded-2xl">
+        <DialogContent className="max-w-lg rounded-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-serif text-lg font-bold text-foreground">
               Connect External Booking Channel
@@ -1208,7 +1208,7 @@ export function ChannelsTab({
         open={Boolean(editPayoutBooking)}
         onOpenChange={(open) => !open && setEditPayoutBooking(null)}
       >
-        <DialogContent className="max-w-md rounded-2xl">
+        <DialogContent className="max-w-md rounded-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-serif text-lg font-bold text-foreground">
               Edit Recorded Payout
@@ -1301,7 +1301,7 @@ export function ChannelsTab({
 
       {/* ── DIALOG 3: SETUP GUIDE ── */}
       <Dialog open={instructionsOpen} onOpenChange={setInstructionsOpen}>
-        <DialogContent className="max-w-xl rounded-2xl">
+        <DialogContent className="max-w-xl rounded-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-serif text-lg font-bold text-foreground flex items-center gap-2">
               <Globe className="h-5 w-5 text-forest" />

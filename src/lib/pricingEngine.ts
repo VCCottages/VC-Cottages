@@ -39,14 +39,14 @@ export type SeasonalRuleData = {
 export const DEFAULT_PRICING: Record<PropertyId, PropertyPricingData> = {
   "ooty-royal-misty": {
     propertyId: "ooty-royal-misty",
-    villaNight: 25000,
+    villaNight: 20000,
     roomRates: {
-      "gf-bedroom": 3500,
-      "ff-balcony": 4000,
-      "ff-master-suite": 4500,
+      "gf-bedroom": 2750,
+      "ff-balcony": 3250,
+      "ff-master-suite": 3750,
     },
     extraGuestFee: 1000,
-    extraMattressFee: 750,
+    extraMattressFee: 500,
     villaIncludedGuests: 10,
     villaMaxGuests: 15,
     roomMaxGuests: 3,

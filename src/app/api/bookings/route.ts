@@ -196,7 +196,7 @@ export async function POST(req: NextRequest) {
 
     const quote =
       calculateDynamicQuote(checkIn, checkOut, guests, mode, roomTypeId, propertyId, pricingConfig, formattedRules) ||
-      quoteStay(checkIn, checkOut, guests, mode, roomTypeId, propertyId);
+      quoteStay(checkIn, checkOut, guests, mode, roomTypeId, propertyId, pricingConfig);
 
     if (!quote) {
       return NextResponse.json({ error: "Could not price this stay." }, { status: 400 });

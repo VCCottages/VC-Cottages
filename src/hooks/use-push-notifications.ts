@@ -245,8 +245,27 @@ export function usePushNotifications() {
   async function sendTestNotification(): Promise<boolean> {
     setIsTesting(true);
     try {
+      // Immediate local display if permission is granted so user gets instant feedback
+      if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted") {
+        try {
+          if ("serviceWorker" in navigator) {
+            const reg = await navigator.serviceWorker.ready;
+            await reg.showNotification("VC Cottages Alert 🏡", {
+              body: "Web push is active! Live alerts will appear here when guests reserve or message.",
+              icon: "/icons/icon-192.png",
+              badge: "/icons/badge-72.png",
+              tag: `test-push-${Date.now()}`,
+              vibrate: [200, 100, 200, 100, 200],
+            });
+          }
+        } catch (e) {
+          console.warn("Direct notification fallback:", e);
+        }
+      }
+
       const res = await fetch("/api/admin/push/test", {
         method: "POST",
+        credentials: "include",
         headers: getHostPasscodeHeader(),
         body: JSON.stringify({
           title: "VC Cottages Alert 🏡",

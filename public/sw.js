@@ -1,5 +1,5 @@
 // VC Cottages Host Admin — Service Worker & Push Notification Handler
-const CACHE_NAME = "vc-admin-pwa-v1";
+const CACHE_NAME = "vc-admin-pwa-v2";
 const OFFLINE_URL = "/offline.html";
 
 const PRECACHE_ASSETS = [

@@ -134,10 +134,14 @@ function PropertySwitcher({ compact = false }: { compact?: boolean }) {
 }
 
 export default function Header() {
-  const { view, setView, selectedPropertyId, setSelectedProperty } = useStore();
+  const { view, setView, selectedPropertyId, setSelectedProperty, fetchPricing } = useStore();
   const [open, setOpen] = useState(false);
   const [bannerDismissed, setBannerDismissed] = useState(false);
   const pathname = usePathname();
+
+  useEffect(() => {
+    fetchPricing();
+  }, [fetchPricing]);
 
   useEffect(() => {
     if (!pathname) return;

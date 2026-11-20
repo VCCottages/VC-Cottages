@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatINR, formatDateShort, eachNight, toISODate, type PropertyId } from "@/lib/cottage";
-import { PlatformIcon, PlatformBadge } from "@/components/cottage/admin/PlatformBadge";
+import { PlatformIcon, PlatformBadge, getPlatformMeta } from "@/components/cottage/admin/PlatformBadge";
 import {
   Dialog,
   DialogContent,
@@ -424,23 +424,39 @@ export function InteractiveCalendar({
 
                     {/* Bottom Status Labels with Platform Logo */}
                     <div className="mt-1 space-y-0.5 truncate w-full">
-                      {hasVilla && (
-                        <span className="flex items-center gap-1 truncate rounded bg-emerald-500/20 px-1 py-0.5 text-[9px] sm:text-[10px] font-bold text-emerald-900 dark:text-emerald-200 border border-emerald-500/30">
-                          <PlatformIcon source={occ?.villaBooking?.source} className="h-3 w-3 shrink-0" />
-                          <span className="truncate">{occ?.villaBooking?.guestName ? occ.villaBooking.guestName.split(" ")[0] : "Villa"}</span>
-                        </span>
-                      )}
+                      {hasVilla && (() => {
+                        const meta = getPlatformMeta(occ?.villaBooking?.source);
+                        return (
+                          <span
+                            className={cn(
+                              "flex items-center gap-1 truncate rounded px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold border shadow-2xs transition",
+                              meta.color
+                            )}
+                            title={`${meta.label}: ${occ?.villaBooking?.guestName || "Entire Villa"}`}
+                          >
+                            <PlatformIcon source={occ?.villaBooking?.source} className="h-3 w-3 shrink-0" />
+                            <span className="truncate">{occ?.villaBooking?.guestName ? occ.villaBooking.guestName.split(" ")[0] : "Villa"}</span>
+                          </span>
+                        );
+                      })()}
                       {!hasVilla && roomCount > 0 && (
                         <div className="space-y-0.5 truncate">
-                          {occ?.roomBookings.slice(0, 2).map((rb) => (
-                            <span
-                              key={rb.id}
-                              className="flex items-center gap-1 truncate rounded bg-amber-500/20 px-1 py-0.5 text-[9px] sm:text-[10px] font-bold text-amber-950 dark:text-amber-200 border border-amber-500/30"
-                            >
-                              <PlatformIcon source={rb.source} className="h-2.5 w-2.5 shrink-0" />
-                              <span className="truncate">{rb.guestName ? rb.guestName.split(" ")[0] : (rb.roomType || "Room")}</span>
-                            </span>
-                          ))}
+                          {occ?.roomBookings.slice(0, 2).map((rb) => {
+                            const meta = getPlatformMeta(rb.source);
+                            return (
+                              <span
+                                key={rb.id}
+                                className={cn(
+                                  "flex items-center gap-1 truncate rounded px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold border shadow-2xs transition",
+                                  meta.color
+                                )}
+                                title={`${meta.label}: ${rb.guestName || rb.roomType || "Room"}`}
+                              >
+                                <PlatformIcon source={rb.source} className="h-2.5 w-2.5 shrink-0" />
+                                <span className="truncate">{rb.guestName ? rb.guestName.split(" ")[0] : (rb.roomType || "Room")}</span>
+                              </span>
+                            );
+                          })}
                           {occ && occ.roomBookings.length > 2 && (
                             <span className="block text-[8px] font-bold text-muted-foreground px-0.5">
                               +{occ.roomBookings.length - 2} more

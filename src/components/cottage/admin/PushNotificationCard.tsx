@@ -103,7 +103,7 @@ export function PushNotificationCard() {
               <button
                 onClick={unsubscribe}
                 disabled={isLoading}
-                className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-border bg-background text-xs font-semibold text-foreground hover:bg-sand transition disabled:opacity-50"
+                className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-border bg-background text-xs font-semibold text-foreground hover:bg-muted transition disabled:opacity-50 cursor-pointer"
               >
                 {isLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <BellOff className="h-3.5 w-3.5" />}
                 Unsubscribe this device
@@ -112,7 +112,7 @@ export function PushNotificationCard() {
               <button
                 onClick={subscribe}
                 disabled={isLoading || !isSupported}
-                className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-ember text-xs font-bold text-primary-foreground hover:bg-ember-dark transition disabled:opacity-50"
+                className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-xs font-bold text-white transition disabled:opacity-50 shadow-sm cursor-pointer"
               >
                 {isLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <BellRing className="h-3.5 w-3.5" />}
                 Enable Push Notifications
@@ -129,7 +129,7 @@ export function PushNotificationCard() {
               <Send className="h-4 w-4 text-foreground/60" />
             </div>
             <h4 className="mt-2 text-sm font-bold text-foreground">Send Live Test Push</h4>
-            <p className="mt-1 text-xs text-foreground/75 dark:text-slate-300">
+            <p className="mt-1 text-xs text-foreground/80 dark:text-stone-300">
               Dispatches a test notification through the Web Push server to verify system sound, vibration and lock screen display.
             </p>
           </div>
@@ -138,7 +138,7 @@ export function PushNotificationCard() {
             <button
               onClick={sendTestNotification}
               disabled={isTesting}
-              className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-ember hover:bg-ember-dark text-xs font-bold text-primary-foreground transition disabled:opacity-50 shadow-sm"
+              className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 active:scale-95 text-xs font-bold text-stone-950 transition disabled:opacity-50 shadow-sm cursor-pointer"
             >
               {isTesting ? (
                 <>
