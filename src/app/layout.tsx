@@ -158,7 +158,7 @@ const jsonLd = JSON.stringify({
           description:
             "4-bedroom intimate boutique villa set amidst blossom gardens and tea estates in Coonoor, Nilgiris.",
           numberOfRooms: 4,
-          occupancy: { "@type": "QuantitativeValue", maxValue: 12 },
+          occupancy: { "@type": "QuantitativeValue", maxValue: 16 },
         },
       ],
     },

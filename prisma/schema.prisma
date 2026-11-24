@@ -99,10 +99,10 @@ model PropertyPricing {
   propertyId          String   @unique // ooty-royal-misty | vc-royal-blossom
   villaNight          Int      // Base villa night rate in INR
   roomRates           Json     // { "gf-bedroom": 3500, "ff-balcony": 4000, ... }
-  extraGuestFee       Int      // Extra guest fee for villa
+  extraGuestFee       Int      @default(500) // Extra guest fee for villa
   extraMattressFee    Int      // Extra mattress fee for room
-  villaIncludedGuests Int      @default(10)
-  villaMaxGuests      Int      @default(15)
+  villaIncludedGuests Int      @default(15)
+  villaMaxGuests      Int      @default(20)
   roomMaxGuests       Int      @default(3)
   advancePercent      Int      @default(25)
   // Weekend pricing

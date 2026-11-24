@@ -378,7 +378,7 @@ export default function RatesPricingTab({ hostHeaders, onRefreshNeeded }: RatesP
                       Entire Villa Night Rate (₹)
                     </span>
                     <span className="text-xs text-muted-foreground">
-                      Base price per night for the entire property with complimentary breakfast
+                      Base price per night for the entire property with complimentary breakfast (starts from {activeProperty === "vc-royal-blossom" ? "12" : "15"} guests)
                     </span>
                   </div>
                   <div className="relative w-full sm:w-44">
@@ -404,13 +404,13 @@ export default function RatesPricingTab({ hostHeaders, onRefreshNeeded }: RatesP
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-xs border-t border-gold/20 text-muted-foreground">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs border-t border-gold/20 text-muted-foreground">
                   <div>
                     Included Guests:{" "}
                     <input
                       type="number"
                       min={1}
-                      max={15}
+                      max={25}
                       value={curConfig.villaIncludedGuests}
                       onChange={(e) =>
                         setPricing((prev) => ({
@@ -418,6 +418,25 @@ export default function RatesPricingTab({ hostHeaders, onRefreshNeeded }: RatesP
                           [activeProperty]: {
                             ...prev[activeProperty],
                             villaIncludedGuests: Number(e.target.value) || 1,
+                          },
+                        }))
+                      }
+                      className="w-16 rounded-md border border-border bg-card px-2 py-1 font-semibold text-foreground ml-1"
+                    />
+                  </div>
+                  <div>
+                    Max Guests:{" "}
+                    <input
+                      type="number"
+                      min={curConfig.villaIncludedGuests}
+                      max={30}
+                      value={curConfig.villaMaxGuests}
+                      onChange={(e) =>
+                        setPricing((prev) => ({
+                          ...prev,
+                          [activeProperty]: {
+                            ...prev[activeProperty],
+                            villaMaxGuests: Number(e.target.value) || curConfig.villaIncludedGuests,
                           },
                         }))
                       }

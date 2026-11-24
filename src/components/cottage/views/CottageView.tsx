@@ -144,7 +144,7 @@ export default function CottageView() {
             Currently Viewing: <span className="text-gold-deep font-bold">{current.name}</span>
           </span>
           <span className="hidden sm:inline-block rounded-full bg-sand px-2.5 py-0.5 text-[11px] font-medium text-cocoa">
-            {current.bedrooms} Bedrooms · Max {current.maxGuests} Guests
+            {current.bedrooms} Bedrooms · Starts from {current.includedGuests} Guests (Max {current.maxGuests})
           </span>
         </div>
         <button
@@ -253,7 +253,7 @@ export default function CottageView() {
           <div className="mt-5 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-x-5 sm:gap-y-2 border-y border-border py-4 text-xs sm:text-sm font-medium text-cocoa w-full max-w-full min-w-0">
             <div className="flex items-center gap-2 rounded-xl bg-sand/40 p-2 sm:bg-transparent sm:p-0 min-w-0">
               <Users className="h-4 w-4 text-ember shrink-0" />
-              <span className="truncate">Up to {current.maxGuests} guests</span>
+              <span className="truncate">Starts from {current.includedGuests} guests (up to {current.maxGuests})</span>
             </div>
             <div className="flex items-center gap-2 rounded-xl bg-sand/40 p-2 sm:bg-transparent sm:p-0 min-w-0">
               <BedDouble className="h-4 w-4 text-ember shrink-0" />
@@ -547,7 +547,7 @@ export default function CottageView() {
           <div className="min-w-0 flex-1">
             <p className="text-xs sm:text-sm font-bold text-bark truncate">
               from {formatINR(getDynamicRoomStartingRate(current.id, pricingConfig))}
-              <span className="text-[11px] sm:text-xs font-normal text-muted-foreground"> / room · villa {formatINR(getDynamicVillaRate(current.id, pricingConfig))}</span>
+              <span className="text-[11px] sm:text-xs font-normal text-muted-foreground"> / room · villa starts from {formatINR(getDynamicVillaRate(current.id, pricingConfig))}</span>
             </p>
             <p className="text-xs text-muted-foreground truncate">
               {draft.checkIn && draft.checkOut ? (
@@ -620,7 +620,10 @@ function BookingWidget({
               {formatINR(startingRoomRate)}
             </>
           ) : (
-            formatINR(currentVillaRate)
+            <>
+              <span className="text-base font-normal text-muted-foreground">starts from </span>
+              {formatINR(currentVillaRate)}
+            </>
           )}{" "}
           <span className="font-sans text-sm font-normal text-muted-foreground">
             / {mode === "room" ? "room" : "villa"} · night
@@ -650,7 +653,7 @@ function BookingWidget({
       <p className="mt-2 text-xs text-muted-foreground">
         {mode === "room"
           ? `From ${formatINR(startingRoomRate)}/night · breakfast included`
-          : property.pricing.villaPerkNote}
+          : `Starts from ${currentPricing?.villaIncludedGuests ?? property.pricing.villaIncludedGuests} guests (extra guests at ₹500/night) · breakfast included`}
       </p>
 
       <div className="mt-4 overflow-hidden rounded-xl border border-border">
@@ -706,7 +709,11 @@ function BookingWidget({
         <div className="mt-3 flex items-center justify-between rounded-xl border border-border bg-cream/60 px-4 py-3">
           <div>
             <p className="text-sm font-medium text-bark">Guests</p>
-            <p className="text-xs text-muted-foreground">Max {maxGuestsFor(mode, property.id)}</p>
+            <p className="text-xs text-muted-foreground">
+              {mode === "room"
+                ? `Max ${maxGuestsFor(mode, property.id)}`
+                : `Starts from ${currentPricing?.villaIncludedGuests ?? property.pricing.villaIncludedGuests} (Max ${maxGuestsFor(mode, property.id)})`}
+            </p>
           </div>
           <div className="flex items-center gap-3">
             <button
@@ -741,7 +748,9 @@ function BookingWidget({
           {quote.extraGuestFee > 0 && (
             <div className="flex justify-between text-cocoa">
               <span>
-                {mode === "room" ? "Extra bed" : "Extra guests"} × {quote.nights}n
+                {mode === "room"
+                  ? "Extra bed"
+                  : `Extra guests beyond ${currentPricing?.villaIncludedGuests ?? property.pricing.villaIncludedGuests} (₹500/guest)`} × {quote.nights}n
               </span>
               <span>{formatINR(quote.extraGuestFee)}</span>
             </div>

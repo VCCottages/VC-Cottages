@@ -127,7 +127,7 @@ export default function HomeView() {
                 Rooms from {formatINR(getDynamicRoomStartingRate(current.id, pricingConfig))}/night
               </span>
               <span className="inline-flex items-center rounded-full bg-[#faf7ec]/12 px-3 py-1 backdrop-blur-sm">
-                Entire villa {formatINR(getDynamicVillaRate(current.id, pricingConfig))} · sleeps {current.maxGuests}
+                Entire villa starts from {formatINR(getDynamicVillaRate(current.id, pricingConfig))} · sleeps {current.maxGuests}
               </span>
             </div>
           </div>
@@ -198,7 +198,7 @@ export default function HomeView() {
                           {prop.bedrooms} Bedrooms · {prop.baths} Baths
                         </span>
                         <span className="rounded-full bg-gold-deep/90 px-3 py-1 text-xs font-bold text-white backdrop-blur-md">
-                          Sleeps up to {prop.maxGuests}
+                          {prop.id === "vc-royal-blossom" ? "Starts from 12 guests · Max 16" : "Starts from 15 guests · Max 20"}
                         </span>
                       </div>
                       <div className="absolute bottom-4 left-4 right-4 text-white">
@@ -224,7 +224,7 @@ export default function HomeView() {
                             Private Rooms
                           </div>
                           <div className="mt-1 text-lg font-bold text-bark">
-                            from {formatINR(getDynamicRoomStartingRate(prop.id, pricingConfig))}
+                            starts from {formatINR(getDynamicRoomStartingRate(prop.id, pricingConfig))}
                             <span className="text-xs font-normal text-muted-foreground"> /night</span>
                           </div>
                           <div className="text-[11px] text-cocoa">
@@ -237,11 +237,11 @@ export default function HomeView() {
                             Entire Villa
                           </div>
                           <div className="mt-1 text-lg font-bold text-ember">
-                            {formatINR(getDynamicVillaRate(prop.id, pricingConfig))}
+                            starts from {formatINR(getDynamicVillaRate(prop.id, pricingConfig))}
                             <span className="text-xs font-normal text-muted-foreground"> /night</span>
                           </div>
                           <div className="text-[11px] text-cocoa">
-                            {prop.id === "vc-royal-blossom" ? "For up to 12 guests · Free extra beds" : "For up to 15 guests · Free driver room"}
+                            {prop.id === "vc-royal-blossom" ? "Starts from 12 guests · ₹500/extra guest · Free extra beds" : "Starts from 15 guests · ₹500/extra guest · Free driver room"}
                           </div>
                         </div>
                       </div>

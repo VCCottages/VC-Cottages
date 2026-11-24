@@ -45,10 +45,10 @@ export const DEFAULT_PRICING: Record<PropertyId, PropertyPricingData> = {
       "ff-balcony": 3250,
       "ff-master-suite": 3750,
     },
-    extraGuestFee: 1000,
+    extraGuestFee: 500,
     extraMattressFee: 500,
-    villaIncludedGuests: 10,
-    villaMaxGuests: 15,
+    villaIncludedGuests: 15,
+    villaMaxGuests: 20,
     roomMaxGuests: 3,
     advancePercent: 25,
     weekendPricingActive: false,
@@ -63,10 +63,10 @@ export const DEFAULT_PRICING: Record<PropertyId, PropertyPricingData> = {
       "rb-gf-bedroom": 2500,
       "rb-ff-balcony": 3000,
     },
-    extraGuestFee: 800,
+    extraGuestFee: 500,
     extraMattressFee: 500,
-    villaIncludedGuests: 8,
-    villaMaxGuests: 12,
+    villaIncludedGuests: 12,
+    villaMaxGuests: 16,
     roomMaxGuests: 3,
     advancePercent: 25,
     weekendPricingActive: false,
@@ -126,7 +126,7 @@ export function getDynamicExtraGuestFee(
   propertyId: PropertyId,
   pricingConfig?: Record<PropertyId, PropertyPricingData> | null
 ): number {
-  return pricingConfig?.[propertyId]?.extraGuestFee ?? DEFAULT_PRICING[propertyId]?.extraGuestFee ?? 1000;
+  return pricingConfig?.[propertyId]?.extraGuestFee ?? DEFAULT_PRICING[propertyId]?.extraGuestFee ?? 500;
 }
 
 export function getDynamicFloorGuideText(

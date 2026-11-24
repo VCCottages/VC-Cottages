@@ -20,6 +20,7 @@ import {
   getDynamicRoomRate,
   getDynamicFloorGuideText,
   getDynamicExtraMattressFee,
+  getDynamicExtraGuestFee,
 } from "@/lib/pricingEngine";
 import AvailabilityCalendar from "../AvailabilityCalendar";
 import TapToPayModal from "../TapToPayModal";
@@ -125,19 +126,21 @@ export default function BookingView() {
       id: "villa" as BookingMode,
       icon: Home,
       title: "The entire villa",
-      price: `${formatINR(currentVillaRate)}/night`,
+      price: `starts from ${formatINR(currentVillaRate)}/night`,
       blurb: currentProperty.id === "vc-royal-blossom"
         ? "All 4 bedrooms, blossom garden, bonfire corner to yourselves"
         : "All 5 bedrooms, bonfire corner & 360° view deck to yourselves",
       perks: currentProperty.id === "vc-royal-blossom"
         ? [
-            `Up to ${currentProperty.pricing.villaMaxGuests} guests · ${formatINR(currentVillaRate)}/night`,
+            `Starts from ${currentPricing?.villaIncludedGuests ?? 12} guests (${formatINR(currentVillaRate)}/night)`,
+            `Extra guests beyond 12 at ${formatINR(getDynamicExtraGuestFee(currentProperty.id, pricingConfig))}/person per night`,
             "Complimentary breakfast + bonfire evenings",
             "One additional bed included free for each room",
             "Dedicated driver accommodation included",
           ]
         : [
-            `Up to ${currentProperty.pricing.villaMaxGuests} guests · extra beds included free`,
+            `Starts from ${currentPricing?.villaIncludedGuests ?? 15} guests (${formatINR(currentVillaRate)}/night)`,
+            `Extra guests beyond 15 at ${formatINR(getDynamicExtraGuestFee(currentProperty.id, pricingConfig))}/person per night`,
             "Complimentary breakfast + bonfire evenings",
             "Free separate room for your drivers",
             "Whole 5-bedroom property to yourselves",
@@ -495,7 +498,7 @@ export default function BookingView() {
                           </p>
                           <div className="mt-1 flex flex-wrap items-center justify-between gap-1 text-xs">
                             <span className="font-semibold text-ember">
-                              Villa: {formatINR(getDynamicVillaRate(prop.id, pricingConfig))}
+                              Villa starts from {formatINR(getDynamicVillaRate(prop.id, pricingConfig))}
                             </span>
                             <span className="text-[11px] text-muted-foreground">
                               Room from {formatINR(getDynamicRoomStartingRate(prop.id, pricingConfig))}
@@ -719,7 +722,7 @@ export default function BookingView() {
                     <p className="text-xs text-muted-foreground break-words">
                       {mode === "room"
                         ? `2 adults included · max ${currentProperty.pricing.roomMaxGuests} guests (extra bed ${formatINR(getDynamicExtraMattressFee(currentProperty.id, pricingConfig))}/night)`
-                        : `Up to ${currentProperty.pricing.villaMaxGuests} members — ${currentProperty.pricing.villaPerkNote}`}
+                        : `Starts from ${currentPricing?.villaIncludedGuests ?? currentProperty.pricing.villaIncludedGuests} guests (${formatINR(currentVillaRate)}/night). Additional guests at ${formatINR(getDynamicExtraGuestFee(currentProperty.id, pricingConfig))}/person per night (up to ${maxGuestsFor("villa", currentProperty.id)} guests).`}
                     </p>
                   </div>
                   <div className="flex items-center justify-end gap-3 sm:justify-start">
@@ -1182,7 +1185,7 @@ export default function BookingView() {
                         <span className="font-semibold text-bark text-right">
                           {confirmation.mode === "ROOM"
                             ? confirmation.roomType ?? "Deluxe Bedroom"
-                            : `Entire Villa (${currentProperty.bedrooms} Bedrooms · Up to ${currentProperty.pricing.villaMaxGuests} Guests)`}
+                            : `Entire Villa (${currentProperty.bedrooms} Bedrooms · Starts from ${currentPricing?.villaIncludedGuests ?? currentProperty.pricing.villaIncludedGuests} Guests, max ${maxGuestsFor("villa", currentProperty.id)})`}
                         </span>
                       </div>
 
@@ -1478,7 +1481,7 @@ export default function BookingView() {
                     <span>
                       {mode === "room"
                         ? `Extra bed (${quote.extraGuests} × ${quote.nights}n)`
-                        : `Extra guests beyond ${currentProperty.pricing.villaIncludedGuests} (${quote.extraGuests} × ${quote.nights}n)`}
+                        : `Extra guests beyond ${currentPricing?.villaIncludedGuests ?? currentProperty.pricing.villaIncludedGuests} (${quote.extraGuests} × ${formatINR(getDynamicExtraGuestFee(currentProperty.id, pricingConfig))} × ${quote.nights}n)`}
                     </span>
                     <span>{formatINR(quote.extraGuestFee)}</span>
                   </div>
