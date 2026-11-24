@@ -129,6 +129,49 @@ export function getDynamicExtraGuestFee(
   return pricingConfig?.[propertyId]?.extraGuestFee ?? DEFAULT_PRICING[propertyId]?.extraGuestFee ?? 500;
 }
 
+export function getDynamicVillaIncludedGuests(
+  propertyId: PropertyId,
+  pricingConfig?: Record<PropertyId, PropertyPricingData> | null
+): number {
+  return (
+    pricingConfig?.[propertyId]?.villaIncludedGuests ??
+    DEFAULT_PRICING[propertyId]?.villaIncludedGuests ??
+    getProperty(propertyId).pricing.villaIncludedGuests
+  );
+}
+
+export function getDynamicVillaMaxGuests(
+  propertyId: PropertyId,
+  pricingConfig?: Record<PropertyId, PropertyPricingData> | null
+): number {
+  return (
+    pricingConfig?.[propertyId]?.villaMaxGuests ??
+    DEFAULT_PRICING[propertyId]?.villaMaxGuests ??
+    getProperty(propertyId).pricing.villaMaxGuests
+  );
+}
+
+export function getDynamicRoomMaxGuests(
+  propertyId: PropertyId,
+  pricingConfig?: Record<PropertyId, PropertyPricingData> | null
+): number {
+  return (
+    pricingConfig?.[propertyId]?.roomMaxGuests ??
+    DEFAULT_PRICING[propertyId]?.roomMaxGuests ??
+    getProperty(propertyId).pricing.roomMaxGuests
+  );
+}
+
+export function getDynamicMaxGuests(
+  mode: BookingMode,
+  propertyId: PropertyId,
+  pricingConfig?: Record<PropertyId, PropertyPricingData> | null
+): number {
+  return mode === "room"
+    ? getDynamicRoomMaxGuests(propertyId, pricingConfig)
+    : getDynamicVillaMaxGuests(propertyId, pricingConfig);
+}
+
 export function getDynamicFloorGuideText(
   propertyId: PropertyId,
   pricingConfig?: Record<PropertyId, PropertyPricingData> | null

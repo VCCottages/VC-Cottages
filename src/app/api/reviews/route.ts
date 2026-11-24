@@ -7,7 +7,9 @@ export const dynamic = "force-dynamic";
 const GOOGLE_REVIEW_URL =
   process.env.GOOGLE_REVIEW_URL ||
   process.env.NEXT_PUBLIC_GOOGLE_REVIEW_URL ||
-  "https://www.google.com/maps/search/?api=1&query=VC+Cottages+Bengal+7+Acre+Coonoor";
+  (process.env.NEXT_PUBLIC_GOOGLE_PLACE_ID
+    ? `https://search.google.com/local/writereview?placeid=${encodeURIComponent(process.env.NEXT_PUBLIC_GOOGLE_PLACE_ID)}`
+    : "https://www.google.com/maps/search/?api=1&query=VC+Cottages+Bengal+7+Acre+Coonoor");
 
 // GET /api/reviews
 // Fetches all approved reviews from the database.

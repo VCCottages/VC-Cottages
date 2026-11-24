@@ -2,7 +2,7 @@
 
 import { useStore } from "@/lib/store";
 import { COTTAGE, whatsappLink } from "@/lib/cottage";
-import { Heart, Lock, ShieldCheck, Star } from "lucide-react";
+import { Heart, ShieldCheck, Star } from "lucide-react";
 import Link from "next/link";
 
 export default function Footer() {
@@ -37,7 +37,7 @@ export default function Footer() {
             <h4 className="text-xs font-semibold uppercase tracking-[0.16em] text-cream/60">
               Explore
             </h4>
-            <ul className="mt-3 space-y-2 text-sm">
+            <ul className="mt-2 space-y-0.5 text-sm">
               {[
                 { h: "/villas", v: "cottage" as const, l: "The Cottage & Villas" },
                 { h: "/gallery", v: "gallery" as const, l: "Photo Gallery" },
@@ -50,7 +50,7 @@ export default function Footer() {
                   <Link
                     href={i.h}
                     onClick={() => setView(i.v)}
-                    className="transition-colors hover:text-gold-soft"
+                    className="inline-flex min-h-[44px] items-center py-2 transition-colors hover:text-gold-soft"
                   >
                     {i.l}
                   </Link>
@@ -63,20 +63,20 @@ export default function Footer() {
             <h4 className="text-xs font-semibold uppercase tracking-[0.16em] text-cream/60">
               Contact
             </h4>
-            <ul className="mt-3 space-y-2 text-sm text-cream/80">
-              <li>{COTTAGE.address}</li>
+            <ul className="mt-2 space-y-0.5 text-sm text-cream/80">
+              <li className="py-2 leading-relaxed">{COTTAGE.address}</li>
               <li>
-                <a href={`tel:${COTTAGE.phone.replace(/\s/g, "")}`} className="hover:text-gold-soft">
+                <a href={`tel:${COTTAGE.phone.replace(/\s/g, "")}`} className="inline-flex min-h-[44px] items-center py-2 hover:text-gold-soft">
                   {COTTAGE.phone}
                 </a>
               </li>
               <li>
-                <a href={`tel:${COTTAGE.altPhone.replace(/\s/g, "")}`} className="hover:text-gold-soft">
+                <a href={`tel:${COTTAGE.altPhone.replace(/\s/g, "")}`} className="inline-flex min-h-[44px] items-center py-2 hover:text-gold-soft">
                   {COTTAGE.altPhone}
                 </a>
               </li>
               <li>
-                <a href={`mailto:${COTTAGE.email}`} className="break-all hover:text-gold-soft">
+                <a href={`mailto:${COTTAGE.email}`} className="inline-flex min-h-[44px] items-center break-all py-2 hover:text-gold-soft">
                   {COTTAGE.email}
                 </a>
               </li>
@@ -85,7 +85,7 @@ export default function Footer() {
                   href={whatsappLink("Hi VC Cottages! I have a question about booking a stay.")}
                   target="_blank"
                   rel="noreferrer"
-                  className="hover:text-gold-soft"
+                  className="inline-flex min-h-[44px] items-center py-2 hover:text-gold-soft"
                 >
                   WhatsApp us — {COTTAGE.responseTime}
                 </a>
@@ -101,17 +101,10 @@ export default function Footer() {
             <Link
               href="/policies"
               onClick={() => setView("policies")}
-              className="underline underline-offset-2 transition-colors hover:text-gold-soft"
+              className="inline-flex min-h-[36px] items-center py-1.5 underline underline-offset-2 transition-colors hover:text-gold-soft"
             >
               Privacy &amp; Policies
-            </Link>{" "}
-            ·{" "}
-            <a
-              href="/admin"
-              className="inline-flex items-center gap-1 underline underline-offset-2 transition-colors hover:text-gold-soft"
-            >
-              <Lock className="h-3 w-3" /> Host Portal (PWA)
-            </a>
+            </Link>
           </p>
           <p className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
             <span className="inline-flex items-center gap-1.5">

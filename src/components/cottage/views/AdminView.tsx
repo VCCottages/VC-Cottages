@@ -70,19 +70,11 @@ type UploadItem = {
   guestName: string | null; createdAt: string;
 };
 
-const PASSCODE_KEY = "orm-admin-passcode";
+const LEGACY_PASSCODE_KEY = "orm-admin-passcode";
 
 function hostHeaders(): HeadersInit {
-  let passcode = "";
-  if (typeof window !== "undefined") {
-    passcode =
-      sessionStorage.getItem(PASSCODE_KEY) ||
-      localStorage.getItem(PASSCODE_KEY) ||
-      "";
-  }
   return {
     "Content-Type": "application/json",
-    "x-host-passcode": passcode,
   };
 }
 
@@ -92,28 +84,27 @@ export default function AdminView() {
   const [passcode, setPasscode] = useState("");
   const [showPasscode, setShowPasscode] = useState(false);
   const [checking, setChecking] = useState(false);
+  const [loginError, setLoginError] = useState<string | null>(null);
 
   useEffect(() => {
-    // Check session or local storage, or existing HttpOnly server-side cookie
-    const stored =
-      typeof window !== "undefined"
-        ? sessionStorage.getItem(PASSCODE_KEY) || localStorage.getItem(PASSCODE_KEY)
-        : null;
-    if (stored) {
-      sessionStorage.setItem(PASSCODE_KEY, stored);
-      setAuthed(true);
-    } else {
-      fetch("/api/admin/auth")
-        .then((r) => {
-          if (r.ok) setAuthed(true);
-        })
-        .catch(() => {});
-    }
+    // Clear any legacy plaintext passcode stored by earlier builds;
+    // rely solely on the HttpOnly signed session cookie.
+    try {
+      sessionStorage.removeItem(LEGACY_PASSCODE_KEY);
+      localStorage.removeItem(LEGACY_PASSCODE_KEY);
+    } catch {}
+
+    fetch("/api/admin/auth")
+      .then((r) => {
+        if (r.ok) setAuthed(true);
+      })
+      .catch(() => {});
   }, []);
 
   async function login(e: React.FormEvent) {
     e.preventDefault();
     setChecking(true);
+    setLoginError(null);
     try {
       const res = await fetch("/api/admin/auth", {
         method: "POST",
@@ -121,16 +112,17 @@ export default function AdminView() {
         body: JSON.stringify({ passcode }),
       });
       if (res.ok) {
-        sessionStorage.setItem(PASSCODE_KEY, passcode);
-        localStorage.setItem(PASSCODE_KEY, passcode);
+        setPasscode("");
         setAuthed(true);
       } else {
         const data = await res.json().catch(() => ({}));
+        const msg =
+          data.error ??
+          "Wrong passcode. Please try again (locks for 15 minutes after 5 failed attempts).";
+        setLoginError(msg);
         toast({
           title: res.status === 429 ? "Too many attempts" : "Wrong passcode",
-          description:
-            data.error ??
-            "Please check the host passcode and try again (locks for 10 minutes after 5 failed attempts).",
+          description: msg,
           variant: "destructive",
         });
       }
@@ -143,8 +135,10 @@ export default function AdminView() {
     try {
       await fetch("/api/admin/auth", { method: "DELETE" });
     } catch {}
-    sessionStorage.removeItem(PASSCODE_KEY);
-    localStorage.removeItem(PASSCODE_KEY);
+    try {
+      sessionStorage.removeItem(LEGACY_PASSCODE_KEY);
+      localStorage.removeItem(LEGACY_PASSCODE_KEY);
+    } catch {}
     setAuthed(false);
   };
 
@@ -203,6 +197,15 @@ export default function AdminView() {
               {checking ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}
               {checking ? "Verifying Host Session…" : "Unlock Software Suite"}
             </button>
+
+            {loginError && (
+              <p
+                role="alert"
+                className="rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-center text-xs font-medium text-destructive"
+              >
+                {loginError}
+              </p>
+            )}
 
             <div className="pt-2 text-center">
               <a

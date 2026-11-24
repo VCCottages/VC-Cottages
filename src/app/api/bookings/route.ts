@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import {
-  quoteStay, eachNight, nightsBetween, COTTAGE, todayIST,
-  ROOMS_TOTAL, minNightsFor, maxGuestsFor, roomTypeById, type BookingMode,
+  eachNight, nightsBetween, COTTAGE, todayIST,
+  ROOMS_TOTAL, minNightsFor, roomTypeById, type BookingMode,
   getProperty, type PropertyId,
 } from "@/lib/cottage";
-import { calculateDynamicQuote, PropertyPricingData, SeasonalRuleData } from "@/lib/pricingEngine";
+import { calculateDynamicQuote, DEFAULT_PRICING, PropertyPricingData, SeasonalRuleData } from "@/lib/pricingEngine";
 import { isHost, hostUnauthorized } from "@/lib/hostAuth";
 import { sendBookingConfirmationEmail, sendHostNewBookingAlertEmail } from "@/lib/email";
 import { sendPushNotificationToAdmins } from "@/lib/push";
@@ -66,9 +66,9 @@ export async function POST(req: NextRequest) {
     if (!/^[+\d][\d\s-]{8,}$/.test(guestPhone)) {
       return NextResponse.json({ error: "Valid phone number is required." }, { status: 400 });
     }
-    if (!Number.isInteger(guests) || guests < 1 || guests > maxGuestsFor(mode, propertyId)) {
+    if (!Number.isInteger(guests) || guests < 1) {
       return NextResponse.json(
-        { error: `Guests must be 1–${maxGuestsFor(mode, propertyId)} for this stay type.` },
+        { error: "Guests must be at least 1." },
         { status: 400 }
       );
     }
@@ -159,7 +159,7 @@ export async function POST(req: NextRequest) {
     }
 
     // authoritative pricing with dynamic seasonal & weekend rules — never trust client amounts
-    const pricingConfig: PropertyPricingData | null = dbPricing
+    const pricingConfig: PropertyPricingData = dbPricing
       ? {
           propertyId,
           villaNight: dbPricing.villaNight,
@@ -175,7 +175,16 @@ export async function POST(req: NextRequest) {
           weekendValue: dbPricing.weekendValue,
           weekendDays: dbPricing.weekendDays,
         }
-      : null;
+      : { ...DEFAULT_PRICING[propertyId] };
+
+    const activeMaxGuests =
+      mode === "room" ? pricingConfig.roomMaxGuests : pricingConfig.villaMaxGuests;
+    if (guests > activeMaxGuests) {
+      return NextResponse.json(
+        { error: `Guests must be 1–${activeMaxGuests} for this stay type.` },
+        { status: 400 }
+      );
+    }
 
     const formattedRules: SeasonalRuleData[] = seasonalRules.map((r) => ({
       id: r.id,
@@ -194,12 +203,22 @@ export async function POST(req: NextRequest) {
       notes: r.notes,
     }));
 
-    const quote =
-      calculateDynamicQuote(checkIn, checkOut, guests, mode, roomTypeId, propertyId, pricingConfig, formattedRules) ||
-      quoteStay(checkIn, checkOut, guests, mode, roomTypeId, propertyId, pricingConfig);
+    const quote = calculateDynamicQuote(
+      checkIn,
+      checkOut,
+      guests,
+      mode,
+      roomTypeId,
+      propertyId,
+      pricingConfig,
+      formattedRules
+    );
 
     if (!quote) {
-      return NextResponse.json({ error: "Could not price this stay." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Selected dates or guest count do not meet the stay requirements for this period." },
+        { status: 400 }
+      );
     }
 
     if (quote.minNightsRequired && nights < quote.minNightsRequired) {

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { createPortal } from "react-dom";
 import { useSession, signOut } from "next-auth/react";
 import { useStore } from "@/lib/store";
@@ -9,7 +10,7 @@ import { triggerGoogleSignIn } from "@/lib/googleAuthHelper";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   COTTAGE, PRICING, quoteStay, formatINR, formatDateShort, whatsappLink,
-  minNightsFor, maxGuestsFor, roomTypeById, type BookingMode, TAXI_SERVICES,
+  minNightsFor, nightsBetween, todayIST, roomTypeById, type BookingMode, TAXI_SERVICES,
   UPI, upiLink, FLOORS, floorById, floorIdForRoomType, type FloorId, type Room,
   PROPERTIES, getProperty, type PropertyId,
 } from "@/lib/cottage";
@@ -21,6 +22,9 @@ import {
   getDynamicFloorGuideText,
   getDynamicExtraMattressFee,
   getDynamicExtraGuestFee,
+  getDynamicVillaIncludedGuests,
+  getDynamicVillaMaxGuests,
+  getDynamicMaxGuests,
 } from "@/lib/pricingEngine";
 import AvailabilityCalendar from "../AvailabilityCalendar";
 import TapToPayModal from "../TapToPayModal";
@@ -34,6 +38,7 @@ import {
   ArrowLeft, ArrowRight, CalendarDays, Users, Smartphone, CheckCircle2,
   PartyPopper, MessageCircle, ShieldCheck, Loader2, BedDouble, Home, Coffee,
   QrCode, Copy, BadgeCheck, Hourglass, Car, X, Building2, Printer, Moon, Sparkles,
+  RotateCcw,
 } from "lucide-react";
 import QRCode from "qrcode";
 import { cn } from "@/lib/utils";
@@ -58,13 +63,17 @@ type Confirmation = {
   specialRequests?: string | null;
 };
 
+const DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
+
 export default function BookingView() {
   const {
-    draft, setDraft, setView, selectedPropertyId, setSelectedProperty,
+    draft, setDraft, resetDraft, setView, selectedPropertyId, setSelectedProperty,
     pricingConfig, seasonalRules, fetchPricing,
   } = useStore();
   const { toast } = useToast();
   const { data: session } = useSession();
+  const searchParams = useSearchParams();
+  const hydratedRef = useRef(false);
 
   useEffect(() => {
     fetchPricing();
@@ -76,32 +85,14 @@ export default function BookingView() {
   const [guest, setGuest] = useState({ name: "", email: "", phone: "", requests: "" });
   const [touched, setTouched] = useState<{ name?: boolean; phone?: boolean; email?: boolean }>({});
 
-  // Restore guest draft & step from sessionStorage on mount (survives refresh)
-  useEffect(() => {
-    try {
-      const savedGuest = sessionStorage.getItem("vc_booking_guest");
-      if (savedGuest) setGuest(JSON.parse(savedGuest));
-      const savedStep = sessionStorage.getItem("vc_booking_step");
-      if (savedStep) {
-        const s = Number(savedStep) as Step;
-        if (s >= 1 && s <= 3) setStep(s);
-      }
-    } catch {}
-  }, []);
-
-  // Save guest draft and step as they type
-  useEffect(() => {
-    try {
-      sessionStorage.setItem("vc_booking_guest", JSON.stringify(guest));
-      sessionStorage.setItem("vc_booking_step", String(step));
-    } catch {}
-  }, [guest, step]);
-
   const activePropertyId: PropertyId = (draft.propertyId || selectedPropertyId || "ooty-royal-misty") as PropertyId;
   const currentProperty = getProperty(activePropertyId);
   const currentPricing = pricingConfig[activePropertyId];
   const startingRoomRate = getDynamicRoomStartingRate(activePropertyId, pricingConfig);
   const currentVillaRate = getDynamicVillaRate(activePropertyId, pricingConfig);
+  const includedVillaGuests = getDynamicVillaIncludedGuests(activePropertyId, pricingConfig);
+  const maxVillaGuests = getDynamicVillaMaxGuests(activePropertyId, pricingConfig);
+  const extraGuestFeePerNight = getDynamicExtraGuestFee(activePropertyId, pricingConfig);
 
   const MODES = useMemo(() => [
     {
@@ -132,21 +123,21 @@ export default function BookingView() {
         : "All 5 bedrooms, bonfire corner & 360° view deck to yourselves",
       perks: currentProperty.id === "vc-royal-blossom"
         ? [
-            `Starts from ${currentPricing?.villaIncludedGuests ?? 12} guests (${formatINR(currentVillaRate)}/night)`,
-            `Extra guests beyond 12 at ${formatINR(getDynamicExtraGuestFee(currentProperty.id, pricingConfig))}/person per night`,
+            `Starts from ${includedVillaGuests} guests (${formatINR(currentVillaRate)}/night)`,
+            `Extra guests beyond ${includedVillaGuests} at ${formatINR(extraGuestFeePerNight)}/person per night`,
             "Complimentary breakfast + bonfire evenings",
             "One additional bed included free for each room",
             "Dedicated driver accommodation included",
           ]
         : [
-            `Starts from ${currentPricing?.villaIncludedGuests ?? 15} guests (${formatINR(currentVillaRate)}/night)`,
-            `Extra guests beyond 15 at ${formatINR(getDynamicExtraGuestFee(currentProperty.id, pricingConfig))}/person per night`,
+            `Starts from ${includedVillaGuests} guests (${formatINR(currentVillaRate)}/night)`,
+            `Extra guests beyond ${includedVillaGuests} at ${formatINR(extraGuestFeePerNight)}/person per night`,
             "Complimentary breakfast + bonfire evenings",
             "Free separate room for your drivers",
             "Whole 5-bedroom property to yourselves",
           ],
     },
-  ], [currentProperty, startingRoomRate, currentVillaRate]);
+  ], [currentProperty, startingRoomRate, currentVillaRate, includedVillaGuests, extraGuestFeePerNight]);
 
   // Auto-fill guest details from Google Session if empty
   useEffect(() => {
@@ -209,15 +200,172 @@ export default function BookingView() {
 
   const mode = draft.mode;
   const avail = mode === "room" ? roomUnavail : villaUnavail;
-  const gMax = maxGuestsFor(mode, currentProperty.id);
+  const gMax = getDynamicMaxGuests(mode, currentProperty.id, pricingConfig);
 
-  // keep guests within bounds when mode or property changes
+  // Hydrate URL parameters (?property=...&mode=...&checkin=...&checkout=...&guests=...)
+  // or expire stale drafts (>24h or past dates) before restoring session progress.
   useEffect(() => {
-    const limit = maxGuestsFor(draft.mode, currentProperty.id);
-    if (draft.guests > limit) {
-      setDraft({ guests: limit });
+    if (hydratedRef.current) return;
+
+    const pProp = searchParams.get("property");
+    const pMode = searchParams.get("mode");
+    const pRoom = searchParams.get("room");
+    const pIn = searchParams.get("checkin");
+    const pOut = searchParams.get("checkout");
+    const pGuests = searchParams.get("guests");
+    const hasUrlParams = Boolean(pProp || pMode || pRoom || pIn || pOut || pGuests);
+
+    const state = useStore.getState();
+    const today = todayIST();
+
+    if (hasUrlParams) {
+      const nextPropId: PropertyId =
+        pProp === "vc-royal-blossom" || pProp === "ooty-royal-misty"
+          ? pProp
+          : state.selectedPropertyId;
+      const prop = getProperty(nextPropId);
+      const nextMode: BookingMode = pMode === "room" || pMode === "villa" ? pMode : state.draft.mode;
+      const validRoom = pRoom ? prop.roomTypes.find((rt) => rt.id === pRoom) : undefined;
+      const defaultRoom = prop.floors[0].rooms[0];
+      const nextRoomTypeId =
+        nextMode === "room" ? (validRoom?.id ?? defaultRoom.roomTypeId) : defaultRoom.roomTypeId;
+
+      const isoRe = /^\d{4}-\d{2}-\d{2}$/;
+      const datesValid =
+        pIn &&
+        pOut &&
+        isoRe.test(pIn) &&
+        isoRe.test(pOut) &&
+        pIn > today &&
+        pOut > pIn &&
+        nightsBetween(pIn, pOut) <= prop.maxNights;
+
+      const urlMax = getDynamicMaxGuests(nextMode, nextPropId, state.pricingConfig);
+      const parsedGuests = Number(pGuests);
+      const nextGuests =
+        Number.isInteger(parsedGuests) && parsedGuests >= 1
+          ? Math.min(urlMax, parsedGuests)
+          : Math.min(urlMax, state.draft.guests || 2);
+
+      setSelectedProperty(nextPropId);
+      setDraft({
+        propertyId: nextPropId,
+        mode: nextMode,
+        roomTypeId: nextRoomTypeId,
+        checkIn: datesValid ? pIn : null,
+        checkOut: datesValid ? pOut : null,
+        guests: nextGuests,
+      });
+
+      if (nextMode === "room") {
+        const floor = floorIdForRoomType(nextRoomTypeId);
+        setPickedFloor(floor);
+        const matchedRoom = prop.floors.find((f) => f.id === floor)?.rooms.find((r) => r.roomTypeId === nextRoomTypeId);
+        setPickedRoom(matchedRoom?.id ?? defaultRoom.id);
+      }
+      setStep(1);
+      hydratedRef.current = true;
+      return;
     }
-  }, [draft.mode, currentProperty.id]);
+
+    const isExpired =
+      state.draftUpdatedAt !== null && Date.now() - state.draftUpdatedAt > DRAFT_TTL_MS;
+    const isPastDates = Boolean(state.draft.checkIn && state.draft.checkIn <= today);
+    const hasValidDates = Boolean(
+      state.draft.checkIn &&
+        state.draft.checkOut &&
+        state.draft.checkIn > today &&
+        state.draft.checkOut > state.draft.checkIn
+    );
+
+    if (isExpired || isPastDates) {
+      resetDraft();
+      try {
+        sessionStorage.removeItem("vc_booking_guest");
+        sessionStorage.removeItem("vc_booking_step");
+      } catch {}
+      setStep(1);
+      hydratedRef.current = true;
+      return;
+    }
+
+    try {
+      const savedGuest = sessionStorage.getItem("vc_booking_guest");
+      if (savedGuest) setGuest(JSON.parse(savedGuest));
+      const savedStep = sessionStorage.getItem("vc_booking_step");
+      if (savedStep) {
+        const s = Number(savedStep) as Step;
+        if (s >= 2 && s <= 3 && hasValidDates) {
+          setStep(s);
+        } else {
+          setStep(1);
+          sessionStorage.setItem("vc_booking_step", "1");
+        }
+      }
+    } catch {}
+
+    hydratedRef.current = true;
+  }, [searchParams, resetDraft, setDraft, setSelectedProperty]);
+
+  // Save guest draft and step after initial hydration
+  useEffect(() => {
+    if (!hydratedRef.current) return;
+    try {
+      sessionStorage.setItem("vc_booking_guest", JSON.stringify(guest));
+      sessionStorage.setItem("vc_booking_step", String(step));
+    } catch {}
+  }, [guest, step]);
+
+  // Mirror active booking selection into query params on /booking
+  useEffect(() => {
+    if (!hydratedRef.current || typeof window === "undefined") return;
+    if (window.location.pathname !== "/booking" || step >= 4) return;
+
+    const params = new URLSearchParams();
+    params.set("property", activePropertyId);
+    params.set("mode", mode);
+    if (mode === "room" && draft.roomTypeId) {
+      params.set("room", draft.roomTypeId);
+    }
+    if (draft.checkIn) params.set("checkin", draft.checkIn);
+    if (draft.checkOut) params.set("checkout", draft.checkOut);
+    if (draft.guests > 1) params.set("guests", String(draft.guests));
+
+    const nextUrl = `/booking?${params.toString()}`;
+    const currentUrl = `${window.location.pathname}${window.location.search}`;
+    if (nextUrl !== currentUrl) {
+      window.history.replaceState(null, "", nextUrl);
+    }
+  }, [activePropertyId, mode, draft.roomTypeId, draft.checkIn, draft.checkOut, draft.guests, step]);
+
+  // keep guests within bounds when mode, property, or pricing changes
+  useEffect(() => {
+    if (draft.guests > gMax) {
+      setDraft({ guests: gMax });
+    }
+  }, [draft.guests, gMax, setDraft]);
+
+  function handleStartOver() {
+    resetDraft();
+    setStep(1);
+    setGuest({ name: "", email: "", phone: "", requests: "" });
+    setTouched({});
+    setUpiRef("");
+    setTaxis([]);
+    setPickedFloor(null);
+    setPickedRoom(null);
+    try {
+      sessionStorage.removeItem("vc_booking_guest");
+      sessionStorage.removeItem("vc_booking_step");
+    } catch {}
+    if (typeof window !== "undefined" && window.location.pathname === "/booking") {
+      window.history.replaceState(null, "", "/booking");
+    }
+    toast({
+      title: "Booking reset",
+      description: "Cleared your previous selections so you can start fresh.",
+    });
+  }
 
   function switchMode(m: BookingMode) {
     if (m === mode) return;
@@ -365,10 +513,14 @@ export default function BookingView() {
       }
       setConfirmation(data.booking);
       setStep(4);
+      resetDraft();
       try {
         sessionStorage.removeItem("vc_booking_guest");
         sessionStorage.removeItem("vc_booking_step");
       } catch {}
+      if (typeof window !== "undefined" && window.location.pathname === "/booking") {
+        window.history.replaceState(null, "", "/booking");
+      }
     } catch {
       toast({
         title: "Network error",
@@ -387,14 +539,37 @@ export default function BookingView() {
     { n: 4, label: "Confirmed", icon: CheckCircle2 },
   ];
 
+  const hasDraftActivity = Boolean(
+    (step > 1 && step < 4) ||
+      draft.checkIn ||
+      draft.checkOut ||
+      draft.guests !== 2 ||
+      guest.name ||
+      guest.email ||
+      guest.phone ||
+      guest.requests
+  );
+
   return (
     <div className="anim-fade-up mx-auto max-w-5xl px-3 sm:px-6 py-6 sm:py-12 w-full max-w-full min-w-0">
-      <button
-        onClick={() => (step === 1 ? setView("cottage") : setStep((step - 1) as Step))}
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-cocoa transition hover:text-bark"
-      >
-        <ArrowLeft className="h-4 w-4" /> {step === 1 ? "Back to cottage" : "Previous step"}
-      </button>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <button
+          onClick={() => (step === 1 ? setView("cottage") : setStep((step - 1) as Step))}
+          className="inline-flex min-h-[36px] items-center gap-1.5 text-sm font-medium text-cocoa transition hover:text-bark"
+        >
+          <ArrowLeft className="h-4 w-4" /> {step === 1 ? "Back to cottage" : "Previous step"}
+        </button>
+
+        {hasDraftActivity && step < 4 && (
+          <button
+            type="button"
+            onClick={handleStartOver}
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-semibold text-cocoa transition hover:bg-sand hover:text-bark"
+          >
+            <RotateCcw className="h-3.5 w-3.5" /> Start over
+          </button>
+        )}
+      </div>
 
       <h1 className="mt-3 sm:mt-4 font-display text-2xl font-semibold text-bark sm:text-4xl">
         Book VC Cottages
@@ -721,8 +896,8 @@ export default function BookingView() {
                     <p className="text-sm font-semibold text-bark">Guests</p>
                     <p className="text-xs text-muted-foreground break-words">
                       {mode === "room"
-                        ? `2 adults included · max ${currentProperty.pricing.roomMaxGuests} guests (extra bed ${formatINR(getDynamicExtraMattressFee(currentProperty.id, pricingConfig))}/night)`
-                        : `Starts from ${currentPricing?.villaIncludedGuests ?? currentProperty.pricing.villaIncludedGuests} guests (${formatINR(currentVillaRate)}/night). Additional guests at ${formatINR(getDynamicExtraGuestFee(currentProperty.id, pricingConfig))}/person per night (up to ${maxGuestsFor("villa", currentProperty.id)} guests).`}
+                        ? `2 adults included · max ${gMax} guests (extra bed ${formatINR(getDynamicExtraMattressFee(currentProperty.id, pricingConfig))}/night)`
+                        : `Starts from ${includedVillaGuests} guests (${formatINR(currentVillaRate)}/night). Additional guests at ${formatINR(extraGuestFeePerNight)}/person per night (up to ${maxVillaGuests} guests).`}
                     </p>
                   </div>
                   <div className="flex items-center justify-end gap-3 sm:justify-start">
@@ -1185,7 +1360,7 @@ export default function BookingView() {
                         <span className="font-semibold text-bark text-right">
                           {confirmation.mode === "ROOM"
                             ? confirmation.roomType ?? "Deluxe Bedroom"
-                            : `Entire Villa (${currentProperty.bedrooms} Bedrooms · Starts from ${currentPricing?.villaIncludedGuests ?? currentProperty.pricing.villaIncludedGuests} Guests, max ${maxGuestsFor("villa", currentProperty.id)})`}
+                            : `Entire Villa (${currentProperty.bedrooms} Bedrooms · Starts from ${includedVillaGuests} Guests, max ${maxVillaGuests})`}
                         </span>
                       </div>
 

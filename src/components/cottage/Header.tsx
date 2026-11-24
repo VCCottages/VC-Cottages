@@ -80,10 +80,10 @@ function PropertySwitcher({ compact = false }: { compact?: boolean }) {
           />
           <div className="absolute right-0 top-full z-50 mt-2 w-[calc(100vw-1.5rem)] max-w-xs sm:w-80 rounded-2xl border border-border bg-card p-2 shadow-2xl animate-in fade-in-0 zoom-in-95">
             <div className="px-3 py-2 border-b border-border/70 flex items-center justify-between">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-gold-deep">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-gold-deep">
                 Select Sanctuary
               </span>
-              <span className="text-[10px] text-muted-foreground font-medium">VC Cottages</span>
+              <span className="text-[11px] text-muted-foreground font-medium">VC Cottages</span>
             </div>
             <div className="space-y-1.5 pt-2">
               {PROPERTIES.map((prop) => {
@@ -182,28 +182,28 @@ export default function Header() {
           aria-label="Direct booking discount announcement"
           className="relative z-50 w-full border-b border-gold-deep/30 bg-gradient-to-r from-[#0d1e15] via-[#142d1f] to-[#0d1e15] text-[#faf7ec] transition-all duration-300"
         >
-          <div className="mx-auto flex max-w-7xl items-center justify-between px-3 py-1.5 sm:px-6 sm:py-2">
+          <div className="mx-auto flex max-w-7xl items-center justify-between px-3 py-1 sm:px-6 sm:py-1.5">
             <Link
               href="/booking"
               onClick={() => setView("booking")}
-              className="group flex flex-1 items-center justify-center gap-1.5 sm:gap-2 text-center text-[11px] sm:text-xs font-medium hover:text-gold-soft transition focus:outline-none min-w-0"
+              className="group flex min-h-[36px] flex-1 items-center justify-center gap-1.5 sm:gap-2 text-center text-xs font-medium hover:text-gold-soft transition focus:outline-none min-w-0"
             >
-              <span className="inline-flex items-center gap-1 rounded-full bg-gold-deep/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-gold shrink-0 border border-gold-deep/30">
-                <ShieldCheck className="h-3 w-3 text-gold" />
+              <span className="inline-flex items-center gap-1 rounded-full bg-gold-deep/25 px-2.5 py-0.5 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-amber-300 shrink-0 border border-amber-300/35">
+                <ShieldCheck className="h-3.5 w-3.5 text-amber-300" />
                 <span className="hidden min-[480px]:inline">Best Rate Guarantee</span>
                 <span className="inline min-[480px]:hidden">Direct</span>
               </span>
 
-              <span className="truncate text-white/90">
+              <span className="truncate text-white/95">
                 <span className="hidden md:inline">Book directly on vccottages.com for </span>
-                <span className="font-bold text-gold">up to 15% lower rates</span>
+                <span className="font-bold text-amber-300">up to 15% lower rates</span>
                 <span className="hidden sm:inline"> than Booking.com &amp; Airbnb</span>
-                <span className="hidden lg:inline text-white/70"> · Free home breakfast &amp; 0 platform fee</span>
+                <span className="hidden lg:inline text-white/80"> · Free home breakfast &amp; 0 platform fee</span>
               </span>
 
-              <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-gold group-hover:translate-x-0.5 transition-transform shrink-0 ml-1">
+              <span className="inline-flex items-center gap-0.5 text-xs font-bold text-amber-300 group-hover:translate-x-0.5 transition-transform shrink-0 ml-1">
                 <span className="hidden min-[380px]:inline">Book Direct</span>
-                <ArrowRight className="h-3 w-3" />
+                <ArrowRight className="h-3.5 w-3.5" />
               </span>
             </Link>
 
@@ -212,9 +212,9 @@ export default function Header() {
               onClick={handleDismissBanner}
               aria-label="Dismiss banner"
               title="Dismiss announcement"
-              className="ml-2 rounded-full p-1 text-white/60 hover:bg-white/10 hover:text-white transition shrink-0"
+              className="ml-1 flex h-9 w-9 items-center justify-center rounded-full text-white/75 hover:bg-white/10 hover:text-white transition shrink-0"
             >
-              <X className="h-3.5 w-3.5" />
+              <X className="h-4 w-4" />
             </button>
           </div>
         </aside>
@@ -237,7 +237,7 @@ export default function Header() {
             <span className="font-display text-sm sm:text-base font-bold tracking-wide text-bark leading-tight whitespace-nowrap">
               VC COTTAGES
             </span>
-            <span className="text-[9px] sm:text-[10px] font-sans font-semibold uppercase tracking-[0.2em] text-gold-deep leading-none whitespace-nowrap mt-0.5">
+            <span className="text-[11px] sm:text-xs font-sans font-semibold uppercase tracking-[0.16em] text-gold-deep dark:text-amber-300 leading-none whitespace-nowrap mt-0.5">
               Coonoor · Nilgiris
             </span>
           </div>
@@ -297,7 +297,7 @@ export default function Header() {
       {open && (
         <nav className="border-t border-border bg-cream px-4 pb-5 pt-3 lg:hidden max-h-[85vh] overflow-y-auto" aria-label="Mobile Navigation">
           <div className="mb-3 rounded-xl bg-sand/60 p-2.5">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-gold-deep px-1 pb-1.5">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-gold-deep px-1 pb-1.5">
               Select Sanctuary
             </div>
             <div className="grid grid-cols-2 gap-2">
@@ -317,7 +317,7 @@ export default function Header() {
                     )}
                   >
                     <div className="truncate font-semibold">{prop.shortName}</div>
-                    <div className={cn("text-[10px] mt-0.5", isSelected ? "text-white/80" : "text-muted-foreground")}>
+                    <div className={cn("text-[11px] mt-0.5", isSelected ? "text-white/80" : "text-muted-foreground")}>
                       {prop.bedrooms} Bedrooms
                     </div>
                   </button>

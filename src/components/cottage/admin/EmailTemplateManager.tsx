@@ -40,13 +40,9 @@ import {
 import { cn } from "@/lib/utils";
 import type { EmailTemplateData } from "@/lib/emailTemplates";
 
-const PASSCODE_KEY = "orm-admin-passcode";
-
 function hostHeaders(): HeadersInit {
   return {
     "Content-Type": "application/json",
-    "x-host-passcode":
-      typeof window !== "undefined" ? sessionStorage.getItem(PASSCODE_KEY) ?? "" : "",
   };
 }
 

@@ -211,7 +211,6 @@ export function PropertyMediaManager({ hostHeaders }: PropertyMediaManagerProps)
 
       const res = await fetch("/api/admin/media/upload", {
         method: "POST",
-        headers: hostHeaders(),
         body: formData,
       });
 

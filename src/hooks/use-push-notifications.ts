@@ -3,19 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 
-const PASSCODE_KEY = "orm-admin-passcode";
-
 function getHostPasscodeHeader(): HeadersInit {
-  let passcode = "";
-  if (typeof window !== "undefined") {
-    passcode =
-      sessionStorage.getItem(PASSCODE_KEY) ||
-      localStorage.getItem(PASSCODE_KEY) ||
-      "";
-  }
   return {
     "Content-Type": "application/json",
-    "x-host-passcode": passcode,
   };
 }
 

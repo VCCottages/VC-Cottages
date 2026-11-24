@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { DEFAULT_PRICING, PropertyPricingData, SeasonalRuleData, calculateDynamicQuote } from "@/lib/pricingEngine";
-import { quoteStay, type BookingMode } from "@/lib/cottage";
+import { type BookingMode } from "@/lib/cottage";
 import { PropertyId } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
@@ -71,19 +71,18 @@ export async function GET(req: NextRequest) {
     }));
 
     // If query parameters for a stay quote are provided, compute dynamic quote
-    let quoteResult: ReturnType<typeof calculateDynamicQuote> | null = null;
+    let quoteResult: ReturnType<typeof calculateDynamicQuote> = null;
     if (checkIn && checkOut) {
-      quoteResult =
-        calculateDynamicQuote(
-          checkIn,
-          checkOut,
-          guests,
-          mode,
-          roomTypeId,
-          propertyId,
-          pricingMap[propertyId],
-          rules
-        ) || quoteStay(checkIn, checkOut, guests, mode, roomTypeId, propertyId, pricingMap[propertyId]);
+      quoteResult = calculateDynamicQuote(
+        checkIn,
+        checkOut,
+        guests,
+        mode,
+        roomTypeId,
+        propertyId,
+        pricingMap[propertyId],
+        rules
+      );
     }
 
     return NextResponse.json(
@@ -100,7 +99,7 @@ export async function GET(req: NextRequest) {
               dueAtStay: quoteResult.dueAtStay,
               nights: quoteResult.nights,
               nightRate: quoteResult.nightRate,
-              breakdown: quoteResult.breakdown,
+              breakdown: quoteResult.nightlyBreakdown,
             }
           : {}),
       },

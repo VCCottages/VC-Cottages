@@ -15,7 +15,9 @@ export const BRAND = {
   gstin: "33AIBPC7538G1ZL",
   googleReviewUrl:
     process.env.NEXT_PUBLIC_GOOGLE_REVIEW_URL ||
-    "https://www.google.com/maps/search/?api=1&query=VC+Cottages+Bengal+7+Acre+Coonoor",
+    (process.env.NEXT_PUBLIC_GOOGLE_PLACE_ID
+      ? `https://search.google.com/local/writereview?placeid=${encodeURIComponent(process.env.NEXT_PUBLIC_GOOGLE_PLACE_ID)}`
+      : "https://www.google.com/maps/search/?api=1&query=VC+Cottages+Bengal+7+Acre+Coonoor"),
   host: {
     name: "Reception",
     initials: "R",
@@ -1223,15 +1225,21 @@ export function quoteStay(
     extraMattressFee?: number;
     advancePercent?: number;
     villaIncludedGuests?: number;
+    villaMaxGuests?: number;
+    roomMaxGuests?: number;
   } | null
 ): Quote | null {
   const prop = getProperty(propertyId);
   const nights = nightsBetween(checkIn, checkOut);
+  const maxGuests =
+    mode === "room"
+      ? (customPricing?.roomMaxGuests ?? prop.pricing.roomMaxGuests)
+      : (customPricing?.villaMaxGuests ?? prop.pricing.villaMaxGuests);
   if (
     nights < minNightsFor(mode, propertyId) ||
     nights > prop.maxNights ||
     guests < 1 ||
-    guests > maxGuestsFor(mode, propertyId)
+    guests > maxGuests
   )
     return null;
 

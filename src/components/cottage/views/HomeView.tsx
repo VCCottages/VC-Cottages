@@ -15,7 +15,13 @@ import {
   formatINR,
   whatsappLink,
 } from "@/lib/cottage";
-import { getDynamicVillaRate, getDynamicRoomStartingRate } from "@/lib/pricingEngine";
+import {
+  getDynamicVillaRate,
+  getDynamicRoomStartingRate,
+  getDynamicVillaIncludedGuests,
+  getDynamicVillaMaxGuests,
+  getDynamicExtraGuestFee,
+} from "@/lib/pricingEngine";
 import { Stars } from "../Stars";
 import {
   ArrowRight,
@@ -78,8 +84,7 @@ export default function HomeView() {
         <img
           src={current.heroImageHover}
           onError={hideSelf}
-          alt=""
-          aria-hidden
+          alt={`${current.name} — evening exterior view`}
           className="absolute inset-0 h-full w-full object-cover text-transparent [font-size:0] opacity-0 transition-opacity duration-700 group-hover:opacity-100"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#142a1d]/90 via-[#142a1d]/35 to-[#142a1d]/30" />
@@ -127,7 +132,7 @@ export default function HomeView() {
                 Rooms from {formatINR(getDynamicRoomStartingRate(current.id, pricingConfig))}/night
               </span>
               <span className="inline-flex items-center rounded-full bg-[#faf7ec]/12 px-3 py-1 backdrop-blur-sm">
-                Entire villa starts from {formatINR(getDynamicVillaRate(current.id, pricingConfig))} · sleeps {current.maxGuests}
+                Entire villa starts from {formatINR(getDynamicVillaRate(current.id, pricingConfig))} · sleeps {getDynamicVillaMaxGuests(current.id, pricingConfig)}
               </span>
             </div>
           </div>
@@ -198,7 +203,7 @@ export default function HomeView() {
                           {prop.bedrooms} Bedrooms · {prop.baths} Baths
                         </span>
                         <span className="rounded-full bg-gold-deep/90 px-3 py-1 text-xs font-bold text-white backdrop-blur-md">
-                          {prop.id === "vc-royal-blossom" ? "Starts from 12 guests · Max 16" : "Starts from 15 guests · Max 20"}
+                          Starts from {getDynamicVillaIncludedGuests(prop.id, pricingConfig)} guests · Max {getDynamicVillaMaxGuests(prop.id, pricingConfig)}
                         </span>
                       </div>
                       <div className="absolute bottom-4 left-4 right-4 text-white">
@@ -241,7 +246,7 @@ export default function HomeView() {
                             <span className="text-xs font-normal text-muted-foreground"> /night</span>
                           </div>
                           <div className="text-[11px] text-cocoa">
-                            {prop.id === "vc-royal-blossom" ? "Starts from 12 guests · ₹500/extra guest · Free extra beds" : "Starts from 15 guests · ₹500/extra guest · Free driver room"}
+                            Starts from {getDynamicVillaIncludedGuests(prop.id, pricingConfig)} guests · {formatINR(getDynamicExtraGuestFee(prop.id, pricingConfig))}/extra guest · {prop.id === "vc-royal-blossom" ? "Free extra beds" : "Free driver room"}
                           </div>
                         </div>
                       </div>

@@ -1,8 +1,18 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+
+export const metadata: Metadata = {
+  title: { absolute: "Page Not Found (404) | VC Cottages" },
+  description: "The page you requested could not be found at VC Cottages Coonoor.",
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 export default function NotFound() {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#faf7ec] px-6 text-center">
+    <main id="main-content" tabIndex={-1} className="flex min-h-screen flex-col items-center justify-center bg-[#faf7ec] px-6 text-center focus:outline-none">
       <p className="font-display text-6xl font-semibold text-[#3a2000]">404</p>
       <h1 className="mt-3 font-display text-2xl font-semibold text-[#3a2000]">
         This trail doesn&apos;t lead anywhere
@@ -17,6 +27,6 @@ export default function NotFound() {
       >
         Back to VC Cottages
       </Link>
-    </div>
+    </main>
   );
 }

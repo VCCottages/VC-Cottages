@@ -24,6 +24,7 @@ type StoreState = {
   selectedPropertyId: PropertyId;
   setSelectedProperty: (id: PropertyId) => void;
   draft: BookingDraft;
+  draftUpdatedAt: number | null;
   setDraft: (d: Partial<BookingDraft>) => void;
   resetDraft: () => void;
   lightboxIndex: number | null;
@@ -67,6 +68,7 @@ export const useStore = create<StoreState>()(
             propertyId: id,
             roomTypeId: id === "vc-royal-blossom" ? "rb-gf-bedroom" : "gf-bedroom",
           },
+          draftUpdatedAt: Date.now(),
         })),
       draft: {
         propertyId: "ooty-royal-misty",
@@ -76,7 +78,12 @@ export const useStore = create<StoreState>()(
         checkOut: null,
         guests: 2,
       },
-      setDraft: (d) => set((s) => ({ draft: { ...s.draft, ...d } })),
+      draftUpdatedAt: null,
+      setDraft: (d) =>
+        set((s) => ({
+          draft: { ...s.draft, ...d },
+          draftUpdatedAt: Date.now(),
+        })),
       resetDraft: () =>
         set((s) => ({
           draft: {
@@ -87,6 +94,7 @@ export const useStore = create<StoreState>()(
             checkOut: null,
             guests: 2,
           },
+          draftUpdatedAt: null,
         })),
       lightboxIndex: null,
       openLightbox: (i) => set({ lightboxIndex: i }),
@@ -116,6 +124,7 @@ export const useStore = create<StoreState>()(
       partialize: (state) => ({
         selectedPropertyId: state.selectedPropertyId,
         draft: state.draft,
+        draftUpdatedAt: state.draftUpdatedAt,
         pricingConfig: state.pricingConfig,
       }),
     }

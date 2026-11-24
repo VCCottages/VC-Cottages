@@ -22,7 +22,7 @@ export default function VillasPage() {
   return (
     <div className="flex min-h-screen w-full max-w-full flex-col bg-cream overflow-x-clip">
       <Header />
-      <main className="flex-1 w-full max-w-full min-w-0 overflow-x-clip">
+      <main id="main-content" tabIndex={-1} className="flex-1 w-full max-w-full min-w-0 overflow-x-clip focus:outline-none">
         <CottageView />
       </main>
       <Footer />

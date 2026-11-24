@@ -3,9 +3,10 @@ import { BASE_URL } from "@/lib/siteUrl";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();
+  const rootUrl = BASE_URL.endsWith("/") ? BASE_URL : `${BASE_URL}/`;
   return [
     {
-      url: BASE_URL,
+      url: rootUrl,
       lastModified: now,
       changeFrequency: "weekly",
       priority: 1.0,

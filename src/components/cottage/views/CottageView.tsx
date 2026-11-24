@@ -16,7 +16,6 @@ import {
   nightsBetween,
   quoteStay,
   minNightsFor,
-  maxGuestsFor,
   roomTypeById,
   type BookingMode,
 } from "@/lib/cottage";
@@ -25,6 +24,10 @@ import {
   getDynamicVillaRate,
   getDynamicRoomStartingRate,
   getDynamicRoomRate,
+  getDynamicVillaIncludedGuests,
+  getDynamicVillaMaxGuests,
+  getDynamicMaxGuests,
+  getDynamicExtraGuestFee,
 } from "@/lib/pricingEngine";
 import { Stars, RatingBadge } from "../Stars";
 import AvailabilityCalendar from "../AvailabilityCalendar";
@@ -144,7 +147,7 @@ export default function CottageView() {
             Currently Viewing: <span className="text-gold-deep font-bold">{current.name}</span>
           </span>
           <span className="hidden sm:inline-block rounded-full bg-sand px-2.5 py-0.5 text-[11px] font-medium text-cocoa">
-            {current.bedrooms} Bedrooms · Starts from {current.includedGuests} Guests (Max {current.maxGuests})
+            {current.bedrooms} Bedrooms · Starts from {getDynamicVillaIncludedGuests(current.id, pricingConfig)} Guests (Max {getDynamicVillaMaxGuests(current.id, pricingConfig)})
           </span>
         </div>
         <button
@@ -253,7 +256,7 @@ export default function CottageView() {
           <div className="mt-5 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-x-5 sm:gap-y-2 border-y border-border py-4 text-xs sm:text-sm font-medium text-cocoa w-full max-w-full min-w-0">
             <div className="flex items-center gap-2 rounded-xl bg-sand/40 p-2 sm:bg-transparent sm:p-0 min-w-0">
               <Users className="h-4 w-4 text-ember shrink-0" />
-              <span className="truncate">Starts from {current.includedGuests} guests (up to {current.maxGuests})</span>
+              <span className="truncate">Starts from {getDynamicVillaIncludedGuests(current.id, pricingConfig)} guests (up to {getDynamicVillaMaxGuests(current.id, pricingConfig)})</span>
             </div>
             <div className="flex items-center gap-2 rounded-xl bg-sand/40 p-2 sm:bg-transparent sm:p-0 min-w-0">
               <BedDouble className="h-4 w-4 text-ember shrink-0" />
@@ -295,7 +298,7 @@ export default function CottageView() {
             <h2 className="font-display text-xl sm:text-2xl font-semibold text-bark">About this space</h2>
             <p className="mt-3 leading-relaxed text-cocoa text-sm sm:text-base break-words">{current.description}</p>
             <p className="mt-3 leading-relaxed text-cocoa text-sm sm:text-base break-words">
-              The retreat sleeps up to {current.maxGuests} across {current.bedrooms} comfortable bedrooms — and
+              The retreat sleeps up to {getDynamicVillaMaxGuests(current.id, pricingConfig)} across {current.bedrooms} comfortable bedrooms — and
               every bedroom has its own attached bathroom and toilet, so nobody queues in
               the morning. Rooms are finished in warm woods: comfy double
               beds with premium linen, wall-mounted TVs, wardrobes and bedside
@@ -653,7 +656,7 @@ function BookingWidget({
       <p className="mt-2 text-xs text-muted-foreground">
         {mode === "room"
           ? `From ${formatINR(startingRoomRate)}/night · breakfast included`
-          : `Starts from ${currentPricing?.villaIncludedGuests ?? property.pricing.villaIncludedGuests} guests (extra guests at ₹500/night) · breakfast included`}
+          : `Starts from ${getDynamicVillaIncludedGuests(property.id, pricingConfig)} guests (extra guests at ${formatINR(getDynamicExtraGuestFee(property.id, pricingConfig))}/night) · breakfast included`}
       </p>
 
       <div className="mt-4 overflow-hidden rounded-xl border border-border">
@@ -711,8 +714,8 @@ function BookingWidget({
             <p className="text-sm font-medium text-bark">Guests</p>
             <p className="text-xs text-muted-foreground">
               {mode === "room"
-                ? `Max ${maxGuestsFor(mode, property.id)}`
-                : `Starts from ${currentPricing?.villaIncludedGuests ?? property.pricing.villaIncludedGuests} (Max ${maxGuestsFor(mode, property.id)})`}
+                ? `Max ${getDynamicMaxGuests(mode, property.id, pricingConfig)}`
+                : `Starts from ${getDynamicVillaIncludedGuests(property.id, pricingConfig)} (Max ${getDynamicMaxGuests(mode, property.id, pricingConfig)})`}
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -726,9 +729,9 @@ function BookingWidget({
             </button>
             <span className="w-6 text-center font-semibold">{draft.guests}</span>
             <button
-              onClick={() => setDraft({ guests: Math.min(maxGuestsFor(mode, property.id), draft.guests + 1) })}
+              onClick={() => setDraft({ guests: Math.min(getDynamicMaxGuests(mode, property.id, pricingConfig), draft.guests + 1) })}
               className="h-9 w-9 rounded-full border border-border text-lg font-semibold text-bark transition hover:bg-sand disabled:opacity-30"
-              disabled={draft.guests >= maxGuestsFor(mode, property.id)}
+              disabled={draft.guests >= getDynamicMaxGuests(mode, property.id, pricingConfig)}
               aria-label="Add guest"
             >
               +
@@ -750,7 +753,7 @@ function BookingWidget({
               <span>
                 {mode === "room"
                   ? "Extra bed"
-                  : `Extra guests beyond ${currentPricing?.villaIncludedGuests ?? property.pricing.villaIncludedGuests} (₹500/guest)`} × {quote.nights}n
+                  : `Extra guests beyond ${getDynamicVillaIncludedGuests(property.id, pricingConfig)} (${formatINR(getDynamicExtraGuestFee(property.id, pricingConfig))}/guest)`} × {quote.nights}n
               </span>
               <span>{formatINR(quote.extraGuestFee)}</span>
             </div>
