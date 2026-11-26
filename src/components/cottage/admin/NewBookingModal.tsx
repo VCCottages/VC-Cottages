@@ -430,13 +430,17 @@ export function NewBookingModal({
 
               <div>
                 <Label htmlFor="guests-count" className="text-xs font-semibold text-cocoa">
-                  Total Guests
+                  Total Adults
                 </Label>
                 <Input
                   id="guests-count"
                   type="number"
                   min={1}
-                  max={mode === "villa" ? property.maxGuests : 4}
+                  max={
+                    mode === "villa"
+                      ? pricingConfig[propertyId]?.villaMaxGuests ?? property.maxGuests
+                      : pricingConfig[propertyId]?.roomMaxGuests ?? property.pricing.roomMaxGuests
+                  }
                   value={guests}
                   onChange={(e) => setGuests(Number(e.target.value) || 1)}
                   className="mt-1.5 text-xs font-medium"

@@ -49,7 +49,7 @@
 
 ### 2. 💳 Payments & Booking Verification
 - [ ] Verify UPI ID `vccottage@kbl` is active and receiving payments.
-- [ ] Confirm pricing rules (Villa @ ₹25,000/night, Bedroom @ ₹3,500/night).
+- [ ] Confirm pricing rules (Royal Misty Villa from ₹16,000/night for 10 adults + ₹500/extra adult up to 15 adults; Royal Blossom Villa from ₹12,500/night for 12 adults + ₹500/extra adult up to 16 adults; Bedrooms from ₹2,750 / ₹2,500 per night).
 - [ ] Test UPI QR code generation and 25% advance / 100% full payment flows.
 
 ---

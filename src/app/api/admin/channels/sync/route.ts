@@ -123,10 +123,21 @@ export async function POST(req: NextRequest) {
         const roomStarting = Object.values(roomRates).length > 0
           ? Math.min(...Object.values(roomRates))
           : property.pricing.roomNightFrom;
+        const matchedRoomType = feed.roomType
+          ? property.roomTypes.find(
+              (rt) =>
+                rt.id === feed.roomType ||
+                rt.label.toLowerCase() === feed.roomType?.toLowerCase() ||
+                feed.roomType?.toLowerCase().includes(rt.label.toLowerCase())
+            )
+          : undefined;
         const baseNightRate =
           feed.mode === "VILLA"
             ? (dbPrice?.villaNight ?? property.pricing.villaNight)
-            : (feed.roomType && roomRates[feed.roomType] ? roomRates[feed.roomType] : roomStarting);
+            : matchedRoomType && roomRates[matchedRoomType.id]
+            ? roomRates[matchedRoomType.id]
+            : matchedRoomType?.rate ??
+              (feed.roomType && roomRates[feed.roomType] ? roomRates[feed.roomType] : roomStarting);
 
         for (const event of activeEvents) {
           const guestName = extractGuestName(event, feed.platform);

@@ -68,7 +68,7 @@ export async function POST(req: NextRequest) {
     }
     if (!Number.isInteger(guests) || guests < 1) {
       return NextResponse.json(
-        { error: "Guests must be at least 1." },
+        { error: "Adults must be at least 1." },
         { status: 400 }
       );
     }
@@ -181,7 +181,7 @@ export async function POST(req: NextRequest) {
       mode === "room" ? pricingConfig.roomMaxGuests : pricingConfig.villaMaxGuests;
     if (guests > activeMaxGuests) {
       return NextResponse.json(
-        { error: `Guests must be 1–${activeMaxGuests} for this stay type.` },
+        { error: `Adults must be 1–${activeMaxGuests} for this stay type.` },
         { status: 400 }
       );
     }

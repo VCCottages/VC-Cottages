@@ -27,6 +27,26 @@ export function FrontDeskQuickWhatsApp({
 }: FrontDeskQuickWhatsAppProps) {
   if (!booking) return null;
 
+  return (
+    <FrontDeskQuickWhatsAppDialog
+      key={booking.id}
+      booking={booking}
+      open={open}
+      onOpenChange={onOpenChange}
+    />
+  );
+}
+
+function FrontDeskQuickWhatsAppDialog({
+  booking,
+  open,
+  onOpenChange,
+}: {
+  booking: AdminBooking;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+
   const cleanPhone = booking.guestPhone.replace(/[^\d+]/g, "").replace(/^\+?91/, "91");
   const phoneFormatted = cleanPhone.startsWith("91") ? cleanPhone : `91${cleanPhone}`;
 
@@ -51,7 +71,7 @@ Host Contact: ${BRAND.phone}`,
 
 Booking Code: ${booking.confirmationCode}
 Stay: ${booking.roomType || (booking.mode === "VILLA" ? "Entire Villa" : "Room")}
-Guests: ${booking.guests} pax
+Adults: ${booking.guests} pax
 
 Our front desk team is on-site to welcome you. Drive safe up the Nilgiris hills!`,
     },
@@ -180,3 +200,5 @@ We look forward to welcoming you back on your next hill holiday!`,
     </Dialog>
   );
 }
+
+export default FrontDeskQuickWhatsApp;

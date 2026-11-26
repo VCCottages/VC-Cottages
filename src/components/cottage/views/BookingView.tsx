@@ -123,15 +123,15 @@ export default function BookingView() {
         : "All 5 bedrooms, bonfire corner & 360° view deck to yourselves",
       perks: currentProperty.id === "vc-royal-blossom"
         ? [
-            `Starts from ${includedVillaGuests} guests (${formatINR(currentVillaRate)}/night)`,
-            `Extra guests beyond ${includedVillaGuests} at ${formatINR(extraGuestFeePerNight)}/person per night`,
+            `Starts from ${includedVillaGuests} adults (${formatINR(currentVillaRate)}/night)`,
+            `Extra adults beyond ${includedVillaGuests} at ${formatINR(extraGuestFeePerNight)}/adult per night`,
             "Complimentary breakfast + bonfire evenings",
             "One additional bed included free for each room",
             "Dedicated driver accommodation included",
           ]
         : [
-            `Starts from ${includedVillaGuests} guests (${formatINR(currentVillaRate)}/night)`,
-            `Extra guests beyond ${includedVillaGuests} at ${formatINR(extraGuestFeePerNight)}/person per night`,
+            `Starts from ${includedVillaGuests} adults (${formatINR(currentVillaRate)}/night)`,
+            `Extra adults beyond ${includedVillaGuests} at ${formatINR(extraGuestFeePerNight)}/adult per night`,
             "Complimentary breakfast + bonfire evenings",
             "Free separate room for your drivers",
             "Whole 5-bedroom property to yourselves",
@@ -893,11 +893,11 @@ export default function BookingView() {
               <div className="mt-6 rounded-xl bg-sand/60 p-3.5 sm:p-4 w-full max-w-full min-w-0">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <p className="text-sm font-semibold text-bark">Guests</p>
+                    <p className="text-sm font-semibold text-bark">Adults</p>
                     <p className="text-xs text-muted-foreground break-words">
                       {mode === "room"
-                        ? `2 adults included · max ${gMax} guests (extra bed ${formatINR(getDynamicExtraMattressFee(currentProperty.id, pricingConfig))}/night)`
-                        : `Starts from ${includedVillaGuests} guests (${formatINR(currentVillaRate)}/night). Additional guests at ${formatINR(extraGuestFeePerNight)}/person per night (up to ${maxVillaGuests} guests).`}
+                        ? `2 adults included · max ${gMax} adults (extra bed ${formatINR(getDynamicExtraMattressFee(currentProperty.id, pricingConfig))}/night)`
+                        : `Starts from ${includedVillaGuests} adults (${formatINR(currentVillaRate)}/night). Additional adults at ${formatINR(extraGuestFeePerNight)}/adult per night (up to ${maxVillaGuests} adults).`}
                     </p>
                   </div>
                   <div className="flex items-center justify-end gap-3 sm:justify-start">
@@ -905,7 +905,7 @@ export default function BookingView() {
                       onClick={() => setDraft({ guests: Math.max(1, draft.guests - 1) })}
                       disabled={draft.guests <= 1}
                       className="h-9 w-9 rounded-full border border-border bg-card text-lg font-semibold text-bark transition hover:bg-sand disabled:opacity-30"
-                      aria-label="Remove guest"
+                      aria-label="Remove adult"
                     >
                       −
                     </button>
@@ -914,7 +914,7 @@ export default function BookingView() {
                       onClick={() => setDraft({ guests: Math.min(gMax, draft.guests + 1) })}
                       disabled={draft.guests >= gMax}
                       className="h-9 w-9 rounded-full border border-border bg-card text-lg font-semibold text-bark transition hover:bg-sand disabled:opacity-30"
-                      aria-label="Add guest"
+                      aria-label="Add adult"
                     >
                       +
                     </button>
@@ -1360,7 +1360,7 @@ export default function BookingView() {
                         <span className="font-semibold text-bark text-right">
                           {confirmation.mode === "ROOM"
                             ? confirmation.roomType ?? "Deluxe Bedroom"
-                            : `Entire Villa (${currentProperty.bedrooms} Bedrooms · Starts from ${includedVillaGuests} Guests, max ${maxVillaGuests})`}
+                            : `Entire Villa (${currentProperty.bedrooms} Bedrooms · Starts from ${includedVillaGuests} Adults, max ${maxVillaGuests})`}
                         </span>
                       </div>
 
@@ -1381,7 +1381,7 @@ export default function BookingView() {
                       <div className="flex justify-between items-center gap-2">
                         <span className="text-muted-foreground">Stay Duration:</span>
                         <span className="font-medium text-bark text-right">
-                          {confirmation.nights} {confirmation.nights === 1 ? "night" : "nights"} · {confirmation.guests} guests
+                          {confirmation.nights} {confirmation.nights === 1 ? "night" : "nights"} · {confirmation.guests} {confirmation.guests === 1 ? "adult" : "adults"}
                         </span>
                       </div>
 
@@ -1564,7 +1564,7 @@ export default function BookingView() {
                 <div className="lg:col-span-2 pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                   <a
                     href={whatsappLink(
-                      `Hi VC Cottages! I just booked the ${confirmation.mode === "ROOM" ? (confirmation.roomType ?? "private room") : "entire villa"} — confirmation ${confirmation.confirmationCode} (${formatDateShort(confirmation.checkIn)} → ${formatDateShort(confirmation.checkOut)}, ${confirmation.guests} guests). Looking forward to our stay!`
+                      `Hi VC Cottages! I just booked the ${confirmation.mode === "ROOM" ? (confirmation.roomType ?? "private room") : "entire villa"} — confirmation ${confirmation.confirmationCode} (${formatDateShort(confirmation.checkIn)} → ${formatDateShort(confirmation.checkOut)}, ${confirmation.guests} adults). Looking forward to our stay!`
                     )}
                     target="_blank"
                     rel="noreferrer"
@@ -1612,7 +1612,7 @@ export default function BookingView() {
                 <span className="text-cocoa">
                   {mode === "room" ? "Private bedroom" : "Entire villa"}
                 </span>
-                <span className="font-medium text-bark">{draft.guests} guest{draft.guests > 1 ? "s" : ""}</span>
+                <span className="font-medium text-bark">{draft.guests} adult{draft.guests > 1 ? "s" : ""}</span>
               </div>
               <div className="mt-1 flex items-center justify-between">
                 <span className="text-cocoa">
@@ -1656,7 +1656,7 @@ export default function BookingView() {
                     <span>
                       {mode === "room"
                         ? `Extra bed (${quote.extraGuests} × ${quote.nights}n)`
-                        : `Extra guests beyond ${currentPricing?.villaIncludedGuests ?? currentProperty.pricing.villaIncludedGuests} (${quote.extraGuests} × ${formatINR(getDynamicExtraGuestFee(currentProperty.id, pricingConfig))} × ${quote.nights}n)`}
+                        : `Extra adults beyond ${includedVillaGuests} (${quote.extraGuests} × ${formatINR(extraGuestFeePerNight)} × ${quote.nights}n)`}
                     </span>
                     <span>{formatINR(quote.extraGuestFee)}</span>
                   </div>

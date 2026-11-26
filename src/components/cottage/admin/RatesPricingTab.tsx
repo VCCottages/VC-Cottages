@@ -378,7 +378,7 @@ export default function RatesPricingTab({ hostHeaders, onRefreshNeeded }: RatesP
                       Entire Villa Night Rate (₹)
                     </span>
                     <span className="text-xs text-muted-foreground">
-                      Base price per night for the entire property with complimentary breakfast (starts from {activeProperty === "vc-royal-blossom" ? "12" : "15"} guests)
+                      Base price per night for the entire property with complimentary breakfast (starts from {curConfig.villaIncludedGuests} adults)
                     </span>
                   </div>
                   <div className="relative w-full sm:w-44">
@@ -406,7 +406,7 @@ export default function RatesPricingTab({ hostHeaders, onRefreshNeeded }: RatesP
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs border-t border-gold/20 text-muted-foreground">
                   <div>
-                    Included Guests:{" "}
+                    Included Adults:{" "}
                     <input
                       type="number"
                       min={1}
@@ -425,7 +425,7 @@ export default function RatesPricingTab({ hostHeaders, onRefreshNeeded }: RatesP
                     />
                   </div>
                   <div>
-                    Max Guests:{" "}
+                    Max Adults:{" "}
                     <input
                       type="number"
                       min={curConfig.villaIncludedGuests}
@@ -444,7 +444,7 @@ export default function RatesPricingTab({ hostHeaders, onRefreshNeeded }: RatesP
                     />
                   </div>
                   <div>
-                    Extra Guest Fee: ₹
+                    Extra Adult Fee: ₹
                     <input
                       type="number"
                       step={100}

@@ -250,7 +250,7 @@ export default function VisitorBookingsModal({
                     <div>
                       <span className="text-muted-foreground">Stay</span>
                       <p className="font-semibold text-bark">
-                        {b.nights} night{b.nights > 1 ? "s" : ""} · {b.guests} guest
+                        {b.nights} night{b.nights > 1 ? "s" : ""} · {b.guests} adult
                         {b.guests > 1 ? "s" : ""}
                       </p>
                     </div>

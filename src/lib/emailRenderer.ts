@@ -82,7 +82,7 @@ export function renderEmail(
           </tr>
           <tr>
             <td class="detail-row detail-label">Duration &amp; Party</td>
-            <td class="detail-row detail-value">${variables.nights} Night${Number(variables.nights) > 1 ? "s" : ""} · ${variables.guests} Guest${Number(variables.guests) > 1 ? "s" : ""}</td>
+            <td class="detail-row detail-value">${variables.nights} Night${Number(variables.nights) > 1 ? "s" : ""} · ${variables.guests} Adult${Number(variables.guests) > 1 ? "s" : ""}</td>
           </tr>
           <tr>
             <td class="detail-row detail-label">Total Amount</td>

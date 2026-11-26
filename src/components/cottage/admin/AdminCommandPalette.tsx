@@ -246,6 +246,14 @@ export function AdminCommandPalette({
           </CommandItem>
 
           <CommandItem
+            onSelect={() => runCommand(() => onSelectTab("ota-helper"))}
+            className="flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer hover:bg-sand/60 text-xs font-medium"
+          >
+            <Globe className="h-4 w-4 text-gold" />
+            <span>OTA Listing Helper (Agoda, Booking.com, Airbnb, MMT)</span>
+          </CommandItem>
+
+          <CommandItem
             onSelect={() => runCommand(() => onSelectTab("analytics"))}
             className="flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer hover:bg-sand/60 text-xs font-medium"
           >

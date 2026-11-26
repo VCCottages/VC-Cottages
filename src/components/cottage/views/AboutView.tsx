@@ -255,7 +255,7 @@ export default function AboutView() {
             )}
           </div>
           <p className="mt-1.5 text-sm text-muted-foreground">
-            Dates not working? Group bigger than 20? Long-stay rates? Write to us — we read
+            Dates not working? Group bigger than 15 adults? Long-stay rates? Write to us — we read
             everything personally.
           </p>
           <form onSubmit={submit} className="mt-6 space-y-4">

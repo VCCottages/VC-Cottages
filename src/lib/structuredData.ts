@@ -58,7 +58,7 @@ export const lodgingJsonLd = JSON.stringify({
           description:
             "5-bedroom hillside retreat with 360° rooftop terrace deck, misty valley views, and bonfire in Coonoor, Nilgiris.",
           numberOfRooms: 5,
-          occupancy: { "@type": "QuantitativeValue", maxValue: 20 },
+          occupancy: { "@type": "QuantitativeValue", maxValue: 15 },
         },
         {
           "@type": "Accommodation",

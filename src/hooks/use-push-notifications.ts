@@ -240,13 +240,14 @@ export function usePushNotifications() {
         try {
           if ("serviceWorker" in navigator) {
             const reg = await navigator.serviceWorker.ready;
-            await reg.showNotification("VC Cottages Alert 🏡", {
+            const notificationOptions: NotificationOptions & { vibrate?: number[] } = {
               body: "Web push is active! Live alerts will appear here when guests reserve or message.",
               icon: "/icons/icon-192.png",
               badge: "/icons/badge-72.png",
               tag: `test-push-${Date.now()}`,
               vibrate: [200, 100, 200, 100, 200],
-            });
+            };
+            await reg.showNotification("VC Cottages Alert 🏡", notificationOptions);
           }
         } catch (e) {
           console.warn("Direct notification fallback:", e);

@@ -147,7 +147,7 @@ export default function CottageView() {
             Currently Viewing: <span className="text-gold-deep font-bold">{current.name}</span>
           </span>
           <span className="hidden sm:inline-block rounded-full bg-sand px-2.5 py-0.5 text-[11px] font-medium text-cocoa">
-            {current.bedrooms} Bedrooms · Starts from {getDynamicVillaIncludedGuests(current.id, pricingConfig)} Guests (Max {getDynamicVillaMaxGuests(current.id, pricingConfig)})
+            {current.bedrooms} Bedrooms · Starts from {getDynamicVillaIncludedGuests(current.id, pricingConfig)} Adults (Max {getDynamicVillaMaxGuests(current.id, pricingConfig)})
           </span>
         </div>
         <button
@@ -256,7 +256,7 @@ export default function CottageView() {
           <div className="mt-5 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-x-5 sm:gap-y-2 border-y border-border py-4 text-xs sm:text-sm font-medium text-cocoa w-full max-w-full min-w-0">
             <div className="flex items-center gap-2 rounded-xl bg-sand/40 p-2 sm:bg-transparent sm:p-0 min-w-0">
               <Users className="h-4 w-4 text-ember shrink-0" />
-              <span className="truncate">Starts from {getDynamicVillaIncludedGuests(current.id, pricingConfig)} guests (up to {getDynamicVillaMaxGuests(current.id, pricingConfig)})</span>
+              <span className="truncate">Starts from {getDynamicVillaIncludedGuests(current.id, pricingConfig)} adults (up to {getDynamicVillaMaxGuests(current.id, pricingConfig)})</span>
             </div>
             <div className="flex items-center gap-2 rounded-xl bg-sand/40 p-2 sm:bg-transparent sm:p-0 min-w-0">
               <BedDouble className="h-4 w-4 text-ember shrink-0" />
@@ -298,7 +298,7 @@ export default function CottageView() {
             <h2 className="font-display text-xl sm:text-2xl font-semibold text-bark">About this space</h2>
             <p className="mt-3 leading-relaxed text-cocoa text-sm sm:text-base break-words">{current.description}</p>
             <p className="mt-3 leading-relaxed text-cocoa text-sm sm:text-base break-words">
-              The retreat sleeps up to {getDynamicVillaMaxGuests(current.id, pricingConfig)} across {current.bedrooms} comfortable bedrooms — and
+              The retreat sleeps up to {getDynamicVillaMaxGuests(current.id, pricingConfig)} adults across {current.bedrooms} comfortable bedrooms — and
               every bedroom has its own attached bathroom and toilet, so nobody queues in
               the morning. Rooms are finished in warm woods: comfy double
               beds with premium linen, wall-mounted TVs, wardrobes and bedside
@@ -656,7 +656,7 @@ function BookingWidget({
       <p className="mt-2 text-xs text-muted-foreground">
         {mode === "room"
           ? `From ${formatINR(startingRoomRate)}/night · breakfast included`
-          : `Starts from ${getDynamicVillaIncludedGuests(property.id, pricingConfig)} guests (extra guests at ${formatINR(getDynamicExtraGuestFee(property.id, pricingConfig))}/night) · breakfast included`}
+          : `Starts from ${getDynamicVillaIncludedGuests(property.id, pricingConfig)} adults (extra adults at ${formatINR(getDynamicExtraGuestFee(property.id, pricingConfig))}/night) · breakfast included`}
       </p>
 
       <div className="mt-4 overflow-hidden rounded-xl border border-border">
@@ -683,9 +683,9 @@ function BookingWidget({
           className="block w-full border-t border-border px-4 py-3 text-left"
           aria-expanded={openGuests}
         >
-          <span className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Guests</span>
+          <span className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Adults</span>
           <span className="text-sm font-medium text-bark">
-            {draft.guests} guest{draft.guests > 1 ? "s" : ""}
+            {draft.guests} adult{draft.guests > 1 ? "s" : ""}
           </span>
         </button>
       </div>
@@ -711,11 +711,11 @@ function BookingWidget({
       {openGuests && (
         <div className="mt-3 flex items-center justify-between rounded-xl border border-border bg-cream/60 px-4 py-3">
           <div>
-            <p className="text-sm font-medium text-bark">Guests</p>
+            <p className="text-sm font-medium text-bark">Adults</p>
             <p className="text-xs text-muted-foreground">
               {mode === "room"
-                ? `Max ${getDynamicMaxGuests(mode, property.id, pricingConfig)}`
-                : `Starts from ${getDynamicVillaIncludedGuests(property.id, pricingConfig)} (Max ${getDynamicMaxGuests(mode, property.id, pricingConfig)})`}
+                ? `Max ${getDynamicMaxGuests(mode, property.id, pricingConfig)} adults`
+                : `Starts from ${getDynamicVillaIncludedGuests(property.id, pricingConfig)} adults (Max ${getDynamicMaxGuests(mode, property.id, pricingConfig)})`}
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -723,7 +723,7 @@ function BookingWidget({
               onClick={() => setDraft({ guests: Math.max(1, draft.guests - 1) })}
               className="h-9 w-9 rounded-full border border-border text-lg font-semibold text-bark transition hover:bg-sand disabled:opacity-30"
               disabled={draft.guests <= 1}
-              aria-label="Remove guest"
+              aria-label="Remove adult"
             >
               −
             </button>
@@ -732,7 +732,7 @@ function BookingWidget({
               onClick={() => setDraft({ guests: Math.min(getDynamicMaxGuests(mode, property.id, pricingConfig), draft.guests + 1) })}
               className="h-9 w-9 rounded-full border border-border text-lg font-semibold text-bark transition hover:bg-sand disabled:opacity-30"
               disabled={draft.guests >= getDynamicMaxGuests(mode, property.id, pricingConfig)}
-              aria-label="Add guest"
+              aria-label="Add adult"
             >
               +
             </button>
@@ -753,7 +753,7 @@ function BookingWidget({
               <span>
                 {mode === "room"
                   ? "Extra bed"
-                  : `Extra guests beyond ${getDynamicVillaIncludedGuests(property.id, pricingConfig)} (${formatINR(getDynamicExtraGuestFee(property.id, pricingConfig))}/guest)`} × {quote.nights}n
+                  : `Extra adults beyond ${getDynamicVillaIncludedGuests(property.id, pricingConfig)} (${formatINR(getDynamicExtraGuestFee(property.id, pricingConfig))}/adult)`} × {quote.nights}n
               </span>
               <span>{formatINR(quote.extraGuestFee)}</span>
             </div>

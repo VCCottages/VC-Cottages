@@ -1,7 +1,7 @@
 "use client";
 
 import { useStore } from "@/lib/store";
-import { COTTAGE, whatsappLink } from "@/lib/cottage";
+import { COTTAGE, PROPERTY_MISTY, PROPERTY_BLOSSOM, whatsappLink } from "@/lib/cottage";
 import {
   ArrowLeft, ShieldCheck, CalendarClock, ScrollText, Home, ReceiptIndianRupee,
 } from "lucide-react";
@@ -89,7 +89,7 @@ const SECTIONS = [
       </>,
       <>
         Visitors who are not part of the booked party can't stay overnight without prior
-        intimation — the villa sleeps up to {COTTAGE.maxGuests} guests and local rules
+        intimation — the villa sleeps up to {PROPERTY_MISTY.maxGuests} adults at Royal Misty ({PROPERTY_BLOSSOM.maxGuests} adults at Royal Blossom) and local rules
         require us to keep a guest register.
       </>,
     ],

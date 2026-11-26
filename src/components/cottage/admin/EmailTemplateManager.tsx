@@ -62,7 +62,7 @@ const VARIABLE_TAGS = [
   { tag: "{{checkIn}}", desc: "Check-in date" },
   { tag: "{{checkOut}}", desc: "Check-out date" },
   { tag: "{{nights}}", desc: "Number of nights" },
-  { tag: "{{guests}}", desc: "Number of guests" },
+  { tag: "{{guests}}", desc: "Number of adults" },
   { tag: "{{totalAmount}}", desc: "Total price (₹)" },
   { tag: "{{amountPaid}}", desc: "Amount paid online (₹)" },
   { tag: "{{amountDue}}", desc: "Balance due at check-in (₹)" },

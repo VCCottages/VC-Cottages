@@ -46,6 +46,7 @@ import { TodaysOperations } from "../admin/TodaysOperations";
 import { InteractiveCalendar } from "../admin/InteractiveCalendar";
 import { AnalyticsTab } from "../admin/AnalyticsTab";
 import { ChannelsTab } from "../admin/ChannelsTab";
+import { OtaListingHelperTab } from "../admin/OtaListingHelperTab";
 import { PushNotificationCard } from "../admin/PushNotificationCard";
 import { BookingVoucherDialog } from "../admin/BookingVoucherDialog";
 import { EmailTemplateManager } from "../admin/EmailTemplateManager";
@@ -238,8 +239,12 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
   const [lastRefreshed, setLastRefreshed] = useState<Date>(new Date());
   const [isOnline, setIsOnline] = useState(true);
 
-  // Active section tab
+  // Active section tab & modals state
   const [activeTab, setActiveTab] = useState("overview");
+  const [selectedVoucher, setSelectedVoucher] = useState<Booking | null>(null);
+  const [whatsAppTarget, setWhatsAppTarget] = useState<Booking | null>(null);
+  const [showNewBookingModal, setShowNewBookingModal] = useState(false);
+  const [showCommandPalette, setShowCommandPalette] = useState(false);
 
   // Global property context filter
   const [globalProperty, setGlobalProperty] = useState<"ALL" | PropertyId>("ALL");
@@ -275,7 +280,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
       if (hash === "new") {
         setShowNewBookingModal(true);
       } else if (
-        ["overview", "bookings", "calendar", "pricing", "channels", "analytics", "inquiries", "reviews", "email", "media", "uploads", "push"].includes(hash)
+        ["overview", "bookings", "calendar", "pricing", "channels", "ota-helper", "analytics", "inquiries", "reviews", "email", "media", "uploads", "push"].includes(hash)
       ) {
         setActiveTab(hash);
       }
@@ -296,12 +301,6 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
 
   // Bulk selection of bookings
   const [selectedBookingIds, setSelectedBookingIds] = useState<Set<string>>(new Set());
-
-  // Modals state
-  const [selectedVoucher, setSelectedVoucher] = useState<Booking | null>(null);
-  const [whatsAppTarget, setWhatsAppTarget] = useState<Booking | null>(null);
-  const [showNewBookingModal, setShowNewBookingModal] = useState(false);
-  const [showCommandPalette, setShowCommandPalette] = useState(false);
 
   // Cancellation Modal State
   const [cancelTarget, setCancelTarget] = useState<Booking | null>(null);
@@ -531,7 +530,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
       "Check In",
       "Check Out",
       "Nights",
-      "Guests",
+      "Adults",
       "Total Amount",
       "Amount Paid",
       "Amount Due",
@@ -723,6 +722,13 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
             badge: "iCal",
             badgeColor: "bg-rose-500/10 text-rose-700 dark:text-rose-300",
             icon: <Radio className="h-4 w-4 text-rose-500" />,
+          },
+          {
+            id: "ota-helper",
+            label: "OTA Listing Helper",
+            badge: "Kit",
+            badgeColor: "bg-gold/15 text-bark dark:text-gold font-bold",
+            icon: <Globe className="h-4 w-4 text-gold" />,
           },
           {
             id: "analytics",
@@ -1565,7 +1571,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
                                   {formatDateShort(b.checkIn)} → {formatDateShort(b.checkOut)}
                                 </p>
                                 <p className="text-[10px] text-muted-foreground">
-                                  {b.nights}N stay · {b.guests} Guests
+                                  {b.nights}N stay · {b.guests} Adults
                                 </p>
                               </td>
 
@@ -1807,6 +1813,17 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
                 bookings={bookings}
                 onRefreshBookings={() => load(true)}
                 hostHeaders={hostHeaders}
+                onOpenOtaHelper={() => setActiveTab("ota-helper")}
+              />
+            </div>
+          )}
+
+          {/* ════ SECTION: OTA LISTING & MARKUP HELPER ════ */}
+          {activeTab === "ota-helper" && (
+            <div className="space-y-4 anim-fade-in">
+              <OtaListingHelperTab
+                hostHeaders={hostHeaders}
+                onNavigateTab={(tabId) => setActiveTab(tabId)}
               />
             </div>
           )}

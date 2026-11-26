@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo, useId } from "react";
-import { formatINR, formatDateShort } from "@/lib/cottage";
+import { formatINR, formatDateShort, getProperty, type PropertyId } from "@/lib/cottage";
 import { BASE_URL } from "@/lib/siteUrl";
 import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
@@ -57,6 +57,7 @@ interface ChannelsTabProps {
   bookings: AdminBooking[];
   onRefreshBookings: () => Promise<void>;
   hostHeaders: () => HeadersInit;
+  onOpenOtaHelper?: () => void;
 }
 
 const PLATFORM_PRESETS = [
@@ -108,6 +109,7 @@ export function ChannelsTab({
   bookings,
   onRefreshBookings,
   hostHeaders,
+  onOpenOtaHelper,
 }: ChannelsTabProps) {
   const { toast } = useToast();
   const [feeds, setFeeds] = useState<ChannelFeedRecord[]>([]);
@@ -137,6 +139,8 @@ export function ChannelsTab({
   // Copy state for export URLs
   const [copiedMisty, setCopiedMisty] = useState(false);
   const [copiedBlossom, setCopiedBlossom] = useState(false);
+  const [copiedRoomKey, setCopiedRoomKey] = useState<string | null>(null);
+  const [showRoomExports, setShowRoomExports] = useState(false);
 
   // Fetch Feeds
   async function loadFeeds() {
@@ -250,6 +254,7 @@ export function ChannelsTab({
         // Reset form
         setFormName("");
         setFormIcsUrl("");
+        setFormRoomType("");
         await loadFeeds();
         // Trigger initial sync automatically
         handleSync();
@@ -475,6 +480,18 @@ export function ChannelsTab({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {onOpenOtaHelper && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onOpenOtaHelper}
+              className="rounded-xl border-gold/40 bg-gold/10 hover:bg-gold/20 text-xs font-bold text-foreground"
+            >
+              <Sparkles className="mr-1.5 h-3.5 w-3.5 text-gold" />
+              OTA Listing &amp; Rate Helper
+            </Button>
+          )}
+
           <Button
             variant="outline"
             size="sm"
@@ -660,6 +677,76 @@ export function ChannelsTab({
               </Button>
             </div>
           </div>
+        </div>
+
+        {/* Individual Room Export URLs Toggle */}
+        <div className="pt-2 border-t border-border/50 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[11px] text-muted-foreground">
+              Selling <strong>Individual Rooms</strong> separately on Airbnb, Booking.com, or Agoda? Use room-category feeds so booking one room doesn&apos;t falsely block other room categories.
+            </p>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => setShowRoomExports((prev) => !prev)}
+              className="h-7 px-2.5 text-xs font-semibold text-foreground"
+            >
+              {showRoomExports ? "Hide Room Feeds" : "Show Individual Room Feeds"}
+            </Button>
+          </div>
+
+          {showRoomExports && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+              {(["ooty-royal-misty", "vc-royal-blossom"] as PropertyId[]).map((pid) => {
+                const prop = getProperty(pid);
+                return (
+                  <div key={pid} className="rounded-xl border border-border/80 bg-muted/20 p-3.5 space-y-2.5">
+                    <p className="text-xs font-bold text-foreground">{prop.name} — Room Feeds</p>
+                    <div className="space-y-2">
+                      {prop.roomTypes.map((rt) => {
+                        const roomUrl = `${origin}/api/calendar/${pid}.ics?roomType=${encodeURIComponent(rt.id)}`;
+                        const key = `${pid}-${rt.id}`;
+                        return (
+                          <div key={key} className="space-y-1">
+                            <div className="flex items-center justify-between text-[11px]">
+                              <span className="font-medium text-foreground">{rt.label}</span>
+                              <span className="text-muted-foreground">{rt.count} unit{rt.count > 1 ? "s" : ""}</span>
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                              <Input
+                                readOnly
+                                value={roomUrl}
+                                className="font-mono text-[10px] bg-background h-8 select-all"
+                              />
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() => {
+                                  navigator.clipboard.writeText(roomUrl);
+                                  setCopiedRoomKey(key);
+                                  setTimeout(() => setCopiedRoomKey((p) => (p === key ? null : p)), 2200);
+                                  toast({ title: `${rt.label} export URL copied` });
+                                }}
+                                className="h-8 px-2.5 shrink-0 rounded-lg text-xs"
+                              >
+                                {copiedRoomKey === key ? (
+                                  <Check className="h-3 w-3 text-emerald-600" />
+                                ) : (
+                                  <Copy className="h-3 w-3" />
+                                )}
+                              </Button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
 
@@ -1084,6 +1171,7 @@ export function ChannelsTab({
                   value={formPropertyId}
                   onChange={(e) => {
                     setFormPropertyId(e.target.value);
+                    setFormRoomType("");
                     const preset = PLATFORM_PRESETS.find((p) => p.id === formPlatform);
                     const propLabel =
                       e.target.value === "vc-royal-blossom" ? "Blossom" : "Misty Retreat";
@@ -1111,11 +1199,23 @@ export function ChannelsTab({
 
             {formMode === "ROOM" && (
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold">Room Label (if syncing single room)</Label>
+                <Label className="text-xs font-semibold">Room Category (matches website inventory)</Label>
+                <select
+                  value={formRoomType}
+                  onChange={(e) => setFormRoomType(e.target.value)}
+                  className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs text-foreground"
+                >
+                  <option value="">Select room category...</option>
+                  {getProperty(formPropertyId as PropertyId).roomTypes.map((rt) => (
+                    <option key={rt.id} value={rt.label}>
+                      {rt.label} ({rt.count} unit{rt.count > 1 ? "s" : ""})
+                    </option>
+                  ))}
+                </select>
                 <Input
                   value={formRoomType}
                   onChange={(e) => setFormRoomType(e.target.value)}
-                  placeholder="e.g. Ground Floor Bedroom"
+                  placeholder="Or type a custom room label"
                   className="text-xs"
                 />
               </div>
@@ -1135,7 +1235,7 @@ export function ChannelsTab({
                 required
               />
               <p className="text-[11px] text-muted-foreground">
-                Found under Airbnb Listing &gt; Availability &gt; Export Calendar, or Booking.com Extranet &gt; Calendar &gt; Sync.
+                Found under Airbnb Availability &gt; Export Calendar, Booking.com Extranet &gt; Calendar &gt; Sync, or Agoda YCS &gt; Calendar Sync.
               </p>
             </div>
 

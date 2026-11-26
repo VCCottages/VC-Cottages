@@ -510,7 +510,7 @@ export function InteractiveCalendar({
                       {selectedOccupancy.villaBooking.guestName}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {selectedOccupancy.villaBooking.guests} Guests · {formatINR(selectedOccupancy.villaBooking.totalAmount)}
+                      {selectedOccupancy.villaBooking.guests} Adults · {formatINR(selectedOccupancy.villaBooking.totalAmount)}
                     </p>
                     {selectedOccupancy.villaBooking.externalBookingId && (
                       <p className="mt-1 font-mono text-[11px] text-muted-foreground">

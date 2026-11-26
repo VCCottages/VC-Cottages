@@ -233,7 +233,7 @@ export function TodaysOperations({ bookings, onSelectBooking, onQuickWhatsApp }:
                           <PlatformBadge source={b.source} />
                         </div>
                         <p className="text-[11px] text-muted-foreground mt-0.5">
-                          {b.mode === "VILLA" ? "Villa" : b.roomType || "Room"} · Departs {b.checkOut} ({b.guests} guests)
+                          {b.mode === "VILLA" ? "Villa" : b.roomType || "Room"} · Departs {b.checkOut} ({b.guests} adults)
                         </p>
                       </div>
                       <div className="flex items-center gap-1.5">

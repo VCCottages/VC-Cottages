@@ -39,7 +39,7 @@ export type SeasonalRuleData = {
 export const DEFAULT_PRICING: Record<PropertyId, PropertyPricingData> = {
   "ooty-royal-misty": {
     propertyId: "ooty-royal-misty",
-    villaNight: 20000,
+    villaNight: 16000,
     roomRates: {
       "gf-bedroom": 2750,
       "ff-balcony": 3250,
@@ -47,8 +47,8 @@ export const DEFAULT_PRICING: Record<PropertyId, PropertyPricingData> = {
     },
     extraGuestFee: 500,
     extraMattressFee: 500,
-    villaIncludedGuests: 15,
-    villaMaxGuests: 20,
+    villaIncludedGuests: 10,
+    villaMaxGuests: 15,
     roomMaxGuests: 3,
     advancePercent: 25,
     weekendPricingActive: false,
@@ -85,7 +85,7 @@ export function getDynamicVillaRate(
   if (pricingConfig && pricingConfig[propertyId]?.villaNight) {
     return pricingConfig[propertyId].villaNight;
   }
-  return DEFAULT_PRICING[propertyId]?.villaNight ?? 25000;
+  return DEFAULT_PRICING[propertyId]?.villaNight ?? 16000;
 }
 
 export function getDynamicRoomStartingRate(

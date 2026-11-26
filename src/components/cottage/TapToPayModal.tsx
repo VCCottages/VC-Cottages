@@ -240,7 +240,7 @@ export default function TapToPayModal({
     }
 
     try {
-      window.location.href = targetUrl;
+      window.location.assign(targetUrl);
     } catch (err) {
       console.warn("Could not launch deep link:", err);
     }

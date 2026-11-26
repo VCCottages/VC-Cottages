@@ -47,7 +47,7 @@ export function BookingVoucherDialog({
 
   const getWhatsAppLink = () => {
     const text = encodeURIComponent(
-      `Hello ${booking.guestName}, greetings from VC Cottages, Coonoor!\n\nRegarding your stay booking (Code: ${booking.confirmationCode}):\nDates: ${formatDateShort(booking.checkIn)} to ${formatDateShort(booking.checkOut)} (${booking.nights} nights)\nStay: ${booking.mode === "VILLA" ? "Entire Stone Villa" : booking.roomType || "Private Room"}\nGuests: ${booking.guests} pax\n\nPlease let us know your estimated arrival time so we can have your rooms prepared warmly. Have a safe journey to the Nilgiris!`
+      `Hello ${booking.guestName}, greetings from VC Cottages, Coonoor!\n\nRegarding your stay booking (Code: ${booking.confirmationCode}):\nDates: ${formatDateShort(booking.checkIn)} to ${formatDateShort(booking.checkOut)} (${booking.nights} nights)\nStay: ${booking.mode === "VILLA" ? "Entire Stone Villa" : booking.roomType || "Private Room"}\nAdults: ${booking.guests} pax\n\nPlease let us know your estimated arrival time so we can have your rooms prepared warmly. Have a safe journey to the Nilgiris!`
     );
     return `https://wa.me/${cleanPhone}?text=${text}`;
   };
@@ -143,7 +143,7 @@ export function BookingVoucherDialog({
                 {formatDateShort(booking.checkIn)} → {formatDateShort(booking.checkOut)}
               </p>
               <p className="text-xs text-muted-foreground">
-                {booking.nights} Night{booking.nights !== 1 ? "s" : ""} · {booking.guests} Guests
+                {booking.nights} Night{booking.nights !== 1 ? "s" : ""} · {booking.guests} Adult{booking.guests !== 1 ? "s" : ""}
               </p>
               <p className="text-xs font-medium text-foreground">
                 Accommodation: <strong className="font-semibold text-ember">

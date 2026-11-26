@@ -132,7 +132,7 @@ export default function HomeView() {
                 Rooms from {formatINR(getDynamicRoomStartingRate(current.id, pricingConfig))}/night
               </span>
               <span className="inline-flex items-center rounded-full bg-[#faf7ec]/12 px-3 py-1 backdrop-blur-sm">
-                Entire villa starts from {formatINR(getDynamicVillaRate(current.id, pricingConfig))} · sleeps {getDynamicVillaMaxGuests(current.id, pricingConfig)}
+                Entire villa starts from {formatINR(getDynamicVillaRate(current.id, pricingConfig))} · sleeps {getDynamicVillaMaxGuests(current.id, pricingConfig)} adults
               </span>
             </div>
           </div>
@@ -203,7 +203,7 @@ export default function HomeView() {
                           {prop.bedrooms} Bedrooms · {prop.baths} Baths
                         </span>
                         <span className="rounded-full bg-gold-deep/90 px-3 py-1 text-xs font-bold text-white backdrop-blur-md">
-                          Starts from {getDynamicVillaIncludedGuests(prop.id, pricingConfig)} guests · Max {getDynamicVillaMaxGuests(prop.id, pricingConfig)}
+                          Starts from {getDynamicVillaIncludedGuests(prop.id, pricingConfig)} adults · Max {getDynamicVillaMaxGuests(prop.id, pricingConfig)}
                         </span>
                       </div>
                       <div className="absolute bottom-4 left-4 right-4 text-white">
@@ -246,7 +246,7 @@ export default function HomeView() {
                             <span className="text-xs font-normal text-muted-foreground"> /night</span>
                           </div>
                           <div className="text-[11px] text-cocoa">
-                            Starts from {getDynamicVillaIncludedGuests(prop.id, pricingConfig)} guests · {formatINR(getDynamicExtraGuestFee(prop.id, pricingConfig))}/extra guest · {prop.id === "vc-royal-blossom" ? "Free extra beds" : "Free driver room"}
+                            Starts from {getDynamicVillaIncludedGuests(prop.id, pricingConfig)} adults · {formatINR(getDynamicExtraGuestFee(prop.id, pricingConfig))}/extra adult · {prop.id === "vc-royal-blossom" ? "Free extra beds" : "Free driver room"}
                           </div>
                         </div>
                       </div>
