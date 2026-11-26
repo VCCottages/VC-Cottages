@@ -76,7 +76,7 @@ const CATEGORIES = [
 
 const PROPERTIES = [
   { id: "ALL", label: "All Properties", badge: "All" },
-  { id: "ooty-royal-misty", label: "Ooty Royal Misty Retreat", badge: "Royal Misty (5 BHK)" },
+  { id: "ooty-royal-misty", label: "VC Royal Misty Retreat", badge: "Royal Misty (5 BHK)" },
   { id: "vc-royal-blossom", label: "VC Royal Blossom Villa", badge: "Royal Blossom (4 BHK)" },
 ];
 
@@ -562,7 +562,7 @@ export function PropertyMediaManager({ hostHeaders }: PropertyMediaManagerProps)
               <p className="mt-1 max-w-sm text-xs text-muted-foreground">
                 {searchQuery || propertyFilter !== "ALL" || categoryFilter !== "All"
                   ? "Try adjusting your search or filters to see more photos."
-                  : "Upload photos of Ooty Royal Misty Retreat or VC Royal Blossom Villa. They will appear across the site gallery immediately."}
+                  : "Upload photos of VC Royal Misty Retreat or VC Royal Blossom Villa. They will appear across the site gallery immediately."}
               </p>
               <button
                 onClick={() => setIsUploadOpen(true)}
@@ -796,7 +796,7 @@ export function PropertyMediaManager({ hostHeaders }: PropertyMediaManagerProps)
               Upload Property Images
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
-              Add photos for Ooty Royal Misty Retreat or VC Royal Blossom Villa to the cloud gallery.
+              Add photos for VC Royal Misty Retreat or VC Royal Blossom Villa to the cloud gallery.
             </DialogDescription>
           </DialogHeader>
 
@@ -885,7 +885,7 @@ export function PropertyMediaManager({ hostHeaders }: PropertyMediaManagerProps)
                   onChange={(e) => setTargetProperty(e.target.value)}
                   className="mt-1 w-full rounded-xl border border-border bg-card px-3 py-2 text-xs font-medium text-bark shadow-2xs focus:outline-none focus:ring-1 focus:ring-gold"
                 >
-                  <option value="ooty-royal-misty">Ooty Royal Misty Retreat (5 BHK)</option>
+                  <option value="ooty-royal-misty">VC Royal Misty Retreat (5 BHK)</option>
                   <option value="vc-royal-blossom">VC Royal Blossom Villa (4 BHK)</option>
                   <option value="all">Both Properties (General / Grounds)</option>
                 </select>

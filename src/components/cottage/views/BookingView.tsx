@@ -241,11 +241,14 @@ export default function BookingView() {
         nightsBetween(pIn, pOut) <= prop.maxNights;
 
       const urlMax = getDynamicMaxGuests(nextMode, nextPropId, state.pricingConfig);
+      const urlIncluded = getDynamicVillaIncludedGuests(nextPropId, state.pricingConfig);
       const parsedGuests = Number(pGuests);
       const nextGuests =
         Number.isInteger(parsedGuests) && parsedGuests >= 1
           ? Math.min(urlMax, parsedGuests)
-          : Math.min(urlMax, state.draft.guests || 2);
+          : nextMode === "villa"
+            ? urlIncluded
+            : Math.min(urlMax, state.draft.mode === "room" ? state.draft.guests || 2 : 2);
 
       setSelectedProperty(nextPropId);
       setDraft({
@@ -368,9 +371,15 @@ export default function BookingView() {
   }
 
   function switchMode(m: BookingMode) {
-    if (m === mode) return;
-    // availability differs per mode — reset picked dates
-    setDraft({ mode: m, checkIn: null, checkOut: null });
+    const nextGuests = m === "villa" ? includedVillaGuests : 2;
+    if (m === mode) {
+      if (m === "villa" && draft.guests !== includedVillaGuests) {
+        setDraft({ guests: includedVillaGuests });
+      }
+      return;
+    }
+    // availability differs per mode — reset picked dates and set mode default adults
+    setDraft({ mode: m, checkIn: null, checkOut: null, guests: nextGuests });
   }
 
   // Tapping a floor reveals its bedrooms and pre-selects the first one —
@@ -539,11 +548,12 @@ export default function BookingView() {
     { n: 4, label: "Confirmed", icon: CheckCircle2 },
   ];
 
+  const defaultGuestsForMode = mode === "villa" ? includedVillaGuests : 2;
   const hasDraftActivity = Boolean(
     (step > 1 && step < 4) ||
       draft.checkIn ||
       draft.checkOut ||
-      draft.guests !== 2 ||
+      draft.guests !== defaultGuestsForMode ||
       guest.name ||
       guest.email ||
       guest.phone ||
@@ -635,11 +645,13 @@ export default function BookingView() {
                         onClick={() => {
                           setSelectedProperty(prop.id);
                           const firstRoom = prop.floors[0].rooms[0];
+                          const nextVillaIncluded = getDynamicVillaIncludedGuests(prop.id, pricingConfig);
                           setDraft({
                             propertyId: prop.id,
                             roomTypeId: firstRoom.roomTypeId,
                             checkIn: null,
                             checkOut: null,
+                            ...(mode === "villa" ? { guests: nextVillaIncluded } : {}),
                           });
                           setPickedFloor(prop.floors[0].id);
                           setPickedRoom(firstRoom.id);

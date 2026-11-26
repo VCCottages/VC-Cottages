@@ -612,12 +612,12 @@ export function ChannelsTab({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
-          {/* Feed 1: Ooty Royal Misty */}
+          {/* Feed 1: VC Royal Misty */}
           <div className="rounded-xl border border-border/80 bg-sand/30 dark:bg-sand/10 p-4 space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
                 <Building2 className="h-3.5 w-3.5 text-forest" />
-                Ooty Royal Misty Retreat (5-BHK)
+                VC Royal Misty Retreat (5-BHK)
               </span>
               <span className="rounded-full bg-forest/10 px-2 py-0.5 text-[10px] font-semibold text-forest">
                 iCalendar .ics
@@ -798,7 +798,7 @@ export function ChannelsTab({
               const propLabel =
                 feed.propertyId === "vc-royal-blossom"
                   ? "VC Royal Blossom"
-                  : "Ooty Royal Misty";
+                  : "VC Royal Misty";
 
               return (
                 <div
@@ -1179,7 +1179,7 @@ export function ChannelsTab({
                   }}
                   className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs text-foreground"
                 >
-                  <option value="ooty-royal-misty">Ooty Royal Misty Retreat</option>
+                  <option value="ooty-royal-misty">VC Royal Misty Retreat</option>
                   <option value="vc-royal-blossom">VC Royal Blossom Villa</option>
                 </select>
               </div>

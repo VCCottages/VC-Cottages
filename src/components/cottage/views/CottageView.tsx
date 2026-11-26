@@ -643,7 +643,14 @@ function BookingWidget({
         {(["room", "villa"] as BookingMode[]).map((m) => (
           <button
             key={m}
-            onClick={() => setDraft({ mode: m, checkIn: null, checkOut: null })}
+            onClick={() =>
+              setDraft({
+                mode: m,
+                checkIn: null,
+                checkOut: null,
+                guests: m === "villa" ? getDynamicVillaIncludedGuests(property.id, pricingConfig) : 2,
+              })
+            }
             className={cn(
               "rounded-lg px-3 py-2 text-sm font-semibold transition",
               mode === m ? "bg-card text-bark shadow-sm" : "text-cocoa hover:text-bark"

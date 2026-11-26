@@ -28,7 +28,7 @@ export const metadata: Metadata = {
     "5-bed & 4-bed boutique hill retreats and private villas in Coonoor with valley views & home breakfast. Direct booking, best rate guaranteed.",
   keywords: [
     "VC Cottages",
-    "Ooty Royal Misty Retreat",
+    "VC Royal Misty Retreat",
     "VC Royal Blossom Villa",
     "Ooty homestay",
     "Coonoor villa booking",

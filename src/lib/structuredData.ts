@@ -10,7 +10,7 @@ export const lodgingJsonLd = JSON.stringify({
       "@id": `${BASE_URL}/#lodging`,
       name: "VC Cottages",
       description:
-        "Boutique hill retreats & homestays in Coonoor, The Nilgiris — Ooty Royal Misty Retreat (5 bedrooms) & VC Royal Blossom Villa (4 bedrooms). Private bedrooms and entire hillside villas with complimentary home breakfast.",
+        "Boutique hill retreats & homestays in Coonoor, The Nilgiris — VC Royal Misty Retreat (5 bedrooms) & VC Royal Blossom Villa (4 bedrooms). Private bedrooms and entire hillside villas with complimentary home breakfast.",
       url: BASE_URL,
       telephone: "+91 94893 92414",
       email: "vccottageooty@gmail.com",
@@ -54,7 +54,7 @@ export const lodgingJsonLd = JSON.stringify({
       containsPlace: [
         {
           "@type": "Accommodation",
-          name: "Ooty Royal Misty Retreat",
+          name: "VC Royal Misty Retreat",
           description:
             "5-bedroom hillside retreat with 360° rooftop terrace deck, misty valley views, and bonfire in Coonoor, Nilgiris.",
           numberOfRooms: 5,

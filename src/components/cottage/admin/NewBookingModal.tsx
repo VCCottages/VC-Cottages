@@ -21,7 +21,7 @@ import {
   type BookingMode,
 } from "@/lib/cottage";
 import { useStore } from "@/lib/store";
-import { getDynamicRoomRate } from "@/lib/pricingEngine";
+import { getDynamicRoomRate, getDynamicVillaIncludedGuests } from "@/lib/pricingEngine";
 import {
   Calendar as CalendarIcon,
   User,
@@ -77,7 +77,9 @@ export function NewBookingModal({
   const [roomTypeId, setRoomTypeId] = useState<string>("");
   const [checkIn, setCheckIn] = useState<string>(defaultCheckIn || todayStr);
   const [checkOut, setCheckOut] = useState<string>(defaultCheckOut || tomorrowStr);
-  const [guests, setGuests] = useState<number>(2);
+  const [guests, setGuests] = useState<number>(() =>
+    getDynamicVillaIncludedGuests(defaultPropertyId, pricingConfig)
+  );
 
   const [guestName, setGuestName] = useState("");
   const [guestPhone, setGuestPhone] = useState("");
@@ -303,7 +305,12 @@ export function NewBookingModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {/* Property Choice */}
               <div
-                onClick={() => setPropertyId("ooty-royal-misty")}
+                onClick={() => {
+                  setPropertyId("ooty-royal-misty");
+                  if (mode === "villa") {
+                    setGuests(getDynamicVillaIncludedGuests("ooty-royal-misty", pricingConfig));
+                  }
+                }}
                 className={cn(
                   "cursor-pointer rounded-xl border p-3.5 transition flex items-center gap-3",
                   propertyId === "ooty-royal-misty"
@@ -315,13 +322,18 @@ export function NewBookingModal({
                   <Home className="h-5 w-5" />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-bark">Ooty Royal Misty</p>
+                  <p className="text-sm font-semibold text-bark">VC Royal Misty</p>
                   <p className="text-[11px] text-muted-foreground">3 BHK Retreat · Coonoor</p>
                 </div>
               </div>
 
               <div
-                onClick={() => setPropertyId("vc-royal-blossom")}
+                onClick={() => {
+                  setPropertyId("vc-royal-blossom");
+                  if (mode === "villa") {
+                    setGuests(getDynamicVillaIncludedGuests("vc-royal-blossom", pricingConfig));
+                  }
+                }}
                 className={cn(
                   "cursor-pointer rounded-xl border p-3.5 transition flex items-center gap-3",
                   propertyId === "vc-royal-blossom"
@@ -346,7 +358,10 @@ export function NewBookingModal({
                 <div className="grid grid-cols-2 gap-2 mt-1.5">
                   <button
                     type="button"
-                    onClick={() => setMode("villa")}
+                    onClick={() => {
+                      setMode("villa");
+                      setGuests(getDynamicVillaIncludedGuests(propertyId, pricingConfig));
+                    }}
                     className={cn(
                       "flex items-center justify-center gap-1.5 rounded-lg border py-2 text-xs font-semibold transition",
                       mode === "villa"
@@ -358,7 +373,10 @@ export function NewBookingModal({
                   </button>
                   <button
                     type="button"
-                    onClick={() => setMode("room")}
+                    onClick={() => {
+                      setMode("room");
+                      setGuests(2);
+                    }}
                     className={cn(
                       "flex items-center justify-center gap-1.5 rounded-lg border py-2 text-xs font-semibold transition",
                       mode === "room"

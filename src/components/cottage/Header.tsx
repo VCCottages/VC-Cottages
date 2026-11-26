@@ -51,7 +51,7 @@ function PropertySwitcher({ compact = false }: { compact?: boolean }) {
           "group flex h-9 shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full border border-gold-deep/35 bg-gold-deep/10 px-3 text-xs font-semibold text-bark transition hover:border-gold-deep/60 hover:bg-gold-deep/20 active:scale-[0.98] shadow-2xs",
           compact && "px-2 sm:px-2.5 text-[11px]"
         )}
-        title="Switch property: VC Royal Blossom Villa or Ooty Royal Misty Retreat"
+        title="Switch property: VC Royal Blossom Villa or VC Royal Misty Retreat"
       >
         <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
         <span className="whitespace-nowrap font-semibold text-bark">

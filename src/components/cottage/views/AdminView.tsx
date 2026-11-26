@@ -317,7 +317,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
       const isBlossom = b.propertyId === "vc-royal-blossom";
       return {
         id: isBlossom ? "vc-royal-blossom" : "ooty-royal-misty",
-        name: isBlossom ? "VC Royal Blossom Villa" : "Ooty Royal Misty Retreat",
+        name: isBlossom ? "VC Royal Blossom Villa" : "VC Royal Misty Retreat",
         badge: isBlossom ? "Royal Blossom" : "Royal Misty",
         isBlossom,
       };
@@ -328,7 +328,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
       (b.specialRequests?.toLowerCase().includes("royal blossom") ?? false);
     return {
       id: isBlossom ? "vc-royal-blossom" : "ooty-royal-misty",
-      name: isBlossom ? "VC Royal Blossom Villa" : "Ooty Royal Misty Retreat",
+      name: isBlossom ? "VC Royal Blossom Villa" : "VC Royal Misty Retreat",
       badge: isBlossom ? "Royal Blossom" : "Royal Misty",
       isBlossom,
     };
@@ -1051,7 +1051,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
                 title="Filter entire dashboard by property"
               >
                 <option value="ALL">All Properties (2 Villas)</option>
-                <option value="ooty-royal-misty">Ooty Royal Misty Retreat</option>
+                <option value="ooty-royal-misty">VC Royal Misty Retreat</option>
                 <option value="vc-royal-blossom">VC Royal Blossom Villa</option>
               </select>
             </div>

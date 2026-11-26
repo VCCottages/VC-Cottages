@@ -61,22 +61,32 @@ export const useStore = create<StoreState>()(
       },
       selectedPropertyId: "ooty-royal-misty",
       setSelectedProperty: (id) =>
-        set((s) => ({
-          selectedPropertyId: id,
-          draft: {
-            ...s.draft,
-            propertyId: id,
-            roomTypeId: id === "vc-royal-blossom" ? "rb-gf-bedroom" : "gf-bedroom",
-          },
-          draftUpdatedAt: Date.now(),
-        })),
+        set((s) => {
+          const prevIncluded = s.pricingConfig[s.selectedPropertyId]?.villaIncludedGuests ?? DEFAULT_PRICING[s.selectedPropertyId].villaIncludedGuests;
+          const nextIncluded = s.pricingConfig[id]?.villaIncludedGuests ?? DEFAULT_PRICING[id].villaIncludedGuests;
+          const nextMax = s.pricingConfig[id]?.villaMaxGuests ?? DEFAULT_PRICING[id].villaMaxGuests;
+          const nextGuests =
+            s.draft.mode === "villa"
+              ? (s.draft.guests === prevIncluded || s.draft.guests <= 3 ? nextIncluded : Math.min(nextMax, s.draft.guests))
+              : Math.min(s.pricingConfig[id]?.roomMaxGuests ?? DEFAULT_PRICING[id].roomMaxGuests, s.draft.guests);
+          return {
+            selectedPropertyId: id,
+            draft: {
+              ...s.draft,
+              propertyId: id,
+              roomTypeId: id === "vc-royal-blossom" ? "rb-gf-bedroom" : "gf-bedroom",
+              guests: nextGuests,
+            },
+            draftUpdatedAt: Date.now(),
+          };
+        }),
       draft: {
         propertyId: "ooty-royal-misty",
         mode: "villa" as DraftMode,
         roomTypeId: "gf-bedroom",
         checkIn: null,
         checkOut: null,
-        guests: 2,
+        guests: DEFAULT_PRICING["ooty-royal-misty"].villaIncludedGuests,
       },
       draftUpdatedAt: null,
       setDraft: (d) =>
@@ -85,17 +95,22 @@ export const useStore = create<StoreState>()(
           draftUpdatedAt: Date.now(),
         })),
       resetDraft: () =>
-        set((s) => ({
-          draft: {
-            propertyId: s.selectedPropertyId,
-            mode: "villa" as DraftMode,
-            roomTypeId: s.selectedPropertyId === "vc-royal-blossom" ? "rb-gf-bedroom" : "gf-bedroom",
-            checkIn: null,
-            checkOut: null,
-            guests: 2,
-          },
-          draftUpdatedAt: null,
-        })),
+        set((s) => {
+          const included =
+            get().pricingConfig[s.selectedPropertyId]?.villaIncludedGuests ??
+            DEFAULT_PRICING[s.selectedPropertyId].villaIncludedGuests;
+          return {
+            draft: {
+              propertyId: s.selectedPropertyId,
+              mode: "villa" as DraftMode,
+              roomTypeId: s.selectedPropertyId === "vc-royal-blossom" ? "rb-gf-bedroom" : "gf-bedroom",
+              checkIn: null,
+              checkOut: null,
+              guests: included,
+            },
+            draftUpdatedAt: null,
+          };
+        }),
       lightboxIndex: null,
       openLightbox: (i) => set({ lightboxIndex: i }),
       closeLightbox: () => set({ lightboxIndex: null }),
@@ -121,6 +136,22 @@ export const useStore = create<StoreState>()(
     }),
     {
       name: "vc_cottages_booking_store",
+      version: 1,
+      migrate: (persistedState: unknown) => {
+        if (!persistedState || typeof persistedState !== "object") return persistedState;
+        const state = persistedState as Partial<StoreState>;
+        if (state.draft && state.draft.mode === "villa") {
+          const pid = state.draft.propertyId || state.selectedPropertyId || "ooty-royal-misty";
+          const included =
+            state.pricingConfig?.[pid]?.villaIncludedGuests ??
+            DEFAULT_PRICING[pid]?.villaIncludedGuests ??
+            10;
+          if (!state.draft.guests || state.draft.guests <= 3) {
+            state.draft = { ...state.draft, guests: included };
+          }
+        }
+        return state;
+      },
       partialize: (state) => ({
         selectedPropertyId: state.selectedPropertyId,
         draft: state.draft,

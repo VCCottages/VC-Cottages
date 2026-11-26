@@ -576,7 +576,7 @@ export function OtaListingHelperTab({
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                <span className="block truncate">Ooty Royal Misty</span>
+                <span className="block truncate">VC Royal Misty</span>
                 <span className="block text-[10px] font-normal text-muted-foreground">
                   5-BHK · 3 room types
                 </span>

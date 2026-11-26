@@ -54,7 +54,7 @@ type ReviewStats = {
 };
 
 const STAY_OPTIONS = [
-  "Ooty Royal Misty Retreat (Entire Villa)",
+  "VC Royal Misty Retreat (Entire Villa)",
   "VC Royal Blossom Villa (Entire Villa)",
   "First Floor Balcony Bedroom",
   "Ground Floor Bedroom",

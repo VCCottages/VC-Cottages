@@ -176,7 +176,7 @@ export default function GalleryView() {
         Every corner of our Hilltop Sanctuaries
       </h1>
       <p className="mt-3 max-w-2xl text-sm leading-relaxed text-cocoa sm:text-base">
-        Explore room by room across Ooty Royal Misty Retreat and VC Royal Blossom Villa, or see
+        Explore room by room across VC Royal Misty Retreat and VC Royal Blossom Villa, or see
         panoramic property vistas and memories shared by our guests. Tap any photo to open the full-screen viewer.
       </p>
 

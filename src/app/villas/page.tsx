@@ -6,14 +6,14 @@ import Lightbox from "@/components/cottage/Lightbox";
 import CottageView from "@/components/cottage/views/CottageView";
 
 export const metadata: Metadata = {
-  title: "Our Boutique Hill Villas — Ooty Royal Misty & Royal Blossom",
+  title: "Our Boutique Hill Villas — VC Royal Misty & Royal Blossom",
   description:
-    "Explore Ooty Royal Misty Retreat (5-bed hill villa) & VC Royal Blossom Villa (4-bed villa) in Coonoor, Nilgiris. Valley views, attached baths, home breakfast & bonfire.",
+    "Explore VC Royal Misty Retreat (5-bed hill villa) & VC Royal Blossom Villa (4-bed villa) in Coonoor, Nilgiris. Valley views, attached baths, home breakfast & bonfire.",
   alternates: { canonical: "/villas" },
   openGraph: {
-    title: "Our Boutique Hill Villas — Ooty Royal Misty & Royal Blossom | VC Cottages",
+    title: "Our Boutique Hill Villas — VC Royal Misty & Royal Blossom | VC Cottages",
     description:
-      "Explore 5-bed Ooty Royal Misty Retreat & 4-bed VC Royal Blossom Villa in Coonoor. Best direct rates guaranteed, complimentary breakfast & mountain views.",
+      "Explore 5-bed VC Royal Misty Retreat & 4-bed VC Royal Blossom Villa in Coonoor. Best direct rates guaranteed, complimentary breakfast & mountain views.",
     url: "/villas",
   },
 };

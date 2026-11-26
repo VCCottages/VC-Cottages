@@ -154,7 +154,7 @@ export type Property = {
   guestMoments: GuestMoment[];
 };
 
-// ── Property 1: Ooty Royal Misty Retreat ──
+// ── Property 1: VC Royal Misty Retreat ──
 export const ROOM_TYPES_MISTY: RoomType[] = [
   {
     id: "gf-bedroom",
@@ -791,13 +791,13 @@ export const GUEST_MOMENTS_BLOSSOM: GuestMoment[] = [
 
 export const PROPERTY_MISTY: Property = {
   id: "ooty-royal-misty",
-  name: "Ooty Royal Misty Retreat",
+  name: "VC Royal Misty Retreat",
   shortName: "Royal Misty Retreat",
   tagline: "A Homely Stay · Peaceful Vibes · Relaxed Moments",
   location: "Bengal 7 Acre, near Bengal Tea Factory, Coonoor",
   region: "Coonoor, The Nilgiris",
   description:
-    "Set on a quiet lane at 1,850 m above sea level on Bengal 7 Acre, just past the Bengal Tea Factory in Coonoor, Ooty Royal Misty Retreat is a homely hill retreat wrapped in greenery. All five comfortable bedrooms come with their own attached bathroom and toilet, and open onto mountain, valley and tea-plantation views — mist rolls over the balcony almost every evening, and the bonfire corner keeps chilly Nilgiris nights warm. Book individual bedrooms or reserve the whole 5-bedroom villa for your private group (starts from 10 adults, up to 15 adults; extra adults at ₹500/adult per night) — complimentary home-style breakfast with every booking, and a free separate driver room when you take the villa.",
+    "Set on a quiet lane at 1,850 m above sea level on Bengal 7 Acre, just past the Bengal Tea Factory in Coonoor, VC Royal Misty Retreat is a homely hill retreat wrapped in greenery. All five comfortable bedrooms come with their own attached bathroom and toilet, and open onto mountain, valley and tea-plantation views — mist rolls over the balcony almost every evening, and the bonfire corner keeps chilly Nilgiris nights warm. Book individual bedrooms or reserve the whole 5-bedroom villa for your private group (starts from 10 adults, up to 15 adults; extra adults at ₹500/adult per night) — complimentary home-style breakfast with every booking, and a free separate driver room when you take the villa.",
   propertyType: "5-bedroom retreat · all attached baths",
   bedrooms: 5,
   beds: 7,
@@ -1098,15 +1098,15 @@ export const HIGHLIGHTS = [
 export const FAQS = [
   {
     q: "How do I reach VC Cottages?",
-    a: "We're about 2.5–3 hrs (70 km) from Coimbatore International Airport, 10 minutes from Coonoor railway station, and 20 minutes from Ooty town via NH181. Both properties (Ooty Royal Misty Retreat and VC Royal Blossom Villa) are located on Bengal 7 Acre within 1 km of Bengal Tea Factory in Coonoor. Send us your ETA on WhatsApp and we'll meet you at the gate; station pickup is free, airport pickup can be arranged on request.",
+    a: "We're about 2.5–3 hrs (70 km) from Coimbatore International Airport, 10 minutes from Coonoor railway station, and 20 minutes from Ooty town via NH181. Both properties (VC Royal Misty Retreat and VC Royal Blossom Villa) are located on Bengal 7 Acre within 1 km of Bengal Tea Factory in Coonoor. Send us your ETA on WhatsApp and we'll meet you at the gate; station pickup is free, airport pickup can be arranged on request.",
   },
   {
     q: "Is food included in the tariff?",
     a: "Yes — complimentary home-style breakfast is included for every booking at both retreats, whether bedroom or entire villa. Lunch and dinner can be ordered from our in-house kitchen menu. Bonfire dinners and homemade Nilgiris chocolate are also arranged on request.",
   },
   {
-    q: "What is the difference between Ooty Royal Misty Retreat and VC Royal Blossom Villa?",
-    a: "Ooty Royal Misty Retreat is a spacious 5-bedroom hill retreat accommodating up to 15 adults (villa tariff starts from 10 adults, additional adults at ₹500/adult per night; GF: 2 rooms, FF: 3 rooms including a Royal Master Suite), with a 360° rooftop terrace deck. VC Royal Blossom Villa is an intimate 4-bedroom sanctuary accommodating up to 16 adults (villa tariff starts from 12 adults, additional adults at ₹500/adult per night; GF: 2 step-free rooms, FF: 2 balcony rooms) set amidst lush blossom gardens within 1 km radius. Both properties can be reserved as individual bedrooms or as private entire villas with complimentary breakfast.",
+    q: "What is the difference between VC Royal Misty Retreat and VC Royal Blossom Villa?",
+    a: "VC Royal Misty Retreat is a spacious 5-bedroom hill retreat accommodating up to 15 adults (villa tariff starts from 10 adults, additional adults at ₹500/adult per night; GF: 2 rooms, FF: 3 rooms including a Royal Master Suite), with a 360° rooftop terrace deck. VC Royal Blossom Villa is an intimate 4-bedroom sanctuary accommodating up to 16 adults (villa tariff starts from 12 adults, additional adults at ₹500/adult per night; GF: 2 step-free rooms, FF: 2 balcony rooms) set amidst lush blossom gardens within 1 km radius. Both properties can be reserved as individual bedrooms or as private entire villas with complimentary breakfast.",
   },
   {
     q: "We're driving down — can our drivers stay over?",

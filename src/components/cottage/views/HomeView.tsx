@@ -143,7 +143,7 @@ export default function HomeView() {
       <section className="border-b border-border bg-card w-full max-w-full">
         <div className="mx-auto grid max-w-6xl grid-cols-2 px-3 sm:grid-cols-4 sm:divide-x sm:divide-border sm:px-6 w-full max-w-full">
           {[
-            { icon: <BedDouble className="h-5 w-5 text-ember" />, top: "2 Boutique Retreats", sub: "Ooty Royal Misty & Royal Blossom" },
+            { icon: <BedDouble className="h-5 w-5 text-ember" />, top: "2 Boutique Retreats", sub: "VC Royal Misty & Royal Blossom" },
             { icon: <Users className="h-5 w-5 text-ember" />, top: "Private Stays or Entire Villa", sub: "From individual rooms to full private groups" },
             { icon: <Mountain className="h-5 w-5 text-ember" />, top: "Mountain & Valley Views", sub: "1,850 m in Coonoor, Nilgiris" },
             { icon: <Flame className="h-5 w-5 text-ember" />, top: "Bonfire & Fresh Breakfast", sub: "Home-style food on the house" },
