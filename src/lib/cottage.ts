@@ -8,9 +8,10 @@ export const BRAND = {
   name: "VC Cottages",
   tagline: "Hilltop Sanctuaries · Homely Stays · Relaxed Moments",
   region: "Coonoor, The Nilgiris",
-  whatsapp: "919489392414",
-  phone: "+91 94893 92414",
-  altPhone: "+91 94423 69384",
+  whatsapp: "918903559077",
+  phone: "+91 89035 59077",
+  altPhone: "+91 94893 92414",
+  phones: ["+91 89035 59077", "+91 94893 92414", "+91 98657 02033"] as const,
   email: "vccottageooty@gmail.com",
   gstin: "33AIBPC7538G1ZL",
   googleReviewUrl:
@@ -133,6 +134,7 @@ export type Property = {
   whatsapp: string;
   phone: string;
   altPhone: string;
+  phones: readonly string[];
   email: string;
   address: string;
   mapEmbed: string;
@@ -778,6 +780,7 @@ export const PROPERTY_MISTY: Property = {
   whatsapp: BRAND.whatsapp,
   phone: BRAND.phone,
   altPhone: BRAND.altPhone,
+  phones: BRAND.phones,
   email: BRAND.email,
   address: "Bengal 7 Acre, near Bengal Tea Factory, Coonoor, The Nilgiris, Tamil Nadu",
   mapEmbed:
@@ -831,6 +834,7 @@ export const PROPERTY_BLOSSOM: Property = {
   whatsapp: BRAND.whatsapp,
   phone: BRAND.phone,
   altPhone: BRAND.altPhone,
+  phones: BRAND.phones,
   email: BRAND.email,
   address: "Bengal 7 Acre (Within 1 km radius), Coonoor, The Nilgiris, Tamil Nadu",
   mapEmbed:

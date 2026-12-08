@@ -72,7 +72,7 @@ function FrontDeskQuickWhatsAppDialog({
 🗺️ Google Maps Pin: https://www.google.com/maps/search/?api=1&query=11.342329,76.761467
 
 Please let us know your approximate arrival time so we can have your tea, coffee, and keys ready!
-Host Contact: ${BRAND.phone}`,
+Host Contact: ${BRAND.phones.join(" / ")}`,
     },
     {
       id: "checkin",

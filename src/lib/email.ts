@@ -273,7 +273,12 @@ export function wrapLuxuryEmailTemplate({
                 <p style="margin: 0 0 6px 0; color: #ffffff; font-weight: 600; letter-spacing: 0.5px;">VC Cottages</p>
                 <p style="margin: 0 0 10px 0;">${COTTAGE.address}</p>
                 <p style="margin: 0 0 12px 0;">
-                  Phone: <a href="tel:+919489392414" class="footer-link">+91 94893 92414</a> &nbsp;·&nbsp;
+                  Phone: ${COTTAGE.phones
+                    .map(
+                      (p) =>
+                        `<a href="tel:${p.replace(/\s/g, "")}" class="footer-link">${p}</a>`
+                    )
+                    .join(" &nbsp;·&nbsp; ")} &nbsp;·&nbsp;
                   Email: <a href="mailto:${COTTAGE.email}" class="footer-link">${COTTAGE.email}</a>
                 </p>
                 <p style="margin: 0;">

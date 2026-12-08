@@ -1568,7 +1568,16 @@ export default function BookingView() {
                   <div className="mt-6 rounded-xl bg-card p-3.5 border border-border/60 text-xs">
                     <p className="font-semibold text-bark">Need immediate assistance?</p>
                     <p className="text-muted-foreground mt-0.5 text-[11px]">
-                      Call Reception directly at <a href={`tel:${COTTAGE.phone}`} className="underline font-semibold text-bark">{COTTAGE.phone}</a> or message us on WhatsApp below.
+                      Call Reception directly at{" "}
+                      {COTTAGE.phones.map((num, idx) => (
+                        <span key={num}>
+                          {idx > 0 ? " / " : ""}
+                          <a href={`tel:${num.replace(/\s/g, "")}`} className="underline font-semibold text-bark">
+                            {num}
+                          </a>
+                        </span>
+                      ))}{" "}
+                      or message us on WhatsApp below.
                     </p>
                   </div>
                 </div>

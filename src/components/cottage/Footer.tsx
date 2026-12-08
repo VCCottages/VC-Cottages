@@ -80,16 +80,21 @@ export default function Footer() {
             </h4>
             <ul className="mt-2 space-y-0.5 text-sm text-cream/80">
               <li className="py-2 leading-relaxed">{COTTAGE.address}</li>
-              <li>
-                <a href={`tel:${COTTAGE.phone.replace(/\s/g, "")}`} className="inline-flex min-h-[44px] items-center py-2 hover:text-gold-soft">
-                  {COTTAGE.phone}
-                </a>
-              </li>
-              <li>
-                <a href={`tel:${COTTAGE.altPhone.replace(/\s/g, "")}`} className="inline-flex min-h-[44px] items-center py-2 hover:text-gold-soft">
-                  {COTTAGE.altPhone}
-                </a>
-              </li>
+              {COTTAGE.phones.map((num, idx) => (
+                <li key={num}>
+                  <a
+                    href={`tel:${num.replace(/\s/g, "")}`}
+                    className="inline-flex min-h-[40px] items-center gap-1.5 py-1.5 hover:text-gold-soft"
+                  >
+                    <span>{num}</span>
+                    {idx === 0 && (
+                      <span className="rounded-full border border-cream/25 px-2 py-0.5 text-[10px] font-medium text-cream/75">
+                        Main · WhatsApp
+                      </span>
+                    )}
+                  </a>
+                </li>
+              ))}
               <li>
                 <a href={`mailto:${COTTAGE.email}`} className="inline-flex min-h-[44px] items-center break-all py-2 hover:text-gold-soft">
                   {COTTAGE.email}

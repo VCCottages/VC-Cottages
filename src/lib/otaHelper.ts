@@ -507,7 +507,7 @@ export function buildListingKit(options: {
     `GPS Coordinates: 11.342329, 76.761467`,
     `Distances: Coonoor Railway Station ~10 mins (free pickup for staying guests) · Ooty Town ~20 mins via NH181 · Coimbatore Airport ~70 km (2.5–3 hrs)`,
     `GSTIN: ${BRAND.gstin}`,
-    `Reception Phone / WhatsApp: ${BRAND.phone} / ${BRAND.altPhone}`,
+    `Reception Phone / WhatsApp: ${BRAND.phone} (WhatsApp) / ${BRAND.phones.slice(1).join(" / ")}`,
     `Host Email: ${BRAND.email}`,
     `Official Direct Website: ${siteUrl}`,
     `Taxi / Transfer Note: ${TAXI_NOTE}`,

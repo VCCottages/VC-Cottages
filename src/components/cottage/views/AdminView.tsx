@@ -36,6 +36,8 @@ import {
   Camera,
   Loader2,
   MessageSquare,
+  AlertTriangle,
+  Globe,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -46,7 +48,7 @@ import {
   todayIST,
   type PropertyId,
 } from "@/lib/cottage";
-import { escapeCsvCell, resolveBookingProperty } from "@/lib/adminHelpers";
+import { escapeCsvCell, isOtaBooking, resolveBookingProperty } from "@/lib/adminHelpers";
 import { useStore } from "@/lib/store";
 import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
@@ -221,6 +223,19 @@ const NAV_GROUPS: NavGroup[] = [
 ];
 
 const ALL_NAV_ITEMS: NavItem[] = NAV_GROUPS.flatMap((g) => g.items);
+
+const CANCELLATION_REASON_OPTIONS = [
+  "Guest requested cancellation",
+  "Guest requested date change / reschedule",
+  "Payment / UPI transfer timed out",
+  "Unverified or invalid UPI UTR reference",
+  "No-show at check-in",
+  "Duplicate reservation / test entry",
+  "Cancelled on external OTA platform",
+  "Villa maintenance or emergency hold",
+  "Cancelled by host",
+  "OTHER",
+] as const;
 
 const LEGACY_PASSCODE_KEY = "orm-admin-passcode";
 
@@ -471,8 +486,47 @@ function AdminDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
 
   // Cancel reason dialog
   const [cancelTarget, setCancelTarget] = useState<AdminBooking | null>(null);
+  const [cancelReasonPreset, setCancelReasonPreset] = useState<string>("");
   const [cancelReason, setCancelReason] = useState("");
+  const [sendCancelEmail, setSendCancelEmail] = useState(true);
   const [cancelling, setCancelling] = useState(false);
+
+  const hasDeliverableEmail = useCallback((b: AdminBooking | null) => {
+    if (!b?.guestEmail || !b.guestEmail.includes("@")) return false;
+    return (
+      !b.guestEmail.endsWith("@direct.vccottages.com") &&
+      b.guestEmail !== "ota-sync@vccottages.com"
+    );
+  }, []);
+
+  const openCancelDialog = useCallback(
+    (booking: AdminBooking) => {
+      setCancelTarget(booking);
+      setCancelReasonPreset(
+        isOtaBooking(booking)
+          ? "Cancelled on external OTA platform"
+          : "Guest requested cancellation"
+      );
+      setCancelReason("");
+      setSendCancelEmail(hasDeliverableEmail(booking));
+    },
+    [hasDeliverableEmail]
+  );
+
+  const closeCancelDialog = useCallback(() => {
+    setCancelTarget(null);
+    setCancelReasonPreset("");
+    setCancelReason("");
+    setSendCancelEmail(true);
+  }, []);
+
+  const resolvedCancellationMessage = useMemo(() => {
+    const note = cancelReason.trim();
+    if (cancelReasonPreset === "OTHER" || !cancelReasonPreset) {
+      return note || "Cancelled by host";
+    }
+    return note ? `${cancelReasonPreset} — ${note}` : cancelReasonPreset;
+  }, [cancelReasonPreset, cancelReason]);
 
   const navigateToTab = useCallback(
     (tabId: string, opts?: { preset?: PresetTab; channelsSub?: "feeds" | "helper"; mediaSub?: "property" | "guest" }) => {
@@ -853,7 +907,17 @@ function AdminDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
     e.preventDefault();
     if (!cancelTarget) return;
 
+    if (cancelReasonPreset === "OTHER" && !cancelReason.trim()) {
+      toast({
+        variant: "destructive",
+        title: "Custom reason required",
+        description: "Please enter a brief cancellation message before confirming.",
+      });
+      return;
+    }
+
     setCancelling(true);
+    const isOta = isOtaBooking(cancelTarget);
     try {
       const res = await fetch(`/api/bookings/${cancelTarget.id}`, {
         method: "PATCH",
@@ -861,7 +925,8 @@ function AdminDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
         credentials: "include",
         body: JSON.stringify({
           status: "CANCELLED",
-          cancellationReason: cancelReason.trim() || "Cancelled by host",
+          cancellationReason: resolvedCancellationMessage,
+          skipEmail: !sendCancelEmail,
         }),
       });
       if (res.status === 401) {
@@ -882,10 +947,11 @@ function AdminDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
       }
       toast({
         title: "Reservation cancelled",
-        description: `${cancelTarget.confirmationCode} has been released back onto the calendar.`,
+        description: isOta
+          ? `${cancelTarget.confirmationCode} marked cancelled locally. Cancel it on ${cancelTarget.source || "the OTA"} too so the next iCal sync does not re-import it.`
+          : `${cancelTarget.confirmationCode} released on VC Cottages & cleared from .ics feeds (OTAs update on their next iCal poll).`,
       });
-      setCancelTarget(null);
-      setCancelReason("");
+      closeCancelDialog();
     } catch {
       toast({
         variant: "destructive",
@@ -1923,10 +1989,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
               onQuickWhatsApp={(b) => setWhatsAppBooking(b)}
               onVerifyPayment={handleVerifyPayment}
               onBulkVerifyPayments={handleBulkVerifyPayments}
-              onCancelBooking={(b) => {
-                setCancelTarget(b);
-                setCancelReason("");
-              }}
+              onCancelBooking={(b) => openCancelDialog(b)}
               onReinstateBooking={handleReinstateBooking}
               onSendReviewEmail={handleSendReviewEmail}
               onExportCSV={handleExportCSV}
@@ -2067,8 +2130,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
         onVerifyPayment={(id) => void handleVerifyPayment(id)}
         onCancelClick={(b) => {
           setSelectedVoucher(null);
-          setCancelTarget(b);
-          setCancelReason("");
+          openCancelDialog(b);
         }}
         onEditClick={(b) => {
           setSelectedVoucher(null);
@@ -2093,47 +2155,124 @@ function AdminDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
         open={!!cancelTarget}
         onOpenChange={(open) => {
           if (!open && !cancelling) {
-            setCancelTarget(null);
-            setCancelReason("");
+            closeCancelDialog();
           }
         }}
       >
-        <DialogContent className="sm:max-w-md rounded-2xl border-border bg-card">
+        <DialogContent className="sm:max-w-lg rounded-2xl border-border bg-card">
           <DialogHeader>
             <DialogTitle className="font-serif text-lg">
               Cancel Reservation {cancelTarget?.confirmationCode}
             </DialogTitle>
             <DialogDescription>
-              This will release the stay dates for{" "}
-              <strong>{cancelTarget?.guestName}</strong> ({cancelTarget?.checkIn} →{" "}
-              {cancelTarget?.checkOut}) back onto the availability calendar and dispatch a
-              cancellation notice if configured.
+              Guest: <strong>{cancelTarget?.guestName}</strong> ({cancelTarget?.checkIn} →{" "}
+              {cancelTarget?.checkOut} · {cancelTarget ? resolveBookingProperty(cancelTarget).badge : ""})
             </DialogDescription>
           </DialogHeader>
 
           <form onSubmit={handleConfirmCancel} className="space-y-4">
+            {/* Cross-platform iCal Sync Behavior Notice */}
+            {cancelTarget && isOtaBooking(cancelTarget) ? (
+              <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-900 dark:text-amber-200">
+                <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+                <div className="space-y-1">
+                  <p className="font-semibold">
+                    Imported OTA Booking ({cancelTarget.source || "External OTA"})
+                  </p>
+                  <p className="text-[11px] leading-relaxed opacity-90">
+                    Cancelling here frees dates on VC Cottages, but iCal cannot cancel reservations
+                    inside {cancelTarget.source || "the OTA"}. Cancel it on{" "}
+                    {cancelTarget.source || "that platform"} first — otherwise the next iCal sync
+                    will re-confirm it automatically.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-start gap-2.5 rounded-xl border border-emerald-600/30 bg-emerald-500/5 px-3.5 py-2.5 text-xs text-foreground">
+                <Globe className="h-4 w-4 shrink-0 mt-0.5 text-emerald-600" />
+                <div className="space-y-0.5">
+                  <p className="font-semibold">Cross-Platform Calendar Sync</p>
+                  <p className="text-[11px] text-cocoa leading-relaxed">
+                    Dates unblock immediately on the VC Cottages website &amp; Host Tape Chart and
+                    clear from your <span className="font-mono">.ics</span> export feeds. Connected
+                    OTAs (Airbnb, Booking.com, MakeMyTrip, Agoda, Vrbo) will open these dates on
+                    their next automatic iCal refresh (typically 1–3 hrs, or immediately if synced
+                    manually in their extranet).
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* Predefined Cancellation Reason Dropdown */}
+            <div className="space-y-1.5">
+              <Label htmlFor="cancel-reason-preset" className="text-xs font-semibold">
+                Cancellation Reason
+              </Label>
+              <select
+                id="cancel-reason-preset"
+                value={cancelReasonPreset}
+                onChange={(e) => setCancelReasonPreset(e.target.value)}
+                className="w-full h-10 rounded-xl border border-input bg-background px-3 text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-ember/40"
+              >
+                {CANCELLATION_REASON_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt === "OTHER" ? "Other (write custom message below)" : opt}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Optional Custom Message / Extra Details */}
             <div className="space-y-1.5">
               <Label htmlFor="cancel-reason" className="text-xs font-semibold">
-                Cancellation Reason (Optional)
+                {cancelReasonPreset === "OTHER"
+                  ? "Custom Cancellation Message *"
+                  : "Additional Details / Guest Note (Optional)"}
               </Label>
               <Textarea
                 id="cancel-reason"
                 rows={3}
+                required={cancelReasonPreset === "OTHER"}
                 value={cancelReason}
                 onChange={(e) => setCancelReason(e.target.value)}
-                placeholder="e.g., Guest requested reschedule / UPI transfer timed out / Duplicate OTA import"
+                placeholder={
+                  cancelReasonPreset === "OTHER"
+                    ? "Enter the cancellation reason to save and share with the guest..."
+                    : "Optional note (e.g., Advance refund processed via UPI / Moved to next month)"
+                }
                 className="rounded-xl text-xs"
               />
+              <p className="text-[11px] text-cocoa">
+                Saved &amp; guest notice reason:{" "}
+                <span className="font-medium text-foreground">{resolvedCancellationMessage}</span>
+              </p>
             </div>
+
+            {/* Optional Cancellation Email Toggle when guest has a real email */}
+            {hasDeliverableEmail(cancelTarget) && (
+              <label className="flex items-start gap-2.5 rounded-xl border border-border bg-sand/35 px-3.5 py-2.5 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={sendCancelEmail}
+                  onChange={(e) => setSendCancelEmail(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-border accent-ember"
+                />
+                <span className="text-xs">
+                  <span className="font-semibold text-foreground block">
+                    Send cancellation notice email to guest
+                  </span>
+                  <span className="text-[11px] text-cocoa">
+                    Delivers reason &amp; refund guidance to {cancelTarget?.guestEmail}
+                  </span>
+                </span>
+              </label>
+            )}
 
             <DialogFooter className="gap-2 sm:gap-2">
               <button
                 type="button"
                 disabled={cancelling}
-                onClick={() => {
-                  setCancelTarget(null);
-                  setCancelReason("");
-                }}
+                onClick={closeCancelDialog}
                 className="rounded-xl border border-border px-4 py-2 text-xs font-medium text-cocoa hover:bg-sand transition"
               >
                 Keep Reservation

@@ -199,7 +199,15 @@ export default function PoliciesView() {
 
       <p className="mt-8 rounded-xl bg-sand/60 p-4 text-xs leading-relaxed text-cocoa">
         VC Cottages · {COTTAGE.address} · GSTIN {COTTAGE.gstin} · Phone{" "}
-        <a href={`tel:${COTTAGE.phone.replace(/\s/g, "")}`} className="underline underline-offset-2">{COTTAGE.phone}</a> · {COTTAGE.email}
+        {COTTAGE.phones.map((num, idx) => (
+          <span key={num}>
+            {idx > 0 ? " · " : ""}
+            <a href={`tel:${num.replace(/\s/g, "")}`} className="underline underline-offset-2">
+              {num}
+            </a>
+          </span>
+        ))}{" "}
+        · {COTTAGE.email}
       </p>
     </div>
   );

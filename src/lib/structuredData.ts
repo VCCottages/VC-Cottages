@@ -1,5 +1,5 @@
 import { BASE_URL } from "@/lib/siteUrl";
-import { FAQS } from "@/lib/cottage";
+import { BRAND, FAQS } from "@/lib/cottage";
 
 /** Homepage business + website JSON-LD (no FAQPage, which belongs only on /about). */
 export const lodgingJsonLd = JSON.stringify({
@@ -12,7 +12,7 @@ export const lodgingJsonLd = JSON.stringify({
       description:
         "Boutique hill retreats & homestays in Coonoor, The Nilgiris — VC Royal Misty Retreat (5 bedrooms) & VC Royal Blossom Villa (4 bedrooms). Private bedrooms and entire hillside villas with complimentary home breakfast.",
       url: BASE_URL,
-      telephone: "+91 94893 92414",
+      telephone: BRAND.phone,
       email: "vccottageooty@gmail.com",
       priceRange: "₹₹ - ₹₹₹",
       currenciesAccepted: "INR",

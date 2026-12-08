@@ -100,8 +100,8 @@ export default function AboutView() {
               className="w-full"
             />
             <figcaption className="border-t border-border bg-sand/60 px-4 py-2.5 text-xs leading-relaxed text-cocoa">
-              Our official card — the same one we hand you at the gate. Save both numbers:
-              {` ${COTTAGE.phone}`} · {COTTAGE.altPhone}
+              Our official card — the same one we hand you at the gate. Reception numbers:
+              {` ${COTTAGE.phones.join(" · ")}`}
             </figcaption>
           </figure>
         </div>
@@ -165,18 +165,23 @@ export default function AboutView() {
               </a>
             </li>
 
-            {/* Direct Phone Call */}
-            <li>
+            {/* Direct Phone Call (All 3 Reception Numbers) */}
+            <li className="rounded-2xl border border-border/80 bg-secondary/40 p-3.5 transition-all hover:border-gold/50 hover:bg-secondary/70 hover:shadow-xs sm:p-4 space-y-3">
               <a
                 href={`tel:${COTTAGE.phone.replace(/\s/g, "")}`}
-                className="group flex items-center justify-between gap-3 rounded-2xl border border-border/80 bg-secondary/40 p-3.5 transition-all hover:border-gold/50 hover:bg-secondary/70 hover:shadow-xs sm:p-4"
+                className="group flex items-center justify-between gap-3"
               >
                 <div className="flex items-center gap-3.5 min-w-0">
                   <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gold/15 text-gold-deep dark:text-gold transition group-hover:scale-105">
                     <Phone className="h-5 w-5" />
                   </div>
                   <div className="min-w-0">
-                    <span className="block text-sm font-semibold text-bark">Call Us</span>
+                    <div className="flex items-center gap-2">
+                      <span className="block text-sm font-semibold text-bark">Call Us</span>
+                      <span className="rounded-full bg-gold/15 px-2 py-0.5 text-[10px] font-bold text-gold-deep dark:text-gold">
+                        Main Line
+                      </span>
+                    </div>
                     <span className="block truncate text-xs text-muted-foreground mt-0.5">
                       8 AM – 10 PM IST · {COTTAGE.phone}
                     </span>
@@ -184,6 +189,22 @@ export default function AboutView() {
                 </div>
                 <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition group-hover:translate-x-1 group-hover:text-bark" />
               </a>
+
+              <div className="flex flex-wrap items-center gap-1.5 border-t border-border/60 pt-2.5">
+                {COTTAGE.phones.map((num, idx) => (
+                  <a
+                    key={num}
+                    href={`tel:${num.replace(/\s/g, "")}`}
+                    className="inline-flex items-center gap-1 rounded-lg border border-border/80 bg-background/70 px-2.5 py-1 text-xs font-medium text-bark transition hover:border-gold/60 hover:bg-background"
+                  >
+                    <Phone className="h-3 w-3 text-gold-deep dark:text-gold" />
+                    <span>{num}</span>
+                    {idx === 0 && (
+                      <span className="text-[10px] text-muted-foreground">(Main)</span>
+                    )}
+                  </a>
+                ))}
+              </div>
             </li>
 
             {/* Official Email */}
