@@ -18,11 +18,17 @@ import {
   ChevronRight,
   Star,
   Loader2,
+  ExternalLink,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { formatDateShort, formatINR, todayIST, type PropertyId } from "@/lib/cottage";
-import { resolveBookingProperty } from "@/lib/adminHelpers";
+import {
+  getOtaExtranet,
+  isOtaBooking,
+  openExtranetPortal,
+  resolveBookingProperty,
+} from "@/lib/adminHelpers";
 import { PlatformBadge } from "./PlatformBadge";
 import type { AdminBooking } from "@/types/admin";
 
@@ -651,6 +657,26 @@ export function BookingsDirectory({
                             <Edit3 className="h-3.5 w-3.5" />
                           </button>
 
+                          {(() => {
+                            const ext = isOtaBooking(b) ? getOtaExtranet(b.source) : null;
+                            if (!ext) return null;
+                            return (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const ref = b.externalBookingId || b.guestName;
+                                  if (ref) navigator.clipboard?.writeText(ref).catch(() => {});
+                                  openExtranetPortal(ext.reservationsUrl, "window");
+                                }}
+                                className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2 py-1 text-[11px] font-semibold text-foreground hover:bg-sand transition"
+                                title={`Open in ${ext.portalName} (copies ref)`}
+                              >
+                                <ExternalLink className="h-3 w-3 text-ember" />
+                                <span className="hidden xl:inline">{ext.shortName}</span>
+                              </button>
+                            );
+                          })()}
+
                           {b.status === "CONFIRMED" && b.paymentStatus !== "VERIFIED" && (
                             <button
                               type="button"
@@ -815,6 +841,23 @@ export function BookingsDirectory({
                       >
                         <Edit3 className="h-3.5 w-3.5" /> Edit
                       </button>
+                      {(() => {
+                        const ext = isOtaBooking(b) ? getOtaExtranet(b.source) : null;
+                        if (!ext) return null;
+                        return (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const ref = b.externalBookingId || b.guestName;
+                              if (ref) navigator.clipboard?.writeText(ref).catch(() => {});
+                              openExtranetPortal(ext.reservationsUrl, "window");
+                            }}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-ember hover:underline"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5" /> {ext.shortName}
+                          </button>
+                        );
+                      })()}
                     </div>
 
                     <div className="flex items-center gap-1.5">

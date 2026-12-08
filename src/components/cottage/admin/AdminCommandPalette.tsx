@@ -267,6 +267,13 @@ export function AdminCommandPalette({
             <span>Channels &amp; OTA Distribution Hub</span>
           </CommandItem>
           <CommandItem
+            onSelect={() => runCommand(() => onSelectTab("extranets"))}
+            className="flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer hover:bg-sand/60 text-xs font-medium"
+          >
+            <Globe className="h-4 w-4 text-emerald-600" />
+            <span>OTA Extranets Dock (Airbnb, Booking.com, MMT, Agoda)</span>
+          </CommandItem>
+          <CommandItem
             onSelect={() => runCommand(() => onSelectTab("analytics"))}
             className="flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer hover:bg-sand/60 text-xs font-medium"
           >

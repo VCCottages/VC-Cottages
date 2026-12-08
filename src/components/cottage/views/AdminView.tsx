@@ -38,6 +38,8 @@ import {
   MessageSquare,
   AlertTriangle,
   Globe,
+  AppWindow,
+  Copy,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -48,7 +50,13 @@ import {
   todayIST,
   type PropertyId,
 } from "@/lib/cottage";
-import { escapeCsvCell, isOtaBooking, resolveBookingProperty } from "@/lib/adminHelpers";
+import {
+  escapeCsvCell,
+  getOtaExtranet,
+  isOtaBooking,
+  openExtranetPortal,
+  resolveBookingProperty,
+} from "@/lib/adminHelpers";
 import { useStore } from "@/lib/store";
 import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
@@ -245,12 +253,15 @@ function hostHeaders(): HeadersInit {
 
 function resolveTabFromHash(rawHash: string): {
   tab: AdminTabId;
-  channelsSubTab?: "feeds" | "helper";
+  channelsSubTab?: "feeds" | "helper" | "extranets";
   mediaSubTab?: "property" | "guest";
 } {
   const clean = rawHash.replace(/^#/, "").trim().toLowerCase();
   if (clean === "ota-helper") {
     return { tab: "channels", channelsSubTab: "helper" };
+  }
+  if (clean === "extranets") {
+    return { tab: "channels", channelsSubTab: "extranets" };
   }
   if (clean === "uploads") {
     return { tab: "media", mediaSubTab: "guest" };
@@ -457,7 +468,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
   const fetchPricingStore = useStore((s) => s.fetchPricing);
 
   const [activeTab, setActiveTab] = useState<AdminTabId>("overview");
-  const [channelsInitialSubTab, setChannelsInitialSubTab] = useState<"feeds" | "helper">("feeds");
+  const [channelsInitialSubTab, setChannelsInitialSubTab] = useState<"feeds" | "helper" | "extranets">("feeds");
   const [mediaInitialSubTab, setMediaInitialSubTab] = useState<"property" | "guest">("property");
 
   const [globalProperty, setGlobalProperty] = useState<"ALL" | PropertyId>("ALL");
@@ -490,6 +501,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
   const [cancelReason, setCancelReason] = useState("");
   const [sendCancelEmail, setSendCancelEmail] = useState(true);
   const [cancelling, setCancelling] = useState(false);
+  const [syncingChannelsInModal, setSyncingChannelsInModal] = useState(false);
 
   const hasDeliverableEmail = useCallback((b: AdminBooking | null) => {
     if (!b?.guestEmail || !b.guestEmail.includes("@")) return false;
@@ -529,7 +541,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
   }, [cancelReasonPreset, cancelReason]);
 
   const navigateToTab = useCallback(
-    (tabId: string, opts?: { preset?: PresetTab; channelsSub?: "feeds" | "helper"; mediaSub?: "property" | "guest" }) => {
+    (tabId: string, opts?: { preset?: PresetTab; channelsSub?: "feeds" | "helper" | "extranets"; mediaSub?: "property" | "guest" }) => {
       const resolved = resolveTabFromHash(tabId);
       setActiveTab(resolved.tab);
       if (resolved.channelsSubTab || opts?.channelsSub) {
@@ -1957,6 +1969,14 @@ function AdminDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
                     </button>
                     <button
                       type="button"
+                      onClick={() => navigateToTab("extranets")}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1.5 text-[11px] font-medium text-cocoa hover:text-foreground hover:bg-sand transition"
+                    >
+                      <AppWindow className="h-3.5 w-3.5 text-emerald-600" />
+                      OTA Extranets
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => navigateToTab("pricing")}
                       className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1.5 text-[11px] font-medium text-cocoa hover:text-foreground hover:bg-sand transition"
                     >
@@ -2173,19 +2193,99 @@ function AdminDashboard({ onLogout }: { onLogout: () => Promise<void> }) {
           <form onSubmit={handleConfirmCancel} className="space-y-4">
             {/* Cross-platform iCal Sync Behavior Notice */}
             {cancelTarget && isOtaBooking(cancelTarget) ? (
-              <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-900 dark:text-amber-200">
-                <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
-                <div className="space-y-1">
-                  <p className="font-semibold">
-                    Imported OTA Booking ({cancelTarget.source || "External OTA"})
-                  </p>
-                  <p className="text-[11px] leading-relaxed opacity-90">
-                    Cancelling here frees dates on VC Cottages, but iCal cannot cancel reservations
-                    inside {cancelTarget.source || "the OTA"}. Cancel it on{" "}
-                    {cancelTarget.source || "that platform"} first — otherwise the next iCal sync
-                    will re-confirm it automatically.
-                  </p>
+              <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-3 text-xs text-amber-900 dark:text-amber-200 space-y-2.5">
+                <div className="flex items-start gap-2.5">
+                  <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+                  <div className="space-y-1">
+                    <p className="font-semibold">
+                      Imported OTA Booking ({cancelTarget.source || "External OTA"})
+                    </p>
+                    <p className="text-[11px] leading-relaxed opacity-90">
+                      Cancelling here frees dates on VC Cottages, but iCal cannot cancel reservations
+                      inside {cancelTarget.source || "the OTA"}. Open{" "}
+                      {cancelTarget.source || "that platform"} to cancel there first, then click{" "}
+                      <strong>Sync OTA Feeds</strong> below so it updates here cleanly.
+                    </p>
+                  </div>
                 </div>
+
+                {(() => {
+                  const ext = getOtaExtranet(cancelTarget.source);
+                  const searchRef = cancelTarget.externalBookingId || cancelTarget.guestName;
+                  return (
+                    <div className="flex flex-wrap items-center gap-2 pl-6">
+                      {ext && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (searchRef) navigator.clipboard?.writeText(searchRef).catch(() => {});
+                            openExtranetPortal(ext.reservationsUrl, "window");
+                            toast({
+                              title: `Opened ${ext.portalName}`,
+                              description: searchRef
+                                ? `Copied "${searchRef}" to paste in ${ext.shortName} search.`
+                                : undefined,
+                            });
+                          }}
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 text-white px-2.5 py-1.5 text-[11px] font-semibold hover:bg-amber-700 transition"
+                        >
+                          <AppWindow className="h-3.5 w-3.5" />
+                          Open in {ext.shortName}
+                        </button>
+                      )}
+                      {cancelTarget.externalBookingId && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard?.writeText(cancelTarget.externalBookingId || "");
+                            toast({ title: "Copied OTA reference" });
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg border border-amber-500/40 bg-background/60 px-2.5 py-1.5 text-[11px] font-medium hover:bg-background transition"
+                        >
+                          <Copy className="h-3 w-3" />
+                          Copy Ref
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={syncingChannelsInModal}
+                        onClick={async () => {
+                          setSyncingChannelsInModal(true);
+                          try {
+                            const res = await fetch("/api/admin/channels/sync", {
+                              method: "POST",
+                              headers: hostHeaders(),
+                              credentials: "include",
+                              body: JSON.stringify(
+                                cancelTarget.channelFeedId
+                                  ? { feedId: cancelTarget.channelFeedId }
+                                  : {}
+                              ),
+                            });
+                            const data = await res.json().catch(() => ({}));
+                            await fetchAll();
+                            toast({
+                              title: res.ok ? "OTA Feeds Synced" : "Sync issue",
+                              description:
+                                data.message || data.error || "Checked external calendar feed.",
+                            });
+                            if (res.ok && (data.totalCancelled || 0) > 0) {
+                              closeCancelDialog();
+                            }
+                          } finally {
+                            setSyncingChannelsInModal(false);
+                          }
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg border border-amber-500/40 bg-background/60 px-2.5 py-1.5 text-[11px] font-semibold hover:bg-background disabled:opacity-60 transition"
+                      >
+                        <RefreshCw
+                          className={cn("h-3 w-3", syncingChannelsInModal && "animate-spin")}
+                        />
+                        {syncingChannelsInModal ? "Syncing..." : "Sync OTA Feeds"}
+                      </button>
+                    </div>
+                  );
+                })()}
               </div>
             ) : (
               <div className="flex items-start gap-2.5 rounded-xl border border-emerald-600/30 bg-emerald-500/5 px-3.5 py-2.5 text-xs text-foreground">

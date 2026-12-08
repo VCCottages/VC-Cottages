@@ -23,10 +23,12 @@ import {
   Loader2,
   LogIn,
   LogOut,
+  ExternalLink,
 } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
+import { getOtaExtranet, isOtaBooking, openExtranetPortal } from "@/lib/adminHelpers";
 import { PlatformBadge } from "./PlatformBadge";
 import type { AdminBooking } from "@/types/admin";
 
@@ -62,6 +64,22 @@ export function BookingVoucherDialog({
 
   const cleanPhone = booking.guestPhone.replace(/[^\d+]/g, "");
   const prop = getProperty(booking.propertyId);
+  const otaExtranet = isOtaBooking(booking) ? getOtaExtranet(booking.source) : null;
+
+  const handleOpenInOta = () => {
+    if (!otaExtranet) return;
+    const searchToken = booking.externalBookingId || booking.guestName;
+    if (searchToken) {
+      navigator.clipboard?.writeText(searchToken).catch(() => {});
+    }
+    openExtranetPortal(otaExtranet.reservationsUrl, "window");
+    toast({
+      title: `Opening ${otaExtranet.portalName}`,
+      description: searchToken
+        ? `Copied "${searchToken}" so you can find or cancel it quickly.`
+        : "Manage or cancel this booking in the OTA Extranet window.",
+    });
+  };
 
   const handleCopyCode = () => {
     navigator.clipboard.writeText(booking.confirmationCode);
@@ -168,6 +186,16 @@ export function BookingVoucherDialog({
 
             {/* Quick Contact Buttons */}
             <div className="no-print flex flex-wrap items-center gap-2">
+              {otaExtranet && (
+                <button
+                  type="button"
+                  onClick={handleOpenInOta}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-ember/40 bg-ember/10 px-3 py-2 text-xs font-semibold text-ember hover:bg-ember/20 transition"
+                  title={`Open in ${otaExtranet.portalName}`}
+                >
+                  <ExternalLink className="h-3.5 w-3.5" /> Open in {otaExtranet.shortName}
+                </button>
+              )}
               {cleanPhone.length >= 6 && (
                 <>
                   <a
@@ -285,8 +313,21 @@ export function BookingVoucherDialog({
                 </strong>
               </p>
               {booking.externalBookingId && (
-                <p className="text-xs font-mono text-muted-foreground pt-0.5">
-                  Channel Ref: <strong className="text-foreground">{booking.externalBookingId}</strong>
+                <p className="text-xs font-mono text-muted-foreground pt-0.5 flex items-center gap-1.5">
+                  <span>
+                    Channel Ref: <strong className="text-foreground">{booking.externalBookingId}</strong>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(booking.externalBookingId || "");
+                      toast({ title: "Copied external reference" });
+                    }}
+                    className="no-print rounded p-0.5 text-muted-foreground hover:text-foreground hover:bg-sand transition"
+                    title="Copy external reference"
+                  >
+                    <Copy className="h-3 w-3" />
+                  </button>
                 </p>
               )}
             </div>

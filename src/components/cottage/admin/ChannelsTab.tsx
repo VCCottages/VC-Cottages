@@ -48,16 +48,18 @@ import {
   TrendingUp,
   Radio,
   Calculator,
+  AppWindow,
 } from "lucide-react";
 import { PlatformBadge } from "./PlatformBadge";
 import { OtaListingHelperTab } from "./OtaListingHelperTab";
+import { OtaExtranetsDock } from "./OtaExtranetsDock";
 import { cn } from "@/lib/utils";
 import type { AdminBooking, ChannelFeedRecord } from "@/types/admin";
 
 interface ChannelsTabProps {
   bookings: AdminBooking[];
   globalProperty?: "ALL" | PropertyId;
-  initialSubTab?: "feeds" | "helper";
+  initialSubTab?: "feeds" | "helper" | "extranets";
   onRefreshBookings: () => Promise<void>;
   hostHeaders: () => HeadersInit;
   onNavigateTab?: (tabId: string) => void;
@@ -81,7 +83,7 @@ export function ChannelsTab({
   onNavigateTab,
 }: ChannelsTabProps) {
   const { toast } = useToast();
-  const [subView, setSubView] = useState<"feeds" | "helper">(initialSubTab);
+  const [subView, setSubView] = useState<"feeds" | "helper" | "extranets">(initialSubTab);
   useEffect(() => {
     setSubView(initialSubTab);
   }, [initialSubTab]);
@@ -454,6 +456,19 @@ export function ChannelsTab({
               <Calculator className="h-3.5 w-3.5 text-gold" />
               Markup &amp; Listing Kit
             </button>
+            <button
+              type="button"
+              onClick={() => setSubView("extranets")}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition",
+                subView === "extranets"
+                  ? "bg-card text-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <AppWindow className="h-3.5 w-3.5 text-emerald-600" />
+              OTA Extranets
+            </button>
           </div>
         </div>
       </div>
@@ -466,6 +481,14 @@ export function ChannelsTab({
             if (t === "channels") setSubView("feeds");
             else onNavigateTab?.(t);
           }}
+        />
+      ) : subView === "extranets" ? (
+        <OtaExtranetsDock
+          feeds={scopedFeeds}
+          bookings={bookings}
+          syncingAll={syncingAll}
+          syncingFeedId={syncingFeedId}
+          onSync={handleSync}
         />
       ) : (
         <div className="space-y-6">
