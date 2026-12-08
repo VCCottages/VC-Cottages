@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { REVIEWS as INITIAL_REVIEWS } from "@/lib/cottage";
 
 export const dynamic = "force-dynamic";
 
@@ -13,40 +12,14 @@ const GOOGLE_REVIEW_URL =
 
 // GET /api/reviews
 // Fetches all approved reviews from the database.
-// Auto-seeds initial curated reviews if the table is empty.
 export async function GET() {
   try {
-    let count = await db.review.count();
-
-    if (count === 0) {
-      // Seed initial high-quality reviews from cottage.ts
-      await Promise.all(
-        INITIAL_REVIEWS.map((r, index) =>
-          db.review.create({
-            data: {
-              name: r.name,
-              city: r.city,
-              rating: r.rating,
-              text: r.text,
-              stayType: index % 2 === 0 ? "Full Villa Stay" : "Mountain View Room",
-              stayDate: r.date,
-              avatarHue: r.avatarHue ?? 35,
-              status: "APPROVED",
-              postedToGoogle: true,
-              source: "GOOGLE",
-              helpfulCount: Math.floor(Math.random() * 8) + 2,
-            },
-          })
-        )
-      );
-    }
-
     const reviews = await db.review.findMany({
       where: { status: "APPROVED" },
       orderBy: { createdAt: "desc" },
     });
 
-    // Compute statistics
+    // Compute statistics from live database records only
     const totalReviews = reviews.length;
     const distribution: Record<number, number> = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
     let sumRating = 0;
@@ -60,17 +33,26 @@ export async function GET() {
       }
     }
 
-    const avgRating = totalReviews > 0 ? (sumRating / totalReviews).toFixed(1) : "5.0";
+    const avgRating = totalReviews > 0 ? parseFloat((sumRating / totalReviews).toFixed(1)) : 0;
 
     const publicReviews = reviews.map((r) => ({
       id: r.id,
+      propertyId: r.propertyId,
       name: r.name,
       city: r.city,
       rating: r.rating,
       text: r.text,
       stayType: r.stayType,
       stayDate: r.stayDate,
+      avatarHue: r.avatarHue,
+      status: r.status,
+      postedToGoogle: r.postedToGoogle,
+      source: r.source,
       helpfulCount: r.helpfulCount,
+      isFeatured: r.isFeatured,
+      hostReply: r.hostReply,
+      repliedAt: r.repliedAt,
+      createdAt: r.createdAt,
     }));
 
     return NextResponse.json({
@@ -78,8 +60,8 @@ export async function GET() {
       reviews: publicReviews,
       stats: {
         total: totalReviews,
-        historicalTotal: Math.max(96, totalReviews), // Preserves historical count badge
-        average: parseFloat(avgRating),
+        historicalTotal: totalReviews,
+        average: avgRating,
         distribution,
         googleCount,
       },
@@ -91,26 +73,13 @@ export async function GET() {
       {
         ok: false,
         error: "Failed to fetch reviews",
-        reviews: INITIAL_REVIEWS.map((r, i) => ({
-          id: `static-${i}`,
-          name: r.name,
-          city: r.city,
-          rating: r.rating,
-          text: r.text,
-          stayDate: r.date,
-          avatarHue: r.avatarHue,
-          status: "APPROVED",
-          postedToGoogle: true,
-          source: "GOOGLE",
-          helpfulCount: 4,
-          createdAt: new Date().toISOString(),
-        })),
+        reviews: [],
         stats: {
-          total: INITIAL_REVIEWS.length,
-          historicalTotal: 96,
-          average: 4.9,
-          distribution: { 5: 5, 4: 1, 3: 0, 2: 0, 1: 0 },
-          googleCount: 6,
+          total: 0,
+          historicalTotal: 0,
+          average: 0,
+          distribution: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 },
+          googleCount: 0,
         },
         googleReviewUrl: GOOGLE_REVIEW_URL,
       },

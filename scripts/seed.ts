@@ -111,9 +111,9 @@ async function main() {
   const hold = new Date(sun);
   hold.setDate(hold.getDate() + 7);
   await db.blockedDate.upsert({
-    where: { date: iso(hold) },
+    where: { propertyId_date: { propertyId: "all", date: iso(hold) } },
     update: {},
-    create: { date: iso(hold), reason: "Owner maintenance" },
+    create: { propertyId: "all", date: iso(hold), reason: "Owner maintenance" },
   });
 
   await db.inquiry.create({

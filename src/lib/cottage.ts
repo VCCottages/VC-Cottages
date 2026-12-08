@@ -127,9 +127,6 @@ export type Property = {
   minNights: number;
   minNightsRoom: number;
   maxNights: number;
-  rating: number;
-  reviewCount: number;
-  bookedTimesThisMonth: number;
   responseTime: string;
   checkInWindow: string;
   checkOutTime: string;
@@ -360,6 +357,36 @@ export const PHOTOS_MISTY: Photo[] = [
     caption: "First-floor passage, softly lit",
     category: "Living",
   },
+  {
+    url: "/images/royal-misty/guest-moments/terrace-view-deck-morning.webp",
+    caption: "Morning views across the Nilgiris from the rooftop terrace deck",
+    category: "Views & Outdoor",
+  },
+  {
+    url: "/images/royal-misty/guest-moments/exterior.webp",
+    caption: "Panoramic cottage view nestled among Nilgiris tea plantations",
+    category: "Exterior",
+  },
+  {
+    url: "/images/royal-misty/guest-moments/bedroom-cozy-morning.webp",
+    caption: "Warm morning light in the wooden bedroom suite",
+    category: "Bedrooms",
+  },
+  {
+    url: "/images/royal-misty/guest-moments/terrace-landscape-view.webp",
+    caption: "Panoramic vistas of mist-draped tea estates from the deck",
+    category: "Views & Outdoor",
+  },
+  {
+    url: "/images/royal-misty/guest-moments/villa-exterior-sunlight.webp",
+    caption: "Afternoon sunlight falling across the cottage and lawns",
+    category: "Exterior",
+  },
+  {
+    url: "/images/royal-misty/guest-moments/terrace-view-deck-hills.webp",
+    caption: "Hilltop terrace overlooking the Coonoor valley",
+    category: "Views & Outdoor",
+  },
 ];
 
 export const ROOM_PHOTOS_MISTY: RoomPhoto[] = [
@@ -425,43 +452,7 @@ export const ROOM_PHOTOS_MISTY: RoomPhoto[] = [
   },
 ];
 
-export const GUEST_MOMENTS_MISTY: GuestMoment[] = [
-  {
-    url: "/images/royal-misty/guest-moments/terrace-view-deck-morning.webp",
-    caption: "Morning tea with 360° Nilgiri views on the rooftop terrace deck — Shared by Suresh & Family",
-    guest: "Suresh & Family",
-  },
-  {
-    url: "/images/royal-misty/guest-moments/exterior.webp",
-    caption: "Panoramic cottage view nestled among Nilgiris tea plantations — Shared by Ananya M.",
-    guest: "Ananya M.",
-  },
-  {
-    url: "/images/royal-misty/guest-moments/bedroom-cozy-morning.webp",
-    caption: "Cozy morning warmth in the wooden bedroom suite — Shared by Karthik R.",
-    guest: "Karthik R.",
-  },
-  {
-    url: "/images/royal-misty/guest-moments/terrace-landscape-view.webp",
-    caption: "Panoramic vistas of mist-draped tea estates from the deck — Shared by Priya & Friends",
-    guest: "Priya & Friends",
-  },
-  {
-    url: "/images/royal-misty/guest-moments/villa-exterior-sunlight.webp",
-    caption: "Golden afternoon sunlight falling across the cottage and lawns — Shared by Vikram N.",
-    guest: "Vikram N.",
-  },
-  {
-    url: "/images/royal-misty/guest-moments/terrace-view-deck-hills.webp",
-    caption: "Unwinding on the terrace as the afternoon breeze sweeps the valley — Shared by Deepak S.",
-    guest: "Deepak S.",
-  },
-  {
-    url: "/images/royal-misty/guest-moments/villa-misty-facade.webp",
-    caption: "Misty mountain atmosphere surrounding the serene retreat — Shared by Meera & Rahul",
-    guest: "Meera & Rahul",
-  },
-];
+export const GUEST_MOMENTS_MISTY: GuestMoment[] = [];
 
 // ── Property 2: VC Royal Blossom Villa ──
 export const ROOM_TYPES_BLOSSOM: RoomType[] = [
@@ -761,33 +752,7 @@ export const ROOM_PHOTOS_BLOSSOM: RoomPhoto[] = [
   },
 ];
 
-export const GUEST_MOMENTS_BLOSSOM: GuestMoment[] = [
-  {
-    url: "/images/royal-blossom/drone-view-1.webp",
-    caption: "Breathtaking drone capture of the villa nestled in the Coonoor tea hills — Shared by Rajesh K.",
-    guest: "Rajesh K.",
-  },
-  {
-    url: "/images/royal-blossom/exterior-night.webp",
-    caption: "Magical warm evenings under the Nilgiris starlit sky — Shared by Tanvi & Harish",
-    guest: "Tanvi & Harish",
-  },
-  {
-    url: "/images/royal-blossom/terrace-view.webp",
-    caption: "Golden morning tea on the panoramic terrace deck — Shared by Sangeetha M.",
-    guest: "Sangeetha M.",
-  },
-  {
-    url: "/images/royal-blossom/gf-living-area.webp",
-    caption: "Cozy evenings relaxing together in the spacious living lounge — Shared by Arvind & Group",
-    guest: "Arvind & Group",
-  },
-  {
-    url: "/images/royal-blossom/ff-terrace-view-2.webp",
-    caption: "Waking up to rolling mist and mountain breezes from the first-floor balcony — Shared by Naveen & Family",
-    guest: "Naveen & Family",
-  },
-];
+export const GUEST_MOMENTS_BLOSSOM: GuestMoment[] = [];
 
 export const PROPERTY_MISTY: Property = {
   id: "ooty-royal-misty",
@@ -807,9 +772,6 @@ export const PROPERTY_MISTY: Property = {
   minNights: 1,
   minNightsRoom: 1,
   maxNights: 14,
-  rating: 4.88,
-  reviewCount: 96,
-  bookedTimesThisMonth: 9,
   responseTime: "within an hour",
   checkInWindow: "12:00 PM",
   checkOutTime: "11:00 AM",
@@ -863,9 +825,6 @@ export const PROPERTY_BLOSSOM: Property = {
   minNights: 1,
   minNightsRoom: 1,
   maxNights: 14,
-  rating: 4.92,
-  reviewCount: 42,
-  bookedTimesThisMonth: 6,
   responseTime: "within an hour",
   checkInWindow: "12:00 PM",
   checkOutTime: "11:00 AM",
@@ -995,63 +954,6 @@ export type Review = {
   createdAt?: string | Date;
   propertyId?: PropertyId;
 };
-
-export const REVIEWS: Review[] = [
-  {
-    name: "Priya Sharma",
-    city: "Delhi",
-    date: "October 2026",
-    rating: 5,
-    text: "We booked for a 3-day weekend and didn't want to leave. Watching mist roll over the hills from the balcony with a cup of their Nilgiris chai is something I'll remember for years. The home-style breakfasts felt just like home. Booking on the site was smoother than any platform — instant confirmation.",
-    avatarHue: 20,
-    propertyId: "ooty-royal-misty",
-  },
-  {
-    name: "Rohan Mehta",
-    city: "Mumbai",
-    date: "September 2026",
-    rating: 5,
-    text: "Travelled with 5 friends for a workation cum mini-reunion. WiFi held up for all our calls, the bonfire evenings were legendary, and Murugan's guided tea-trail walk at 7 AM is a must. The retreat is even better than the photos.",
-    avatarHue: 100,
-    propertyId: "ooty-royal-misty",
-  },
-  {
-    name: "Ananya & Karthik Iyer",
-    city: "Bengaluru",
-    date: "September 2026",
-    rating: 5,
-    text: "Perfect anniversary stay. A setup of fresh Nilgiris flowers and a cake was waiting in our room on arrival — thoughtful touches everywhere. The tea slopes, the bonfire, the mist — pure nature as promised. Direct booking got us the best rate too.",
-    avatarHue: 350,
-    propertyId: "ooty-royal-misty",
-  },
-  {
-    name: "Karan Malhotra",
-    city: "Chandigarh",
-    date: "August 2026",
-    rating: 4,
-    text: "Gorgeous property with killer mountain views. The estate lane is narrow — take a sedan, or call ahead and Reception arranges a pickup from Coonoor station. Attached bathrooms were spotless, hot water round the clock. Kids loved the bonfire evenings.",
-    avatarHue: 55,
-    propertyId: "ooty-royal-misty",
-  },
-  {
-    name: "Sneha Kulkarni",
-    city: "Pune",
-    date: "July 2026",
-    rating: 5,
-    text: "Monsoon staycation done right. Rain on the windows, hot chocolate, board games and that bonfire corner. The caretaker Murugan took such good care of us — even pointed us to the toy-train viaduct photo spot.",
-    avatarHue: 200,
-    propertyId: "ooty-royal-misty",
-  },
-  {
-    name: "Arjun Nair",
-    city: "Hyderabad",
-    date: "June 2026",
-    rating: 5,
-    text: "Booked direct for a week-long writing retreat. Quiet, warm, and the balcony table above the tea plantation became my office. Couldn't recommend more for anyone needing to disconnect — nature genuinely feels like home here.",
-    avatarHue: 260,
-    propertyId: "ooty-royal-misty",
-  },
-];
 
 export const AMENITIES: Amenity[] = [
   { icon: "Mountain", label: "Mountain & tea-plantation views", note: "Open landscapes & tea estates all around — bedrooms face the valley" },

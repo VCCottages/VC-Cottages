@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { COTTAGE, formatINR, formatDateShort, whatsappLink } from "./cottage";
+import { COTTAGE, BRAND, formatINR, formatDateShort, whatsappLink } from "./cottage";
 
 export interface EmailTemplateData {
   key: string;
@@ -199,7 +199,7 @@ export function getSampleTemplateVariables(): Record<string, string> {
     cancellationReason: "Dates rescheduled due to travel change",
     specialRequests: "Arriving around 6 PM; request evening campfire and early tea.",
     message: "Hello! We are looking to book the entire stone villa for 10 adults. Could you confirm if breakfast is included for everyone?",
-    reviewUrl: "https://www.google.com/maps/search/?api=1&query=VC+Cottages+Coonoor",
+    reviewUrl: BRAND.googleReviewUrl,
     cottageAddress: COTTAGE.address,
     cottagePhone: COTTAGE.phone,
     cottageEmail: COTTAGE.email,

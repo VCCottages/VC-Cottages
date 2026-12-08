@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from "next";
 
 export const metadata: Metadata = {
-  title: { absolute: "Portal Access" },
-  description: "Restricted access.",
+  title: { absolute: "VC Cottages · Host Suite" },
+  description: "VC Cottages Front Desk & Property Management Suite",
   manifest: "/manifest-admin.json",
   robots: {
     index: false,
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#241503",
+  themeColor: "#0b110d",
   width: "device-width",
   initialScale: 1,
 };

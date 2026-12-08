@@ -366,10 +366,26 @@ html, body, main {
 }
 
 @media print {
-  header, footer, nav, .no-print {
+  header, footer, nav, aside, .no-print {
     display: none !important;
   }
-  body {
+  html, body, main {
+    background: #ffffff !important;
+    color: #111111 !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  body.printing-voucher > *:not([data-voucher-print-portal="true"]) {
+    display: none !important;
+  }
+  [data-radix-portal],
+  [role="dialog"] {
+    position: static !important;
+    transform: none !important;
+    max-height: none !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+    border: none !important;
     background: #ffffff !important;
     color: #111111 !important;
   }

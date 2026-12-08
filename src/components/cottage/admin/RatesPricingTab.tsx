@@ -7,18 +7,14 @@ import {
   Plus,
   Trash2,
   Check,
-  Percent,
   Clock,
   Sparkles,
-  Info,
-  Calendar,
-  Layers,
-  ArrowUpRight,
   TrendingUp,
-  Tag,
-  ShieldAlert,
+  Edit3,
+  AlertTriangle,
+  Percent,
 } from "lucide-react";
-import { formatINR } from "@/lib/cottage";
+import { formatINR, getProperty, todayIST, addDays } from "@/lib/cottage";
 import { useStore, PropertyId } from "@/lib/store";
 import {
   DEFAULT_PRICING,
@@ -26,40 +22,51 @@ import {
   SeasonalRuleData,
   calculateDynamicQuote,
 } from "@/lib/pricingEngine";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
 interface RatesPricingTabProps {
   hostHeaders: () => HeadersInit;
+  globalProperty?: "ALL" | PropertyId;
   onRefreshNeeded?: () => void;
 }
 
-export default function RatesPricingTab({ hostHeaders, onRefreshNeeded }: RatesPricingTabProps) {
-  const { toast } = useToast();
-  const [activeProperty, setActiveProperty] = useState<PropertyId>("ooty-royal-misty");
-  const [loading, setLoading] = useState(true);
-  const [savingBase, setSavingBase] = useState(false);
+type RuleFormState = {
+  id?: string;
+  name: string;
+  propertyId: string;
+  startDate: string;
+  endDate: string;
+  ruleType: "PERCENTAGE" | "FIXED";
+  percentageChange: number;
+  villaNightOverride: string;
+  roomRatesOverride: Record<string, string>;
+  minNights: string;
+  weekendsOnly: boolean;
+  notes: string;
+};
 
-  // Pricing State
-  const [pricing, setPricing] = useState<Record<PropertyId, PropertyPricingData>>(DEFAULT_PRICING);
-  const [rules, setRules] = useState<SeasonalRuleData[]>([]);
-
-  // Dialog State for Seasonal Rule
-  const [showRuleModal, setShowRuleModal] = useState(false);
-  const [savingRule, setSavingRule] = useState(false);
-  const [newRule, setNewRule] = useState<{
-    name: string;
-    propertyId: string;
-    startDate: string;
-    endDate: string;
-    ruleType: "PERCENTAGE" | "FIXED";
-    percentageChange: number;
-    villaNightOverride: string;
-    minNights: string;
-    weekendsOnly: boolean;
-    color: string;
-    notes: string;
-  }>({
+function emptyRuleForm(): RuleFormState {
+  return {
     name: "",
     propertyId: "all",
     startDate: "",
@@ -67,33 +74,59 @@ export default function RatesPricingTab({ hostHeaders, onRefreshNeeded }: RatesP
     ruleType: "PERCENTAGE",
     percentageChange: 25,
     villaNightOverride: "",
+    roomRatesOverride: {},
     minNights: "",
     weekendsOnly: false,
-    color: "amber",
     notes: "",
-  });
+  };
+}
+
+export default function RatesPricingTab({
+  hostHeaders,
+  globalProperty = "ALL",
+  onRefreshNeeded,
+}: RatesPricingTabProps) {
+  const { toast } = useToast();
+  const [activeProperty, setActiveProperty] = useState<PropertyId>(
+    globalProperty === "ALL" ? "ooty-royal-misty" : globalProperty
+  );
+  const [loading, setLoading] = useState(true);
+  const [savingBase, setSavingBase] = useState(false);
+
+  const [pricing, setPricing] = useState<Record<PropertyId, PropertyPricingData>>(DEFAULT_PRICING);
+  const [savedSnapshot, setSavedSnapshot] = useState<Record<PropertyId, PropertyPricingData>>(DEFAULT_PRICING);
+  const [rules, setRules] = useState<SeasonalRuleData[]>([]);
+
+  // Rule Create / Edit Modal
+  const [showRuleModal, setShowRuleModal] = useState(false);
+  const [savingRule, setSavingRule] = useState(false);
+  const [ruleForm, setRuleForm] = useState<RuleFormState>(emptyRuleForm);
+  const [deleteRuleTarget, setDeleteRuleTarget] = useState<SeasonalRuleData | null>(null);
 
   // Test Calculator State
+  const todayStr = useMemo(() => todayIST(), []);
   const [testMode, setTestMode] = useState<"villa" | "room">("villa");
-  const [testCheckIn, setTestCheckIn] = useState<string>(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 1);
-    return d.toISOString().slice(0, 10);
-  });
-  const [testCheckOut, setTestCheckOut] = useState<string>(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 3);
-    return d.toISOString().slice(0, 10);
-  });
+  const [testRoomTypeId, setTestRoomTypeId] = useState<string>("gf-bedroom");
+  const [testGuests, setTestGuests] = useState<number>(10);
+  const [testCheckIn, setTestCheckIn] = useState<string>(() => addDays(todayIST(), 1));
+  const [testCheckOut, setTestCheckOut] = useState<string>(() => addDays(todayIST(), 3));
 
-  // Load current pricing & seasonal rules from host API
+  useEffect(() => {
+    if (globalProperty !== "ALL") {
+      setActiveProperty(globalProperty);
+    }
+  }, [globalProperty]);
+
   const loadPricingData = async () => {
     setLoading(true);
     try {
       const res = await fetch("/api/admin/pricing", { headers: hostHeaders() });
       if (res.ok) {
         const data = await res.json();
-        if (data.pricing) setPricing(data.pricing);
+        if (data.pricing) {
+          setPricing(data.pricing);
+          setSavedSnapshot(JSON.parse(JSON.stringify(data.pricing)));
+        }
         if (data.rules) setRules(data.rules);
       } else {
         toast({
@@ -118,8 +151,20 @@ export default function RatesPricingTab({ hostHeaders, onRefreshNeeded }: RatesP
   }, []);
 
   const curConfig = pricing[activeProperty] || DEFAULT_PRICING[activeProperty];
+  const propertyMeta = useMemo(() => getProperty(activeProperty), [activeProperty]);
+  const isDirty = useMemo(
+    () => JSON.stringify(pricing[activeProperty]) !== JSON.stringify(savedSnapshot[activeProperty]),
+    [pricing, savedSnapshot, activeProperty]
+  );
 
-  // Save base rates for active property
+  useEffect(() => {
+    const firstRoom = propertyMeta.roomTypes[0]?.id ?? "";
+    if (!propertyMeta.roomTypes.some((r) => r.id === testRoomTypeId)) {
+      setTestRoomTypeId(firstRoom);
+    }
+    setTestGuests(testMode === "villa" ? curConfig.villaIncludedGuests : 2);
+  }, [activeProperty, propertyMeta.roomTypes, testMode, curConfig.villaIncludedGuests]);
+
   const handleSaveBaseRates = async () => {
     setSavingBase(true);
     try {
@@ -129,12 +174,16 @@ export default function RatesPricingTab({ hostHeaders, onRefreshNeeded }: RatesP
         body: JSON.stringify(curConfig),
       });
       if (res.ok) {
+        setSavedSnapshot((prev) => ({
+          ...prev,
+          [activeProperty]: JSON.parse(JSON.stringify(curConfig)),
+        }));
         toast({
-          title: "Rates saved successfully! 🎉",
-          description: `Updated rates and weekend settings for ${activeProperty === "vc-royal-blossom" ? "Royal Blossom" : "Royal Misty"}.`,
+          title: "Rates saved",
+          description: `Updated rates & rules for ${propertyMeta.shortName}.`,
         });
         useStore.getState().fetchPricing();
-        if (onRefreshNeeded) onRefreshNeeded();
+        onRefreshNeeded?.();
       } else {
         const err = await res.json().catch(() => ({}));
         toast({
@@ -154,74 +203,116 @@ export default function RatesPricingTab({ hostHeaders, onRefreshNeeded }: RatesP
     }
   };
 
-  // Add seasonal rule
-  const handleCreateRule = async (e: React.FormEvent) => {
+  const openAddRule = () => {
+    setRuleForm({
+      ...emptyRuleForm(),
+      propertyId: globalProperty === "ALL" ? "all" : globalProperty,
+    });
+    setShowRuleModal(true);
+  };
+
+  const openEditRule = (rule: SeasonalRuleData) => {
+    const roomStrMap: Record<string, string> = {};
+    if (rule.roomRatesOverride) {
+      for (const [k, v] of Object.entries(rule.roomRatesOverride)) {
+        roomStrMap[k] = String(v);
+      }
+    }
+    setRuleForm({
+      id: rule.id,
+      name: rule.name,
+      propertyId: rule.propertyId,
+      startDate: rule.startDate,
+      endDate: rule.endDate,
+      ruleType: rule.ruleType,
+      percentageChange: rule.percentageChange,
+      villaNightOverride: rule.villaNightOverride ? String(rule.villaNightOverride) : "",
+      roomRatesOverride: roomStrMap,
+      minNights: rule.minNights ? String(rule.minNights) : "",
+      weekendsOnly: rule.weekendsOnly,
+      notes: rule.notes || "",
+    });
+    setShowRuleModal(true);
+  };
+
+  const handleSaveRule = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (ruleForm.startDate > ruleForm.endDate) {
+      toast({ title: "End date must be on or after start date", variant: "destructive" });
+      return;
+    }
+
     setSavingRule(true);
     try {
+      const roomRatesOverrideClean: Record<string, number> = {};
+      for (const [rtId, val] of Object.entries(ruleForm.roomRatesOverride)) {
+        const num = Number(val);
+        if (Number.isFinite(num) && num > 0) {
+          roomRatesOverrideClean[rtId] = Math.round(num);
+        }
+      }
+
       const payload = {
-        name: newRule.name.trim(),
-        propertyId: newRule.propertyId,
-        startDate: newRule.startDate,
-        endDate: newRule.endDate,
-        ruleType: newRule.ruleType,
-        percentageChange: Number(newRule.percentageChange) || 0,
-        villaNightOverride: newRule.villaNightOverride ? Number(newRule.villaNightOverride) : null,
-        minNights: newRule.minNights ? Number(newRule.minNights) : null,
-        weekendsOnly: newRule.weekendsOnly,
-        color: newRule.color,
-        notes: newRule.notes.trim(),
+        name: ruleForm.name.trim(),
+        propertyId: ruleForm.propertyId,
+        startDate: ruleForm.startDate,
+        endDate: ruleForm.endDate,
+        ruleType: ruleForm.ruleType,
+        percentageChange:
+          ruleForm.ruleType === "FIXED" ? 0 : Number(ruleForm.percentageChange) || 0,
+        villaNightOverride:
+          ruleForm.ruleType === "FIXED" && ruleForm.villaNightOverride
+            ? Number(ruleForm.villaNightOverride)
+            : null,
+        roomRatesOverride:
+          ruleForm.ruleType === "FIXED" && Object.keys(roomRatesOverrideClean).length > 0
+            ? roomRatesOverrideClean
+            : null,
+        minNights: ruleForm.minNights ? Number(ruleForm.minNights) : null,
+        weekendsOnly: ruleForm.weekendsOnly,
+        color: "amber",
+        notes: ruleForm.notes.trim(),
       };
 
-      const res = await fetch("/api/admin/pricing/rules", {
-        method: "POST",
+      const isEditing = Boolean(ruleForm.id);
+      const url = isEditing
+        ? `/api/admin/pricing/rules/${ruleForm.id}`
+        : "/api/admin/pricing/rules";
+      const res = await fetch(url, {
+        method: isEditing ? "PATCH" : "POST",
         headers: hostHeaders(),
         body: JSON.stringify(payload),
       });
 
       if (res.ok) {
         const data = await res.json();
-        setRules((prev) => [...prev, data.rule]);
+        if (isEditing) {
+          setRules((prev) => prev.map((r) => (r.id === data.rule.id ? data.rule : r)));
+        } else {
+          setRules((prev) => [...prev, data.rule]);
+        }
         setShowRuleModal(false);
-        setNewRule({
-          name: "",
-          propertyId: "all",
-          startDate: "",
-          endDate: "",
-          ruleType: "PERCENTAGE",
-          percentageChange: 25,
-          villaNightOverride: "",
-          minNights: "",
-          weekendsOnly: false,
-          color: "amber",
-          notes: "",
-        });
         toast({
-          title: "Season / Period added!",
-          description: `"${data.rule.name}" is now configured.`,
+          title: isEditing ? "Seasonal rule updated" : "Season / Period added",
+          description: `"${data.rule.name}" is saved.`,
         });
         useStore.getState().fetchPricing();
-        if (onRefreshNeeded) onRefreshNeeded();
+        onRefreshNeeded?.();
       } else {
         const err = await res.json().catch(() => ({}));
         toast({
-          title: "Error adding period",
-          description: err.error || "Could not save seasonal rule.",
+          title: "Could not save rule",
+          description: err.error || "Please check the fields.",
           variant: "destructive",
         });
       }
     } catch {
-      toast({
-        title: "Error",
-        description: "Network error occurred.",
-        variant: "destructive",
-      });
+      toast({ title: "Network error", variant: "destructive" });
     } finally {
       setSavingRule(false);
     }
   };
 
-  // Toggle seasonal rule active/inactive
   const handleToggleRule = async (id: string, currentStatus: boolean) => {
     try {
       const res = await fetch(`/api/admin/pricing/rules/${id}`, {
@@ -233,121 +324,164 @@ export default function RatesPricingTab({ hostHeaders, onRefreshNeeded }: RatesP
         setRules((prev) =>
           prev.map((r) => (r.id === id ? { ...r, isActive: !currentStatus } : r))
         );
-        toast({
-          title: !currentStatus ? "Season activated" : "Season paused",
-        });
+        toast({ title: !currentStatus ? "Season activated" : "Season paused" });
         useStore.getState().fetchPricing();
-        if (onRefreshNeeded) onRefreshNeeded();
+        onRefreshNeeded?.();
       }
     } catch {
       toast({ title: "Failed to toggle rule", variant: "destructive" });
     }
   };
 
-  // Delete seasonal rule
-  const handleDeleteRule = async (id: string, name: string) => {
-    if (!confirm(`Are you sure you want to remove the seasonal rule "${name}"?`)) return;
+  const confirmDeleteRule = async () => {
+    if (!deleteRuleTarget) return;
     try {
-      const res = await fetch(`/api/admin/pricing/rules/${id}`, {
+      const res = await fetch(`/api/admin/pricing/rules/${deleteRuleTarget.id}`, {
         method: "DELETE",
         headers: hostHeaders(),
       });
       if (res.ok) {
-        setRules((prev) => prev.filter((r) => r.id !== id));
+        setRules((prev) => prev.filter((r) => r.id !== deleteRuleTarget.id));
         toast({ title: "Season rule removed" });
         useStore.getState().fetchPricing();
-        if (onRefreshNeeded) onRefreshNeeded();
+        onRefreshNeeded?.();
       }
     } catch {
       toast({ title: "Failed to delete rule", variant: "destructive" });
+    } finally {
+      setDeleteRuleTarget(null);
     }
   };
 
-  // Interactive Live Quote Preview for Testing
+  // Filtered rules based on globalProperty / activeProperty
+  const visibleRules = useMemo(() => {
+    if (globalProperty === "ALL") return rules;
+    return rules.filter((r) => r.propertyId === "all" || r.propertyId === globalProperty);
+  }, [rules, globalProperty]);
+
   const testQuote = useMemo(() => {
     if (!testCheckIn || !testCheckOut || testCheckIn >= testCheckOut) return null;
     return calculateDynamicQuote(
       testCheckIn,
       testCheckOut,
-      testMode === "villa" ? (activeProperty === "vc-royal-blossom" ? 8 : 10) : 2,
+      testGuests,
       testMode,
-      activeProperty === "vc-royal-blossom" ? "rb-gf-bedroom" : "gf-bedroom",
+      testRoomTypeId,
       activeProperty,
       curConfig,
       rules
     );
-  }, [testCheckIn, testCheckOut, testMode, activeProperty, curConfig, rules]);
+  }, [testCheckIn, testCheckOut, testGuests, testMode, testRoomTypeId, activeProperty, curConfig, rules]);
 
-  // Today string for date limits
-  const todayStr = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  // Room types shown in Fixed Rule modal based on selected scope
+  const modalRoomTypes = useMemo(() => {
+    if (ruleForm.propertyId === "vc-royal-blossom") {
+      return getProperty("vc-royal-blossom").roomTypes;
+    }
+    if (ruleForm.propertyId === "ooty-royal-misty") {
+      return getProperty("ooty-royal-misty").roomTypes;
+    }
+    return [
+      ...getProperty("ooty-royal-misty").roomTypes,
+      ...getProperty("vc-royal-blossom").roomTypes,
+    ];
+  }, [ruleForm.propertyId]);
 
   return (
-    <div className="space-y-8">
-      {/* ── Top Header & Property Tabs ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-5">
+    <div className="space-y-6">
+      {/* Header & Property Switcher */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-border bg-card p-5 shadow-xs">
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="font-display text-xl sm:text-2xl font-bold text-foreground">
-              Rates &amp; Seasonal Pricing
+            <h2 className="font-display text-xl font-bold text-foreground">
+              Rates &amp; Dynamic Pricing
             </h2>
-            <span className="rounded-full bg-gold/15 px-2.5 py-0.5 text-xs font-semibold text-amber-500 border border-gold/30">
+            <span className="rounded-full bg-gold/15 px-2.5 py-0.5 text-[11px] font-bold text-gold-deep dark:text-gold border border-gold/30">
               Live Engine
             </span>
           </div>
           <p className="mt-1 text-xs sm:text-sm text-muted-foreground">
-            Configure base room &amp; villa rates, weekend surcharges, and special peak/holiday seasons.
+            Manage weekday tariffs, deposit percentage, weekend surcharges, and seasonal overrides.
           </p>
         </div>
 
-        {/* Property Switcher */}
-        <div className="flex items-center gap-2 rounded-2xl bg-muted/60 p-1 border border-border">
+        <div className="flex items-center gap-1.5 rounded-xl bg-muted/60 p-1 border border-border self-start sm:self-auto">
           <button
             type="button"
             onClick={() => setActiveProperty("ooty-royal-misty")}
             className={cn(
-              "rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all",
+              "rounded-lg px-3 py-1.5 text-xs font-semibold transition",
               activeProperty === "ooty-royal-misty"
-                ? "bg-card text-foreground shadow-sm font-bold border border-border"
+                ? "bg-card text-foreground shadow-xs font-bold border border-border"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
-            🏡 Royal Misty (5-Bed)
+            Royal Misty (5-BHK)
           </button>
           <button
             type="button"
             onClick={() => setActiveProperty("vc-royal-blossom")}
             className={cn(
-              "rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all",
+              "rounded-lg px-3 py-1.5 text-xs font-semibold transition",
               activeProperty === "vc-royal-blossom"
-                ? "bg-card text-foreground shadow-sm font-bold border border-border"
+                ? "bg-card text-foreground shadow-xs font-bold border border-border"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
-            🌸 Royal Blossom (4-Bed)
+            Royal Blossom (4-BHK)
           </button>
         </div>
       </div>
 
-      {loading ? (
-        <div className="flex items-center justify-center py-16">
-          <div className="flex items-center gap-2 text-sm text-muted-foreground animate-pulse">
-            <Clock className="h-4 w-4 animate-spin text-gold" /> Loading current rates &amp; rules...
+      {isDirty && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs">
+          <span className="flex items-center gap-2 font-semibold text-amber-800 dark:text-amber-300">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            You have unsaved tariff changes for {propertyMeta.shortName}.
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                setPricing((prev) => ({
+                  ...prev,
+                  [activeProperty]: JSON.parse(JSON.stringify(savedSnapshot[activeProperty])),
+                }))
+              }
+              className="rounded-lg border border-border bg-background px-3 py-1.5 font-semibold text-foreground hover:bg-sand"
+            >
+              Discard
+            </button>
+            <button
+              type="button"
+              onClick={handleSaveBaseRates}
+              disabled={savingBase}
+              className="rounded-lg bg-emerald-600 px-3.5 py-1.5 font-bold text-white hover:bg-emerald-500"
+            >
+              Save Now
+            </button>
           </div>
         </div>
+      )}
+
+      {loading ? (
+        <div className="flex items-center justify-center py-16 text-sm text-muted-foreground">
+          <Clock className="h-4 w-4 animate-spin text-gold mr-2" /> Loading current rates &amp; rules...
+        </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* ── Left 2 Columns: Base Rates + Weekend + Seasons ── */}
-          <div className="lg:col-span-2 space-y-8">
-            {/* ── 1. Base Rates Card ── */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Left 2 Columns */}
+          <div className="lg:col-span-2 space-y-6">
+            {/* 1. Base Rates Card */}
             <div className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-xs space-y-6">
-              <div className="flex items-center justify-between border-b border-border/60 pb-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-4">
                 <div className="flex items-center gap-2.5">
                   <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gold/15 text-gold border border-gold/30">
                     <IndianRupee className="h-5 w-5" />
                   </div>
                   <div>
                     <h3 className="font-semibold text-foreground text-sm sm:text-base">
-                      Base Stay Rates ({activeProperty === "vc-royal-blossom" ? "Royal Blossom" : "Royal Misty"})
+                      Base Stay Rates ({propertyMeta.shortName})
                     </h3>
                     <p className="text-xs text-muted-foreground">
                       Standard nightly rates applied on regular weekdays.
@@ -359,27 +493,21 @@ export default function RatesPricingTab({ hostHeaders, onRefreshNeeded }: RatesP
                   type="button"
                   onClick={handleSaveBaseRates}
                   disabled={savingBase}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-gold via-amber-400 to-amber-600 px-4 py-2 text-xs font-bold text-bark shadow-sm hover:brightness-105 active:scale-95 disabled:opacity-50 transition"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-xs font-bold text-white shadow-sm disabled:opacity-50 transition"
                 >
-                  {savingBase ? (
-                    <Clock className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Check className="h-3.5 w-3.5" />
-                  )}
+                  {savingBase ? <Clock className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
                   <span>Save Rates</span>
                 </button>
               </div>
 
               {/* Entire Villa Rate */}
-              <div className="rounded-xl border border-gold/30 bg-gold/5 p-4 space-y-3">
+              <div className="rounded-xl border border-gold/30 bg-gold/5 p-4 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
-                    <span className="font-bold text-sm text-foreground flex items-center gap-1.5">
-                      Entire Villa Night Rate (₹)
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      Base price per night for the entire property with complimentary breakfast (starts from {curConfig.villaIncludedGuests} adults)
-                    </span>
+                    <span className="font-bold text-sm text-foreground">Entire Villa Night Rate (₹)</span>
+                    <p className="text-xs text-muted-foreground">
+                      Includes complimentary breakfast from {curConfig.villaIncludedGuests} adults
+                    </p>
                   </div>
                   <div className="relative w-full sm:w-44">
                     <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm font-semibold">
@@ -388,7 +516,7 @@ export default function RatesPricingTab({ hostHeaders, onRefreshNeeded }: RatesP
                     <input
                       type="number"
                       step={500}
-                      min={5000}
+                      min={3000}
                       value={curConfig.villaNight}
                       onChange={(e) =>
                         setPricing((prev) => ({
@@ -399,14 +527,14 @@ export default function RatesPricingTab({ hostHeaders, onRefreshNeeded }: RatesP
                           },
                         }))
                       }
-                      className="w-full rounded-xl border border-border bg-card pl-8 pr-3 py-2 text-sm font-bold text-foreground focus:border-gold focus:outline-none"
+                      className="w-full rounded-xl border border-border bg-card pl-8 pr-3 py-2 text-sm font-bold text-foreground tabular-nums focus:border-gold focus:outline-none"
                     />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs border-t border-gold/20 text-muted-foreground">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 text-xs border-t border-gold/20 text-muted-foreground">
                   <div>
-                    Included Adults:{" "}
+                    <label className="block mb-1">Included Adults</label>
                     <input
                       type="number"
                       min={1}
@@ -421,11 +549,11 @@ export default function RatesPricingTab({ hostHeaders, onRefreshNeeded }: RatesP
                           },
                         }))
                       }
-                      className="w-16 rounded-md border border-border bg-card px-2 py-1 font-semibold text-foreground ml-1"
+                      className="w-full rounded-lg border border-border bg-card px-2.5 py-1.5 font-semibold text-foreground tabular-nums"
                     />
                   </div>
                   <div>
-                    Max Adults:{" "}
+                    <label className="block mb-1">Max Adults</label>
                     <input
                       type="number"
                       min={curConfig.villaIncludedGuests}
@@ -440,11 +568,11 @@ export default function RatesPricingTab({ hostHeaders, onRefreshNeeded }: RatesP
                           },
                         }))
                       }
-                      className="w-16 rounded-md border border-border bg-card px-2 py-1 font-semibold text-foreground ml-1"
+                      className="w-full rounded-lg border border-border bg-card px-2.5 py-1.5 font-semibold text-foreground tabular-nums"
                     />
                   </div>
                   <div>
-                    Extra Adult Fee: ₹
+                    <label className="block mb-1">Extra Adult (₹/N)</label>
                     <input
                       type="number"
                       step={100}
@@ -459,9 +587,30 @@ export default function RatesPricingTab({ hostHeaders, onRefreshNeeded }: RatesP
                           },
                         }))
                       }
-                      className="w-20 rounded-md border border-border bg-card px-2 py-1 font-semibold text-foreground ml-1"
+                      className="w-full rounded-lg border border-border bg-card px-2.5 py-1.5 font-semibold text-foreground tabular-nums"
                     />
-                    /night
+                  </div>
+                  <div>
+                    <label className="block mb-1 flex items-center gap-1">
+                      Advance Deposit <Percent className="h-3 w-3" />
+                    </label>
+                    <input
+                      type="number"
+                      min={10}
+                      max={100}
+                      step={5}
+                      value={curConfig.advancePercent}
+                      onChange={(e) =>
+                        setPricing((prev) => ({
+                          ...prev,
+                          [activeProperty]: {
+                            ...prev[activeProperty],
+                            advancePercent: Math.min(100, Math.max(10, Number(e.target.value) || 25)),
+                          },
+                        }))
+                      }
+                      className="w-full rounded-lg border border-border bg-card px-2.5 py-1.5 font-semibold text-foreground tabular-nums"
+                    />
                   </div>
                 </div>
               </div>
@@ -473,28 +622,21 @@ export default function RatesPricingTab({ hostHeaders, onRefreshNeeded }: RatesP
                 </h4>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {Object.entries(curConfig.roomRates).map(([rtId, rate]) => {
-                    const label =
-                      rtId === "gf-bedroom"
-                        ? "Deluxe Double Room (Ground Floor)"
-                        : rtId === "ff-balcony"
-                        ? "Super Deluxe Balcony Room (1st Floor)"
-                        : rtId === "ff-master-suite"
-                        ? "Royal Master Suite (1st Floor)"
-                        : rtId === "rb-gf-bedroom"
-                        ? "Deluxe Garden Bedroom (Ground Floor)"
-                        : rtId === "rb-ff-balcony"
-                        ? "Super Deluxe Balcony (1st Floor)"
-                        : rtId;
-
+                  {propertyMeta.roomTypes.map((rt) => {
+                    const rate = curConfig.roomRates[rt.id] ?? rt.rate;
                     return (
                       <div
-                        key={rtId}
+                        key={rt.id}
                         className="flex flex-col justify-between rounded-xl border border-border bg-muted/30 p-3.5 space-y-2"
                       >
-                        <span className="text-xs font-semibold text-foreground leading-tight">
-                          {label}
-                        </span>
+                        <div>
+                          <span className="text-xs font-semibold text-foreground leading-tight block">
+                            {rt.label}
+                          </span>
+                          <span className="text-[10px] text-muted-foreground">
+                            {rt.count} unit{rt.count > 1 ? "s" : ""}
+                          </span>
+                        </div>
                         <div className="flex items-center justify-between">
                           <span className="text-[11px] text-muted-foreground">Night Rate:</span>
                           <div className="relative w-28">
@@ -509,7 +651,7 @@ export default function RatesPricingTab({ hostHeaders, onRefreshNeeded }: RatesP
                               onChange={(e) => {
                                 const newRates = {
                                   ...curConfig.roomRates,
-                                  [rtId]: Number(e.target.value) || 0,
+                                  [rt.id]: Number(e.target.value) || 0,
                                 };
                                 setPricing((prev) => ({
                                   ...prev,
@@ -519,7 +661,7 @@ export default function RatesPricingTab({ hostHeaders, onRefreshNeeded }: RatesP
                                   },
                                 }));
                               }}
-                              className="w-full rounded-lg border border-border bg-card pl-6 pr-2 py-1 text-xs font-bold text-foreground focus:border-gold focus:outline-none text-right"
+                              className="w-full rounded-lg border border-border bg-card pl-6 pr-2 py-1 text-xs font-bold text-foreground tabular-nums text-right focus:border-gold focus:outline-none"
                             />
                           </div>
                         </div>
@@ -548,18 +690,18 @@ export default function RatesPricingTab({ hostHeaders, onRefreshNeeded }: RatesP
                           },
                         }))
                       }
-                      className="w-full rounded-lg border border-border bg-card pl-6 pr-2 py-1 text-xs font-bold text-foreground focus:border-gold focus:outline-none text-right"
+                      className="w-full rounded-lg border border-border bg-card pl-6 pr-2 py-1 text-xs font-bold text-foreground tabular-nums text-right focus:border-gold focus:outline-none"
                     />
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* ── 2. Weekend Pricing Engine ── */}
+            {/* 2. Weekend Pricing Engine */}
             <div className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-xs space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-purple-500/15 text-purple-400 border border-purple-500/30">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-purple-500/15 text-purple-500 border border-purple-500/30">
                     <TrendingUp className="h-5 w-5" />
                   </div>
                   <div>
@@ -567,29 +709,23 @@ export default function RatesPricingTab({ hostHeaders, onRefreshNeeded }: RatesP
                       Weekend Surcharge Engine
                     </h3>
                     <p className="text-xs text-muted-foreground">
-                      Automatically adjust prices for Friday &amp; Saturday nights.
+                      Automatically adjust prices for weekend nights (remember to click Save Rates above).
                     </p>
                   </div>
                 </div>
 
-                {/* Switch Toggle */}
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={curConfig.weekendPricingActive}
-                    onChange={(e) =>
-                      setPricing((prev) => ({
-                        ...prev,
-                        [activeProperty]: {
-                          ...prev[activeProperty],
-                          weekendPricingActive: e.target.checked,
-                        },
-                      }))
-                    }
-                    className="sr-only peer"
-                  />
-                  <div className="w-11 h-6 bg-muted peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-border after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-600"></div>
-                </label>
+                <Switch
+                  checked={curConfig.weekendPricingActive}
+                  onCheckedChange={(checked) =>
+                    setPricing((prev) => ({
+                      ...prev,
+                      [activeProperty]: {
+                        ...prev[activeProperty],
+                        weekendPricingActive: checked,
+                      },
+                    }))
+                  }
+                />
               </div>
 
               {curConfig.weekendPricingActive ? (
@@ -609,7 +745,7 @@ export default function RatesPricingTab({ hostHeaders, onRefreshNeeded }: RatesP
                           },
                         }))
                       }
-                      className="w-full rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-semibold text-foreground focus:border-purple-500"
+                      className="w-full rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-semibold text-foreground"
                     >
                       <option value="FRI,SAT">Friday &amp; Saturday Nights (Standard)</option>
                       <option value="SAT,SUN">Saturday &amp; Sunday Nights</option>
@@ -629,7 +765,7 @@ export default function RatesPricingTab({ hostHeaders, onRefreshNeeded }: RatesP
                             ...prev,
                             [activeProperty]: {
                               ...prev[activeProperty],
-                              weekendType: e.target.value as any,
+                              weekendType: e.target.value as "PERCENTAGE" | "FIXED_SURCHARGE",
                             },
                           }))
                         }
@@ -651,33 +787,22 @@ export default function RatesPricingTab({ hostHeaders, onRefreshNeeded }: RatesP
                             },
                           }))
                         }
-                        className="w-20 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-bold text-foreground text-right"
+                        className="w-20 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-bold text-foreground tabular-nums text-right"
                       />
                       <span className="font-bold text-muted-foreground">
                         {curConfig.weekendType === "PERCENTAGE" ? "%" : "₹"}
                       </span>
                     </div>
                   </div>
-
-                  <div className="sm:col-span-2 pt-2 border-t border-purple-500/20 text-muted-foreground">
-                    💡 Sample calculation: A ₹3,500 room on a Friday night becomes{" "}
-                    <strong className="text-foreground">
-                      ₹
-                      {curConfig.weekendType === "PERCENTAGE"
-                        ? Math.round(3500 * (1 + curConfig.weekendValue / 100)).toLocaleString("en-IN")
-                        : (3500 + curConfig.weekendValue).toLocaleString("en-IN")}
-                    </strong>
-                    .
-                  </div>
                 </div>
               ) : (
                 <p className="text-xs text-muted-foreground bg-muted/40 p-3 rounded-xl">
-                  Weekend rates are currently turned off. Standard weekday rates will apply all 7 days.
+                  Weekend rates are turned off. Standard weekday rates apply all 7 days.
                 </p>
               )}
             </div>
 
-            {/* ── 3. Seasonal & Peak Periods ── */}
+            {/* 3. Seasonal & Peak Periods */}
             <div className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-xs space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/60 pb-4">
                 <div className="flex items-center gap-2.5">
@@ -686,36 +811,35 @@ export default function RatesPricingTab({ hostHeaders, onRefreshNeeded }: RatesP
                   </div>
                   <div>
                     <h3 className="font-semibold text-foreground text-sm sm:text-base">
-                      Seasonal &amp; Peak Periods
+                      Seasonal &amp; Peak Periods ({visibleRules.length})
                     </h3>
                     <p className="text-xs text-muted-foreground">
-                      Set date ranges for Summer Rush, Diwali, Christmas/New Year, or Monsoon discounts.
+                      Configure peak summer/holiday multipliers or fixed overrides with optional min-stay rules.
                     </p>
                   </div>
                 </div>
 
                 <button
                   type="button"
-                  onClick={() => setShowRuleModal(true)}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-1.5 text-xs font-bold shadow-sm transition active:scale-95"
+                  onClick={openAddRule}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-2 text-xs font-bold shadow-sm transition"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>Add Season / Peak</span>
                 </button>
               </div>
 
-              {rules.length === 0 ? (
+              {visibleRules.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-border py-8 text-center text-xs text-muted-foreground space-y-2">
                   <CalendarRange className="h-8 w-8 mx-auto text-muted-foreground/50" />
-                  <p className="font-medium text-foreground">No seasonal rules defined yet</p>
-                  <p>Click "Add Season / Peak" above to create date-based pricing overrides or surcharges.</p>
+                  <p className="font-medium text-foreground">No seasonal rules defined</p>
+                  <p>Click &ldquo;Add Season / Peak&rdquo; above to create date-based pricing overrides.</p>
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {rules.map((rule) => {
+                  {visibleRules.map((rule) => {
                     const isCurrent = rule.startDate <= todayStr && rule.endDate >= todayStr;
                     const isUpcoming = rule.startDate > todayStr;
-                    const isExpired = rule.endDate < todayStr;
 
                     return (
                       <div
@@ -738,37 +862,37 @@ export default function RatesPricingTab({ hostHeaders, onRefreshNeeded }: RatesP
                                 !rule.isActive
                                   ? "bg-muted text-muted-foreground"
                                   : isCurrent
-                                  ? "bg-amber-500/20 text-amber-500"
+                                  ? "bg-amber-500/20 text-amber-600 dark:text-amber-400"
                                   : isUpcoming
-                                  ? "bg-emerald-500/20 text-emerald-400"
+                                  ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300"
                                   : "bg-muted text-muted-foreground"
                               )}
                             >
                               {!rule.isActive ? "Paused" : isCurrent ? "Active Today" : isUpcoming ? "Upcoming" : "Past"}
                             </span>
-                            <span className="rounded-full bg-sand/60 px-2 py-0.5 text-[10px] font-medium text-cocoa">
+                            <span className="rounded-full bg-sand/60 px-2 py-0.5 text-[10px] font-medium text-foreground">
                               {rule.propertyId === "all"
                                 ? "All Properties"
                                 : rule.propertyId === "vc-royal-blossom"
-                                ? "Royal Blossom Only"
-                                : "Royal Misty Only"}
+                                ? "Royal Blossom"
+                                : "Royal Misty"}
                             </span>
                           </div>
 
-                          <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+                          <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground tabular-nums">
                             <span>
-                              📅 {rule.startDate} ➔ {rule.endDate}
+                              {rule.startDate} → {rule.endDate}
                             </span>
                             <span className="font-semibold text-foreground">
                               {rule.ruleType === "PERCENTAGE"
                                 ? `${rule.percentageChange >= 0 ? "+" : ""}${rule.percentageChange}%`
-                                : `Fixed Villa: ₹${rule.villaNightOverride?.toLocaleString("en-IN")}`}
+                                : `Fixed Villa: ₹${(rule.villaNightOverride ?? 0).toLocaleString("en-IN")}`}
                             </span>
                             {rule.minNights && (
-                              <span className="text-amber-500">Min {rule.minNights} nights</span>
+                              <span className="text-amber-600 dark:text-amber-400">Min {rule.minNights}N</span>
                             )}
                             {rule.weekendsOnly && (
-                              <span className="text-purple-400">Weekends only</span>
+                              <span className="text-purple-500">Weekends only</span>
                             )}
                           </div>
                         </div>
@@ -776,19 +900,26 @@ export default function RatesPricingTab({ hostHeaders, onRefreshNeeded }: RatesP
                         <div className="flex items-center gap-2 self-end sm:self-auto">
                           <button
                             type="button"
+                            onClick={() => openEditRule(rule)}
+                            className="rounded-lg border border-border px-2.5 py-1 text-xs font-semibold text-foreground hover:bg-sand transition inline-flex items-center gap-1"
+                          >
+                            <Edit3 className="h-3 w-3" /> Edit
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => handleToggleRule(rule.id, rule.isActive)}
                             className={cn(
                               "rounded-lg px-2.5 py-1 text-xs font-semibold border transition",
                               rule.isActive
-                                ? "border-amber-500/30 text-amber-500 hover:bg-amber-500/10"
-                                : "border-emerald-500/30 text-emerald-500 hover:bg-emerald-500/10"
+                                ? "border-amber-500/30 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10"
+                                : "border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10"
                             )}
                           >
                             {rule.isActive ? "Pause" : "Enable"}
                           </button>
                           <button
                             type="button"
-                            onClick={() => handleDeleteRule(rule.id, rule.name)}
+                            onClick={() => setDeleteRuleTarget(rule)}
                             className="rounded-lg p-1.5 text-muted-foreground hover:text-rose-500 hover:bg-rose-500/10 transition"
                             title="Delete Rule"
                           >
@@ -803,73 +934,98 @@ export default function RatesPricingTab({ hostHeaders, onRefreshNeeded }: RatesP
             </div>
           </div>
 
-          {/* ── Right Column: Interactive Rate Tester ── */}
+          {/* Right Column: Live Rate Tester */}
           <div className="space-y-6">
             <div className="rounded-2xl border border-border bg-card p-5 shadow-xs space-y-4">
               <div className="flex items-center gap-2 border-b border-border/60 pb-3">
                 <Sparkles className="h-4 w-4 text-gold" />
                 <h3 className="font-semibold text-foreground text-sm">
-                  Live Rate Tester
+                  Live Rate Simulator ({propertyMeta.shortName})
                 </h3>
               </div>
               <p className="text-xs text-muted-foreground">
-                Select sample dates below to test how your base, weekend, and seasonal rates combine.
+                Preview exact dynamic quotes combining base rates, weekend rules, seasonal overrides, and extra guest fees.
               </p>
 
               <div className="space-y-3 text-xs">
-                <div>
-                  <label className="font-semibold text-foreground block mb-1">Stay Mode:</label>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setTestMode("villa")}
-                      className={cn(
-                        "rounded-lg py-1.5 font-bold border transition",
-                        testMode === "villa"
-                          ? "bg-gold text-bark border-gold"
-                          : "border-border text-muted-foreground hover:bg-muted"
-                      )}
-                    >
-                      Entire Villa
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setTestMode("room")}
-                      className={cn(
-                        "rounded-lg py-1.5 font-bold border transition",
-                        testMode === "room"
-                          ? "bg-gold text-bark border-gold"
-                          : "border-border text-muted-foreground hover:bg-muted"
-                      )}
-                    >
-                      Private Room
-                    </button>
-                  </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setTestMode("villa")}
+                    className={cn(
+                      "rounded-lg py-1.5 font-bold border transition",
+                      testMode === "villa"
+                        ? "bg-gold text-bark border-gold"
+                        : "border-border text-muted-foreground hover:bg-muted"
+                    )}
+                  >
+                    Entire Villa
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTestMode("room")}
+                    className={cn(
+                      "rounded-lg py-1.5 font-bold border transition",
+                      testMode === "room"
+                        ? "bg-gold text-bark border-gold"
+                        : "border-border text-muted-foreground hover:bg-muted"
+                    )}
+                  >
+                    Private Room
+                  </button>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2">
+                {testMode === "room" && (
                   <div>
-                    <label className="font-semibold text-foreground block mb-1">Check-in:</label>
+                    <label className="font-semibold text-foreground block mb-1">Room Category:</label>
+                    <select
+                      value={testRoomTypeId}
+                      onChange={(e) => setTestRoomTypeId(e.target.value)}
+                      className="w-full h-8 rounded-lg border border-border bg-card px-2 text-xs text-foreground"
+                    >
+                      {propertyMeta.roomTypes.map((rt) => (
+                        <option key={rt.id} value={rt.id}>
+                          {rt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-3 gap-2">
+                  <div>
+                    <label className="font-semibold text-foreground block mb-1">Check-in</label>
                     <input
                       type="date"
                       value={testCheckIn}
                       onChange={(e) => setTestCheckIn(e.target.value)}
-                      className="w-full rounded-lg border border-border bg-card px-2 py-1 text-xs text-foreground focus:border-gold"
+                      className="w-full rounded-lg border border-border bg-card px-2 py-1 text-xs text-foreground"
                     />
                   </div>
                   <div>
-                    <label className="font-semibold text-foreground block mb-1">Check-out:</label>
+                    <label className="font-semibold text-foreground block mb-1">Check-out</label>
                     <input
                       type="date"
                       value={testCheckOut}
                       onChange={(e) => setTestCheckOut(e.target.value)}
-                      className="w-full rounded-lg border border-border bg-card px-2 py-1 text-xs text-foreground focus:border-gold"
+                      className="w-full rounded-lg border border-border bg-card px-2 py-1 text-xs text-foreground"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-semibold text-foreground block mb-1">Adults</label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={testMode === "villa" ? curConfig.villaMaxGuests : curConfig.roomMaxGuests}
+                      value={testGuests}
+                      onChange={(e) => setTestGuests(Math.max(1, Number(e.target.value) || 1))}
+                      className="w-full rounded-lg border border-border bg-card px-2 py-1 text-xs text-foreground tabular-nums"
                     />
                   </div>
                 </div>
 
                 {testQuote ? (
-                  <div className="mt-4 rounded-xl border border-gold/30 bg-gold/5 p-4 space-y-3">
+                  <div className="mt-4 rounded-xl border border-gold/30 bg-gold/5 p-4 space-y-3 tabular-nums">
                     <div className="flex items-center justify-between border-b border-gold/20 pb-2">
                       <span className="font-bold text-foreground">
                         {testQuote.nights} Night{testQuote.nights > 1 ? "s" : ""} Total
@@ -882,25 +1038,24 @@ export default function RatesPricingTab({ hostHeaders, onRefreshNeeded }: RatesP
                     <div className="text-[11px] space-y-1 text-muted-foreground">
                       <div className="flex justify-between">
                         <span>Average Nightly:</span>
-                        <span className="font-semibold text-foreground">
-                          {formatINR(testQuote.nightRate)}
-                        </span>
+                        <span className="font-semibold text-foreground">{formatINR(testQuote.nightRate)}</span>
                       </div>
+                      {testQuote.extraGuestFee > 0 && (
+                        <div className="flex justify-between">
+                          <span>Extra Adult / Mattress Fee:</span>
+                          <span className="font-semibold text-foreground">{formatINR(testQuote.extraGuestFee)}</span>
+                        </div>
+                      )}
                       <div className="flex justify-between">
-                        <span>Advance Required (25%):</span>
-                        <span className="font-semibold text-foreground">
-                          {formatINR(testQuote.advanceAmount)}
-                        </span>
+                        <span>Advance Required ({curConfig.advancePercent}%):</span>
+                        <span className="font-semibold text-foreground">{formatINR(testQuote.advanceAmount)}</span>
                       </div>
                       <div className="flex justify-between">
                         <span>Balance at Check-in:</span>
-                        <span className="font-semibold text-foreground">
-                          {formatINR(testQuote.dueAtStay)}
-                        </span>
+                        <span className="font-semibold text-foreground">{formatINR(testQuote.dueAtStay)}</span>
                       </div>
                     </div>
 
-                    {/* Night by night breakdown */}
                     <div className="pt-2 border-t border-gold/20 space-y-1">
                       <span className="font-bold text-[11px] text-foreground block mb-1">
                         Night-by-Night Breakdown:
@@ -915,7 +1070,7 @@ export default function RatesPricingTab({ hostHeaders, onRefreshNeeded }: RatesP
                           </span>
                           <span className="flex items-center gap-1">
                             {n.ruleName && (
-                              <span className="rounded bg-amber-500/20 px-1 text-amber-500 font-bold">
+                              <span className="rounded bg-amber-500/20 px-1 text-amber-600 dark:text-amber-400 font-bold">
                                 {n.adjustmentText}
                               </span>
                             )}
@@ -927,7 +1082,7 @@ export default function RatesPricingTab({ hostHeaders, onRefreshNeeded }: RatesP
                   </div>
                 ) : (
                   <p className="text-center text-muted-foreground py-4">
-                    Invalid date range or minimum night restriction.
+                    Invalid date range, guest count, or minimum stay rule.
                   </p>
                 )}
               </div>
@@ -936,110 +1091,104 @@ export default function RatesPricingTab({ hostHeaders, onRefreshNeeded }: RatesP
         </div>
       )}
 
-      {/* ── Add Seasonal Rule Modal ── */}
-      {showRuleModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="w-full max-w-lg rounded-3xl border border-border bg-card p-6 shadow-2xl space-y-5 animate-in fade-in zoom-in-95">
-            <div className="flex items-center justify-between border-b border-border pb-3">
-              <h3 className="font-display text-lg font-bold text-foreground">
-                Add Seasonal / Peak Pricing Period
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowRuleModal(false)}
-                className="text-muted-foreground hover:text-foreground text-sm font-bold"
-              >
-                ✕
-              </button>
+      {/* Add / Edit Seasonal Rule Radix Dialog */}
+      <Dialog open={showRuleModal} onOpenChange={setShowRuleModal}>
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto sm:rounded-2xl border-border bg-card shadow-2xl">
+          <DialogHeader>
+            <DialogTitle className="font-display text-lg font-bold text-foreground">
+              {ruleForm.id ? "Edit Seasonal Rule" : "Add Seasonal / Peak Pricing Period"}
+            </DialogTitle>
+            <DialogDescription className="text-xs text-muted-foreground">
+              Set date-based percentage adjustments or fixed nightly overrides.
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleSaveRule} className="space-y-4 text-xs py-2">
+            <div>
+              <label className="font-bold text-foreground block mb-1">Period Name *</label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. Christmas & New Year Peak, Summer Rush"
+                value={ruleForm.name}
+                onChange={(e) => setRuleForm({ ...ruleForm, name: e.target.value })}
+                className="w-full rounded-xl border border-border bg-muted/30 px-3 py-2 text-xs text-foreground"
+              />
             </div>
 
-            <form onSubmit={handleCreateRule} className="space-y-4 text-xs">
+            <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="font-bold text-foreground block mb-1">Period Name *</label>
+                <label className="font-bold text-foreground block mb-1">Start Date *</label>
                 <input
-                  type="text"
+                  type="date"
                   required
-                  placeholder="e.g. Christmas & New Year Peak, Summer Rush (May), Diwali Holidays"
-                  value={newRule.name}
-                  onChange={(e) => setNewRule({ ...newRule, name: e.target.value })}
-                  className="w-full rounded-xl border border-border bg-muted/30 px-3 py-2 text-xs text-foreground focus:border-gold focus:outline-none"
+                  value={ruleForm.startDate}
+                  onChange={(e) => setRuleForm({ ...ruleForm, startDate: e.target.value })}
+                  className="w-full rounded-xl border border-border bg-muted/30 px-3 py-2 text-xs text-foreground"
                 />
               </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="font-bold text-foreground block mb-1">Start Date *</label>
-                  <input
-                    type="date"
-                    required
-                    value={newRule.startDate}
-                    onChange={(e) => setNewRule({ ...newRule, startDate: e.target.value })}
-                    className="w-full rounded-xl border border-border bg-muted/30 px-3 py-2 text-xs text-foreground focus:border-gold"
-                  />
-                </div>
-                <div>
-                  <label className="font-bold text-foreground block mb-1">End Date *</label>
-                  <input
-                    type="date"
-                    required
-                    value={newRule.endDate}
-                    onChange={(e) => setNewRule({ ...newRule, endDate: e.target.value })}
-                    className="w-full rounded-xl border border-border bg-muted/30 px-3 py-2 text-xs text-foreground focus:border-gold"
-                  />
-                </div>
+              <div>
+                <label className="font-bold text-foreground block mb-1">End Date *</label>
+                <input
+                  type="date"
+                  required
+                  value={ruleForm.endDate}
+                  onChange={(e) => setRuleForm({ ...ruleForm, endDate: e.target.value })}
+                  className="w-full rounded-xl border border-border bg-muted/30 px-3 py-2 text-xs text-foreground"
+                />
               </div>
+            </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="font-bold text-foreground block mb-1">Property Scope</label>
-                  <select
-                    value={newRule.propertyId}
-                    onChange={(e) => setNewRule({ ...newRule, propertyId: e.target.value })}
-                    className="w-full rounded-xl border border-border bg-muted/30 px-3 py-2 text-xs text-foreground"
-                  >
-                    <option value="all">Both Properties (All)</option>
-                    <option value="ooty-royal-misty">Royal Misty Only</option>
-                    <option value="vc-royal-blossom">Royal Blossom Only</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="font-bold text-foreground block mb-1">Pricing Mode</label>
-                  <select
-                    value={newRule.ruleType}
-                    onChange={(e) => setNewRule({ ...newRule, ruleType: e.target.value as any })}
-                    className="w-full rounded-xl border border-border bg-muted/30 px-3 py-2 text-xs text-foreground"
-                  >
-                    <option value="PERCENTAGE">Percentage Surcharge / Discount</option>
-                    <option value="FIXED">Fixed Villa Price Override</option>
-                  </select>
-                </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="font-bold text-foreground block mb-1">Property Scope</label>
+                <select
+                  value={ruleForm.propertyId}
+                  onChange={(e) => setRuleForm({ ...ruleForm, propertyId: e.target.value })}
+                  className="w-full rounded-xl border border-border bg-muted/30 px-3 py-2 text-xs text-foreground"
+                >
+                  <option value="all">Both Properties (All)</option>
+                  <option value="ooty-royal-misty">Royal Misty Only</option>
+                  <option value="vc-royal-blossom">Royal Blossom Only</option>
+                </select>
               </div>
+              <div>
+                <label className="font-bold text-foreground block mb-1">Pricing Mode</label>
+                <select
+                  value={ruleForm.ruleType}
+                  onChange={(e) =>
+                    setRuleForm({ ...ruleForm, ruleType: e.target.value as "PERCENTAGE" | "FIXED" })
+                  }
+                  className="w-full rounded-xl border border-border bg-muted/30 px-3 py-2 text-xs text-foreground"
+                >
+                  <option value="PERCENTAGE">Percentage Surcharge / Discount</option>
+                  <option value="FIXED">Fixed Tariff Override</option>
+                </select>
+              </div>
+            </div>
 
-              {newRule.ruleType === "PERCENTAGE" ? (
-                <div>
-                  <label className="font-bold text-foreground block mb-1">
-                    Percentage Adjustment (%):
-                  </label>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="number"
-                      step={5}
-                      required
-                      placeholder="e.g. 25 for +25%, -15 for 15% discount"
-                      value={newRule.percentageChange}
-                      onChange={(e) =>
-                        setNewRule({ ...newRule, percentageChange: Number(e.target.value) || 0 })
-                      }
-                      className="w-full rounded-xl border border-border bg-muted/30 px-3 py-2 text-xs font-bold text-foreground"
-                    />
-                    <span className="font-bold text-muted-foreground">%</span>
-                  </div>
-                  <span className="text-[11px] text-muted-foreground mt-0.5 block">
-                    Use positive numbers for peak increases (e.g. +30%), negative for discounts (e.g. -10%).
-                  </span>
+            {ruleForm.ruleType === "PERCENTAGE" ? (
+              <div>
+                <label className="font-bold text-foreground block mb-1">Percentage Adjustment (%):</label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="number"
+                    step={5}
+                    required
+                    value={ruleForm.percentageChange}
+                    onChange={(e) =>
+                      setRuleForm({ ...ruleForm, percentageChange: Number(e.target.value) || 0 })
+                    }
+                    className="w-full rounded-xl border border-border bg-muted/30 px-3 py-2 text-xs font-bold text-foreground"
+                  />
+                  <span className="font-bold text-muted-foreground">%</span>
                 </div>
-              ) : (
+                <span className="text-[11px] text-muted-foreground mt-0.5 block">
+                  Positive for peak surge (e.g. +30), negative for off-season discount (e.g. -10).
+                </span>
+              </div>
+            ) : (
+              <div className="space-y-3 rounded-xl border border-border bg-muted/20 p-3">
                 <div>
                   <label className="font-bold text-foreground block mb-1">
                     Fixed Entire Villa Night Rate (₹):
@@ -1048,66 +1197,107 @@ export default function RatesPricingTab({ hostHeaders, onRefreshNeeded }: RatesP
                     type="number"
                     step={500}
                     required
-                    placeholder="e.g. 35000"
-                    value={newRule.villaNightOverride}
+                    placeholder="e.g. 24000"
+                    value={ruleForm.villaNightOverride}
                     onChange={(e) =>
-                      setNewRule({ ...newRule, villaNightOverride: e.target.value })
+                      setRuleForm({ ...ruleForm, villaNightOverride: e.target.value })
                     }
-                    className="w-full rounded-xl border border-border bg-muted/30 px-3 py-2 text-xs font-bold text-foreground"
+                    className="w-full rounded-xl border border-border bg-card px-3 py-2 text-xs font-bold text-foreground"
                   />
                 </div>
-              )}
-
-              <div className="grid grid-cols-2 gap-3 pt-1">
-                <div>
-                  <label className="font-bold text-foreground block mb-1">
-                    Min Stay Nights (Optional):
+                <div className="space-y-2">
+                  <label className="font-bold text-muted-foreground block">
+                    Optional Fixed Room Overrides (₹/night):
                   </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {modalRoomTypes.map((rt) => (
+                      <div key={rt.id} className="flex items-center justify-between gap-2 bg-card rounded-lg border border-border px-2.5 py-1.5">
+                        <span className="text-[11px] truncate text-foreground">{rt.label}</span>
+                        <input
+                          type="number"
+                          step={100}
+                          placeholder={`${rt.rate}`}
+                          value={ruleForm.roomRatesOverride[rt.id] || ""}
+                          onChange={(e) =>
+                            setRuleForm({
+                              ...ruleForm,
+                              roomRatesOverride: {
+                                ...ruleForm.roomRatesOverride,
+                                [rt.id]: e.target.value,
+                              },
+                            })
+                          }
+                          className="w-20 rounded border border-border bg-background px-2 py-1 text-right text-[11px] font-bold"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="font-bold text-foreground block mb-1">Min Stay Nights:</label>
+                <input
+                  type="number"
+                  min={1}
+                  placeholder="Optional (e.g. 2)"
+                  value={ruleForm.minNights}
+                  onChange={(e) => setRuleForm({ ...ruleForm, minNights: e.target.value })}
+                  className="w-full rounded-xl border border-border bg-muted/30 px-3 py-2 text-xs text-foreground"
+                />
+              </div>
+              <div className="flex flex-col justify-end pb-2">
+                <label className="flex items-center gap-2 cursor-pointer">
                   <input
-                    type="number"
-                    min={1}
-                    placeholder="e.g. 2 for peak holidays"
-                    value={newRule.minNights}
-                    onChange={(e) => setNewRule({ ...newRule, minNights: e.target.value })}
-                    className="w-full rounded-xl border border-border bg-muted/30 px-3 py-2 text-xs text-foreground"
+                    type="checkbox"
+                    checked={ruleForm.weekendsOnly}
+                    onChange={(e) => setRuleForm({ ...ruleForm, weekendsOnly: e.target.checked })}
+                    className="rounded border-border text-gold"
                   />
-                </div>
-
-                <div className="flex flex-col justify-end pb-2">
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={newRule.weekendsOnly}
-                      onChange={(e) =>
-                        setNewRule({ ...newRule, weekendsOnly: e.target.checked })
-                      }
-                      className="rounded border-border text-gold focus:ring-0"
-                    />
-                    <span className="font-semibold text-foreground">Weekends only in range</span>
-                  </label>
-                </div>
+                  <span className="font-semibold text-foreground">Weekends only in range</span>
+                </label>
               </div>
+            </div>
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-border">
-                <button
-                  type="button"
-                  onClick={() => setShowRuleModal(false)}
-                  className="rounded-full px-4 py-2 text-xs font-semibold text-muted-foreground hover:bg-muted"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={savingRule}
-                  className="rounded-full bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-2 text-xs font-bold shadow-md transition disabled:opacity-50"
-                >
-                  {savingRule ? "Saving..." : "Add Period"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+            <DialogFooter className="pt-3 border-t border-border gap-2">
+              <button
+                type="button"
+                onClick={() => setShowRuleModal(false)}
+                className="rounded-xl border border-border px-4 py-2 text-xs font-semibold text-muted-foreground hover:bg-muted"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={savingRule}
+                className="rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-2 text-xs font-bold shadow-md disabled:opacity-50"
+              >
+                {savingRule ? "Saving..." : ruleForm.id ? "Save Rule" : "Add Period"}
+              </button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Rule Confirmation Dialog */}
+      <AlertDialog open={!!deleteRuleTarget} onOpenChange={(o) => !o && setDeleteRuleTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Seasonal Rule?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to remove &ldquo;{deleteRuleTarget?.name}&rdquo;? Base and weekend pricing will immediately apply for those dates.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDeleteRule} className="bg-destructive text-white hover:bg-destructive/90">
+              Delete Rule
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

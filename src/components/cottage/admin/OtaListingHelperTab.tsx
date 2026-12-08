@@ -29,12 +29,14 @@ import {
   formatINR,
   getProperty,
   todayIST,
+  addDays,
   type PropertyId,
 } from "@/lib/cottage";
 import {
   DEFAULT_PRICING,
   calculateDynamicQuote,
   calculateNightRate,
+  getDayCode,
   getDynamicExtraGuestFee,
   getDynamicExtraMattressFee,
   getDynamicRoomRate,
@@ -58,6 +60,7 @@ import { Label } from "@/components/ui/label";
 
 interface OtaListingHelperTabProps {
   hostHeaders: () => HeadersInit;
+  globalProperty?: "ALL" | PropertyId;
   onNavigateTab?: (tabId: string) => void;
 }
 
@@ -75,12 +78,19 @@ type RateScenario = "weekday" | "weekend" | string; // string = seasonalRule.id
 
 export function OtaListingHelperTab({
   hostHeaders,
+  globalProperty = "ALL",
   onNavigateTab,
 }: OtaListingHelperTabProps) {
   const { toast } = useToast();
 
   const [activeProperty, setActiveProperty] =
-    useState<PropertyId>("ooty-royal-misty");
+    useState<PropertyId>(globalProperty === "ALL" ? "ooty-royal-misty" : globalProperty);
+
+  useEffect(() => {
+    if (globalProperty !== "ALL") {
+      setActiveProperty(globalProperty);
+    }
+  }, [globalProperty]);
   const [selectedPlatformId, setSelectedPlatformId] =
     useState<OtaPlatformId>("AGODA");
   const [subTab, setSubTab] = useState<HelperSubTab>("calculator");
@@ -263,8 +273,21 @@ export function OtaListingHelperTab({
       return { rate: base, scenarioLabel: "Standard Weekday" };
     }
 
+    // If rule is weekendsOnly, pick the first matching weekend date inside [startDate, endDate]
+    let sampleDate = matchedRule.startDate;
+    if (matchedRule.weekendsOnly) {
+      let cur = matchedRule.startDate;
+      for (let i = 0; i < 7 && cur <= matchedRule.endDate; i++) {
+        if (curPricing.weekendDays.includes(getDayCode(cur))) {
+          sampleDate = cur;
+          break;
+        }
+        cur = addDays(cur, 1);
+      }
+    }
+
     const breakdown = calculateNightRate(
-      matchedRule.startDate,
+      sampleDate,
       mode,
       roomTypeId,
       activeProperty,

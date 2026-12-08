@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { toISODate, eachNight, todayIST, getProperty, type PropertyId } from "@/lib/cottage";
+import { syncChannelFeeds } from "@/lib/channelSync";
 
 export const dynamic = "force-dynamic";
 
@@ -13,8 +14,20 @@ export async function GET(req: NextRequest) {
     const prop = getProperty(propertyId);
     const roomsTotal = prop.bedrooms;
 
+    // Auto-sync any active OTA channel feeds that haven't synced in the last 15 minutes
+    // Bounded to 3.5s so availability checks remain fast even if an external OTA is slow.
+    await Promise.race([
+      syncChannelFeeds({ onlyIfStaleMinutes: 15 }).catch((err) =>
+        console.error("Background channel sync error:", err)
+      ),
+      new Promise((resolve) => setTimeout(resolve, 3500)),
+    ]);
+
     const [blocked, bookings] = await Promise.all([
-      db.blockedDate.findMany({ select: { date: true } }),
+      db.blockedDate.findMany({
+        where: { propertyId: { in: ["all", propertyId] } },
+        select: { date: true },
+      }),
       db.booking.findMany({
         where: {
           status: "CONFIRMED",

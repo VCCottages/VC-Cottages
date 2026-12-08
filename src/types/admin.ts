@@ -11,6 +11,8 @@ export type AdminBooking = {
   checkOut: string;
   nights: number;
   guests: number;
+  baseAmount?: number;
+  extraGuestFee?: number;
   totalAmount: number;
   paymentPlan: string;
   amountPaid: number;
@@ -25,14 +27,75 @@ export type AdminBooking = {
   cancellationReason?: string | null;
   cancelledAt?: string | null;
   specialRequests: string | null;
+  internalNotes?: string | null;
+  checkedInAt?: string | null;
+  checkedOutAt?: string | null;
   reviewEmailSentAt?: string | null;
   createdAt: string;
 };
 
 export type BlockedDateRecord = {
   id: string;
+  propertyId?: string;
   date: string;
   reason: string | null;
+  createdAt?: string;
+};
+
+export type AdminInquiry = {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  message: string;
+  status: string;
+  createdAt: string;
+};
+
+export type AdminUploadItem = {
+  id: string;
+  url: string;
+  fileKey?: string;
+  caption: string | null;
+  guestName: string | null;
+  size?: number | null;
+  status?: string;
+  createdAt: string;
+};
+
+export type AdminReview = {
+  id: string;
+  propertyId?: string | null;
+  name: string;
+  city?: string | null;
+  rating: number;
+  text: string;
+  stayType?: string | null;
+  stayDate?: string | null;
+  avatarHue?: number;
+  status: string;
+  postedToGoogle: boolean;
+  source: string;
+  helpfulCount: number;
+  isFeatured?: boolean;
+  hostReply?: string | null;
+  repliedAt?: string | null;
+  createdAt: string;
+};
+
+export type AdminPushDevice = {
+  id: string;
+  userAgent: string | null;
+  endpointPreview: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type EmailHealthStatus = {
+  configured: boolean;
+  smtpHost: string | null;
+  smtpUserMasked: string | null;
+  fromEmail: string;
 };
 
 export type ChannelPlatform =

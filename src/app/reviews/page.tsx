@@ -6,14 +6,14 @@ import Lightbox from "@/components/cottage/Lightbox";
 import ReviewsView from "@/components/cottage/views/ReviewsView";
 
 export const metadata: Metadata = {
-  title: "Guest Reviews & Ratings (4.88★)",
+  title: "Guest Reviews & Stories",
   description:
-    "Read 96+ verified guest reviews for VC Cottages hill retreats in Coonoor, Nilgiris. Homely stay, peaceful vibes, and misty valley views with 4.88/5 guest rating.",
+    "Read verified guest reviews and stories for VC Cottages hill retreats in Coonoor, Nilgiris. Homely stay, peaceful vibes, and misty valley views.",
   alternates: { canonical: "/reviews" },
   openGraph: {
-    title: "Guest Reviews & Ratings (4.88★) — VC Cottages Coonoor",
+    title: "Guest Reviews & Stories — VC Cottages Coonoor",
     description:
-      "Read 96+ verified guest reviews for VC Cottages hill retreats in Coonoor. 4.88/5 guest rating.",
+      "Read verified guest reviews for VC Cottages hill retreats in Coonoor, The Nilgiris.",
     url: "/reviews",
   },
 };

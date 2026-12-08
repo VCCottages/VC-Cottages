@@ -9,7 +9,6 @@ import {
   PHOTOS,
   AMENITIES,
   HIGHLIGHTS,
-  REVIEWS,
   PRICING,
   formatINR,
   formatDateShort,
@@ -55,14 +54,15 @@ type Availability = { roomUnavailable: string[]; villaUnavailable: string[] };
 export default function CottageView() {
   const {
     setView, setDraft, draft, openLightbox, setLightboxPhotos, selectedPropertyId, setSelectedProperty,
-    pricingConfig, seasonalRules, fetchPricing,
+    pricingConfig, seasonalRules, fetchPricing, reviews, reviewStats, fetchReviews,
   } = useStore();
   const current = getProperty(selectedPropertyId);
   const other = PROPERTIES.find((p) => p.id !== selectedPropertyId) || PROPERTIES[0];
 
   useEffect(() => {
     fetchPricing();
-  }, [fetchPricing]);
+    fetchReviews();
+  }, [fetchPricing, fetchReviews]);
 
   const [roomUnavail, setRoomUnavail] = useState<Set<string>>(new Set());
   const [villaUnavail, setVillaUnavail] = useState<Set<string>>(new Set());
@@ -222,7 +222,10 @@ export default function CottageView() {
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1 rounded-full bg-pine-soft px-3 py-1 text-xs font-semibold text-pine">
-                  <BadgeCheck className="h-3.5 w-3.5" /> Guest favourite · {current.rating}/5
+                  <BadgeCheck className="h-3.5 w-3.5" />{" "}
+                  {reviewStats && reviewStats.total > 0
+                    ? `Guest favourite · ${reviewStats.average.toFixed(1)}/5`
+                    : "Direct Boutique Retreat"}
                 </span>
                 <span className="inline-flex items-center gap-1 rounded-full bg-ember-soft px-3 py-1 text-xs font-semibold text-ember">
                   <Leaf className="h-3.5 w-3.5" /> {current.propertyType}
@@ -235,7 +238,9 @@ export default function CottageView() {
                 <span className="inline-flex items-center gap-1">
                   <MapPin className="h-4 w-4" /> {current.location}
                 </span>
-                <RatingBadge rating={current.rating} reviewCount={current.reviewCount} />
+                {reviewStats && reviewStats.total > 0 && (
+                  <RatingBadge rating={reviewStats.average} reviewCount={reviewStats.total} />
+                )}
               </p>
             </div>
             <div className="flex items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3 shrink-0">
@@ -455,11 +460,18 @@ export default function CottageView() {
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 w-full max-w-full min-w-0">
               <div>
                 <h2 className="font-display text-xl sm:text-2xl font-semibold text-bark">
-                  <Stars rating={5} className="mr-2 inline-flex" />
-                  {current.rating} · {current.reviewCount} reviews
+                  {reviewStats && reviewStats.total > 0 ? (
+                    <>
+                      <Stars rating={reviewStats.average} className="mr-2 inline-flex" />
+                      {reviewStats.average.toFixed(1)} · {reviewStats.total}{" "}
+                      {reviewStats.total === 1 ? "review" : "reviews"}
+                    </>
+                  ) : (
+                    "Guest reviews"
+                  )}
                 </h2>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  Google Maps verified ratings &amp; guest feedback
+                  Verified guest feedback &amp; Google Maps reviews
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -477,35 +489,40 @@ export default function CottageView() {
                 >
                   Review on Google ↗
                 </a>
-                <span className="w-full sm:w-auto justify-center inline-flex items-center gap-1.5 rounded-full bg-pine-soft px-3 py-1 text-xs font-semibold text-pine">
-                  <Flame className="h-3.5 w-3.5" /> Booked {current.bookedTimesThisMonth}× this month
-                </span>
               </div>
             </div>
-            <div className="mt-5 sm:mt-6 grid gap-4 sm:gap-5 sm:grid-cols-2 w-full max-w-full min-w-0">
-              {(showAllReviews ? REVIEWS : REVIEWS.slice(0, 4)).map((r) => (
-                <figure key={r.name} className="rounded-2xl border border-border bg-card p-4 sm:p-6 shadow-2xs w-full max-w-full min-w-0">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <span
-                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white shadow-2xs"
-                        style={{ backgroundColor: `hsl(${r.avatarHue} 55% 38%)` }}
-                      >
-                        {r.name.charAt(0)}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-bold text-foreground truncate">{r.name}</p>
-                        <p className="text-xs text-muted-foreground truncate">{r.city} · {r.date}</p>
+            {reviews.length === 0 ? (
+              <div className="mt-5 rounded-2xl border border-dashed border-border bg-card p-6 text-center text-xs text-muted-foreground">
+                No guest reviews recorded yet — be the first to share your experience after your stay.
+              </div>
+            ) : (
+              <div className="mt-5 sm:mt-6 grid gap-4 sm:gap-5 sm:grid-cols-2 w-full max-w-full min-w-0">
+                {(showAllReviews ? reviews : reviews.slice(0, 4)).map((r) => (
+                  <figure key={r.id} className="rounded-2xl border border-border bg-card p-4 sm:p-6 shadow-2xs w-full max-w-full min-w-0">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <span
+                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white shadow-2xs"
+                          style={{ backgroundColor: `hsl(${r.avatarHue ?? 35} 55% 38%)` }}
+                        >
+                          {r.name.charAt(0).toUpperCase()}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-bold text-foreground truncate">{r.name}</p>
+                          <p className="text-xs text-muted-foreground truncate">
+                            {[r.city, r.stayDate].filter(Boolean).join(" · ") || "Verified Stay"}
+                          </p>
+                        </div>
                       </div>
+                      <Stars rating={r.rating} />
                     </div>
-                    <Stars rating={r.rating} />
-                  </div>
-                  <blockquote className="mt-3 sm:mt-4 text-xs sm:text-sm leading-relaxed text-foreground/85 border-l-2 border-gold/40 pl-3 italic break-words">
-                    “{r.text}”
-                  </blockquote>
-                </figure>
-              ))}
-            </div>
+                    <blockquote className="mt-3 sm:mt-4 text-xs sm:text-sm leading-relaxed text-foreground/85 border-l-2 border-gold/40 pl-3 italic break-words">
+                      “{r.text}”
+                    </blockquote>
+                  </figure>
+                ))}
+              </div>
+            )}
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <button
                 onClick={() => setView("reviews")}
@@ -557,11 +574,13 @@ export default function CottageView() {
                 <span className="font-semibold text-ember">
                   {formatDateShort(draft.checkIn)} → {formatDateShort(draft.checkOut)} ({nightsBetween(draft.checkIn, draft.checkOut)}n)
                 </span>
-              ) : (
+              ) : reviewStats && reviewStats.total > 0 ? (
                 <>
-                  <Stars rating={current.rating} className="mr-1 inline-flex [&_svg]:h-3 [&_svg]:w-3" />
-                  {current.reviewCount} reviews
+                  <Stars rating={reviewStats.average} className="mr-1 inline-flex [&_svg]:h-3 [&_svg]:w-3" />
+                  {reviewStats.total} {reviewStats.total === 1 ? "review" : "reviews"}
                 </>
+              ) : (
+                "Complimentary breakfast included"
               )}
             </p>
           </div>
@@ -589,7 +608,7 @@ function BookingWidget({
   unavailable: Set<string>;
   loading: boolean;
 }) {
-  const { draft, setDraft, setView, pricingConfig, seasonalRules } = useStore();
+  const { draft, setDraft, setView, pricingConfig, seasonalRules, reviewStats } = useStore();
   const [openCal, setOpenCal] = useState(false);
   const [openGuests, setOpenGuests] = useState(false);
   const mode: BookingMode = draft.mode;
@@ -632,10 +651,12 @@ function BookingWidget({
             / {mode === "room" ? "room" : "villa"} · night
           </span>
         </p>
-        <span className="inline-flex items-center gap-1 text-sm">
-          <span className="font-semibold">★ {property.rating}</span>
-          <span className="text-muted-foreground">· {property.reviewCount}</span>
-        </span>
+        {reviewStats && reviewStats.total > 0 && (
+          <span className="inline-flex items-center gap-1 text-sm">
+            <span className="font-semibold">★ {reviewStats.average.toFixed(1)}</span>
+            <span className="text-muted-foreground">· {reviewStats.total}</span>
+          </span>
+        )}
       </div>
 
       {/* mode switch */}

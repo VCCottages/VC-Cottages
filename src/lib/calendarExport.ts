@@ -67,6 +67,7 @@ export async function buildPropertyCalendarResponse(
         },
       }),
       db.blockedDate.findMany({
+        where: { propertyId: { in: ["all", propertyId] } },
         select: {
           date: true,
           reason: true,

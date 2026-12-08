@@ -68,7 +68,7 @@ const DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
 export default function BookingView() {
   const {
     draft, setDraft, resetDraft, setView, selectedPropertyId, setSelectedProperty,
-    pricingConfig, seasonalRules, fetchPricing,
+    pricingConfig, seasonalRules, fetchPricing, reviewStats, fetchReviews,
   } = useStore();
   const { toast } = useToast();
   const { data: session } = useSession();
@@ -77,7 +77,8 @@ export default function BookingView() {
 
   useEffect(() => {
     fetchPricing();
-  }, [fetchPricing]);
+    fetchReviews();
+  }, [fetchPricing, fetchReviews]);
   const [step, setStep] = useState<Step>(1);
   const [roomUnavail, setRoomUnavail] = useState<Set<string>>(new Set());
   const [villaUnavail, setVillaUnavail] = useState<Set<string>>(new Set());
@@ -1516,7 +1517,7 @@ export default function BookingView() {
                         <div>
                           <p className="font-semibold text-bark">WhatsApp Concierge Within 1 Hour</p>
                           <p className="text-xs text-muted-foreground mt-0.5">
-                            We&apos;ll send you the exact location map pin, caretaker Murugan&apos;s direct number, and check-in details.
+                            We&apos;ll send you the exact location map pin, our caretaker&apos;s direct number, and check-in details.
                           </p>
                         </div>
                       </div>
@@ -1611,11 +1612,20 @@ export default function BookingView() {
         <aside className={cn("w-full max-w-full min-w-0 lg:sticky lg:top-24 lg:self-start", step === 4 && "hidden")}>
           <div className="rounded-2xl border border-border bg-card p-4 sm:p-6 shadow-sm w-full max-w-full min-w-0">
             <div className="flex items-center gap-4">
-              <span className="text-sm">
-                <Stars rating={currentProperty.rating} className="mr-1.5 inline-flex [&_svg]:h-3.5 [&_svg]:w-3.5" />
-                <strong>{currentProperty.rating}</strong>
-                <span className="text-muted-foreground"> · {currentProperty.reviewCount} reviews</span>
-              </span>
+              {reviewStats && reviewStats.total > 0 ? (
+                <span className="text-sm">
+                  <Stars rating={reviewStats.average} className="mr-1.5 inline-flex [&_svg]:h-3.5 [&_svg]:w-3.5" />
+                  <strong>{reviewStats.average.toFixed(1)}</strong>
+                  <span className="text-muted-foreground">
+                    {" "}
+                    · {reviewStats.total} {reviewStats.total === 1 ? "review" : "reviews"}
+                  </span>
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                  <ShieldCheck className="h-3.5 w-3.5" /> Direct Booking · Best Rate Guaranteed
+                </span>
+              )}
             </div>
             <div className="mt-3 rounded-xl bg-sand/60 p-4 text-sm">
               <p className="font-display text-base font-semibold text-bark">{currentProperty.name}</p>

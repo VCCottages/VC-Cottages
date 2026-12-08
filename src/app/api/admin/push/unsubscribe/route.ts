@@ -9,15 +9,18 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const endpoint = String(body.endpoint || "");
+    const id = body.id ? String(body.id) : "";
+    const endpoint = body.endpoint ? String(body.endpoint) : "";
 
-    if (!endpoint) {
-      return NextResponse.json({ error: "Endpoint is required." }, { status: 400 });
+    if (!id && !endpoint) {
+      return NextResponse.json({ error: "Device ID or endpoint is required." }, { status: 400 });
     }
 
-    await db.pushSubscription.deleteMany({
-      where: { endpoint },
-    });
+    if (id) {
+      await db.pushSubscription.deleteMany({ where: { id } });
+    } else {
+      await db.pushSubscription.deleteMany({ where: { endpoint } });
+    }
 
     return NextResponse.json({ success: true });
   } catch (error) {

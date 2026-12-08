@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useMemo } from "react";
 import { useToast } from "@/hooks/use-toast";
+import { useStore } from "@/lib/store";
 import { Stars } from "../Stars";
 import { COTTAGE } from "@/lib/cottage";
 import {
@@ -169,8 +170,9 @@ export default function ReviewsView() {
         });
         setIsModalOpen(false);
         setSubmittedReview(data.review);
-        // Refresh list
+        // Refresh list & sync shared store
         fetchReviews();
+        useStore.getState().fetchReviews(true);
         // Reset inputs
         setName("");
         setCity("");
@@ -320,17 +322,25 @@ export default function ReviewsView() {
             {/* Left Score Block */}
             <div className="flex flex-col items-center justify-center border-b border-border/80 pb-6 text-center md:col-span-5 md:border-b-0 md:border-r md:pb-0 md:pr-8">
               <span className="font-display text-6xl font-bold tracking-tight text-foreground sm:text-7xl">
-                {stats?.average?.toFixed(1) || COTTAGE.rating.toFixed(1)}
+                {stats && stats.total > 0 ? stats.average.toFixed(1) : "—"}
               </span>
               <div className="mt-2.5">
-                <Stars rating={stats?.average || COTTAGE.rating} className="[&_svg]:h-6 [&_svg]:w-6" />
+                <Stars rating={stats?.average ?? 0} className="[&_svg]:h-6 [&_svg]:w-6" />
               </div>
               <p className="mt-2 text-sm font-semibold text-foreground/80">
-                {stats?.average?.toFixed(1) || COTTAGE.rating.toFixed(1)} out of 5 · {stats?.historicalTotal || COTTAGE.reviewCount} Happy Stays
+                {stats && stats.total > 0
+                  ? `${stats.average.toFixed(1)} out of 5 · ${stats.total} Verified ${stats.total === 1 ? "Review" : "Reviews"}`
+                  : "No verified reviews yet"}
               </p>
-              <div className="mt-3.5 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3.5 py-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                <CheckCircle2 className="h-3.5 w-3.5" /> 98% recommended by travelers
-              </div>
+              {stats && stats.total > 0 && (
+                <div className="mt-3.5 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3.5 py-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                  <CheckCircle2 className="h-3.5 w-3.5" />{" "}
+                  {Math.round(
+                    (reviews.filter((r) => r.rating >= 4).length / Math.max(1, reviews.length)) * 100
+                  )}
+                  % recommended by travelers
+                </div>
+              )}
             </div>
 
             {/* Right Breakdown Progress Bars */}
@@ -339,9 +349,9 @@ export default function ReviewsView() {
                 Rating Breakdown
               </h3>
               {[5, 4, 3, 2, 1].map((s) => {
-                const count = stats?.distribution?.[s] || (s === 5 ? 5 : s === 4 ? 1 : 0);
-                const total = stats?.total || 6;
-                const pct = Math.round((count / total) * 100);
+                const count = stats?.distribution?.[s] ?? 0;
+                const total = stats?.total ?? 0;
+                const pct = total > 0 ? Math.round((count / total) * 100) : 0;
                 return (
                   <div key={s} className="flex items-center gap-3 text-xs sm:text-sm">
                     <span className="flex w-12 items-center gap-1 font-semibold text-foreground">
@@ -367,22 +377,22 @@ export default function ReviewsView() {
             <div className="rounded-xl bg-muted/40 p-3">
               <Mountain className="mx-auto h-4 w-4 text-gold mb-1" />
               <p className="text-xs font-semibold text-foreground">Hill &amp; Tea Views</p>
-              <p className="text-[11px] text-muted-foreground">5.0 / 5.0 Rating</p>
+              <p className="text-[11px] text-muted-foreground">Private mountain balconies</p>
             </div>
             <div className="rounded-xl bg-muted/40 p-3">
               <Coffee className="mx-auto h-4 w-4 text-gold mb-1" />
               <p className="text-xs font-semibold text-foreground">Breakfast &amp; Chai</p>
-              <p className="text-[11px] text-muted-foreground">4.9 / 5.0 Rating</p>
+              <p className="text-[11px] text-muted-foreground">Complimentary home kitchen</p>
             </div>
             <div className="rounded-xl bg-muted/40 p-3">
               <Flame className="mx-auto h-4 w-4 text-gold mb-1" />
               <p className="text-xs font-semibold text-foreground">Bonfire Evenings</p>
-              <p className="text-[11px] text-muted-foreground">5.0 / 5.0 Rating</p>
+              <p className="text-[11px] text-muted-foreground">Outdoor hearth &amp; sit-out</p>
             </div>
             <div className="rounded-xl bg-muted/40 p-3">
               <Heart className="mx-auto h-4 w-4 text-gold mb-1" />
               <p className="text-xs font-semibold text-foreground">Warm Hospitality</p>
-              <p className="text-[11px] text-muted-foreground">5.0 / 5.0 Rating</p>
+              <p className="text-[11px] text-muted-foreground">On-site Reception desk</p>
             </div>
           </div>
         </div>
@@ -463,7 +473,7 @@ export default function ReviewsView() {
                   : "bg-card border border-border text-muted-foreground hover:text-foreground hover:bg-muted"
               )}
             >
-              Google Reviews ({stats?.googleCount || 6})
+              Google Reviews ({stats?.googleCount ?? 0})
             </button>
           </div>
 
@@ -675,7 +685,7 @@ export default function ReviewsView() {
                   <input
                     type="text"
                     required
-                    placeholder="e.g. Priya Sharma"
+                    placeholder="Your full name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     className="mt-1.5 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-gold focus:outline-none focus:ring-1 focus:ring-gold"
@@ -735,7 +745,7 @@ export default function ReviewsView() {
                 <textarea
                   required
                   rows={4}
-                  placeholder="What made your stay special? (The misty morning views, bonfire evening, Nilgiris tea, home-cooked breakfast, or caretaker Murugan's hospitality?)"
+                  placeholder="What made your stay special? (The misty morning views, bonfire evening, Nilgiris tea, home-cooked breakfast, or our team's hospitality?)"
                   value={reviewText}
                   onChange={(e) => setReviewText(e.target.value)}
                   className="mt-1.5 w-full rounded-xl border border-border bg-background p-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-gold focus:outline-none focus:ring-1 focus:ring-gold"

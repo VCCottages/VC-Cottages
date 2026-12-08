@@ -76,8 +76,8 @@ export async function POST(req: NextRequest) {
     if (!hostUser && checkIn <= today) {
       return NextResponse.json({ error: "Check-in must be a future date." }, { status: 400 });
     }
-    if (hostUser && checkIn < today) {
-      return NextResponse.json({ error: "Check-in date cannot be in the past." }, { status: 400 });
+    if (hostUser && checkIn < "2020-01-01") {
+      return NextResponse.json({ error: "Check-in date is out of range." }, { status: 400 });
     }
     const nights = nightsBetween(checkIn, checkOut);
     if (nights < minNightsFor(mode, propertyId) || nights > prop.maxNights) {
@@ -89,17 +89,23 @@ export async function POST(req: NextRequest) {
 
     // per-night inventory and dynamic pricing data for this property
     const [blocked, bookings, dbPricing, seasonalRules] = await Promise.all([
-      db.blockedDate.findMany({ select: { date: true } }),
+      db.blockedDate.findMany({
+        where: { propertyId: { in: ["all", propertyId] } },
+        select: { date: true },
+      }),
       db.booking.findMany({
         where: { status: "CONFIRMED", checkOut: { gte: checkIn }, checkIn: { lte: checkOut } },
-        select: { mode: true, roomType: true, checkIn: true, checkOut: true },
+        select: { mode: true, roomType: true, checkIn: true, checkOut: true, propertyId: true, confirmationCode: true },
       }),
       db.propertyPricing.findUnique({ where: { propertyId } }),
       db.seasonalRule.findMany({ where: { isActive: true } }),
     ]);
 
     const propBookings = bookings.filter((b) => {
-      const isBlossom = b.roomType?.includes("Royal Blossom");
+      if (b.propertyId) return b.propertyId === propertyId;
+      const isBlossom =
+        b.roomType?.includes("Royal Blossom") ||
+        b.confirmationCode?.includes("-RB-");
       return propertyId === "vc-royal-blossom" ? isBlossom : !isBlossom;
     });
 
@@ -248,6 +254,18 @@ export async function POST(req: NextRequest) {
     const amountDue = Math.max(0, totalAmount - amountPaid);
     const source = hostUser && body.source ? String(body.source).toUpperCase() : "DIRECT";
     const paymentStatus = hostUser && body.paymentStatus ? String(body.paymentStatus).toUpperCase() : "PENDING";
+    const externalBookingId =
+      hostUser && typeof body.externalBookingId === "string" && body.externalBookingId.trim()
+        ? body.externalBookingId.trim().slice(0, 80)
+        : null;
+    const channelCommission =
+      hostUser && body.channelCommission !== undefined && Number(body.channelCommission) >= 0
+        ? Math.round(Number(body.channelCommission))
+        : 0;
+    const internalNotes =
+      hostUser && typeof body.internalNotes === "string" && body.internalNotes.trim()
+        ? body.internalNotes.trim().slice(0, 1000)
+        : null;
 
     const prefix = propertyId === "vc-royal-blossom" ? "VC-RB" : "VC-RM";
     const confirmationCode = `${prefix}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
@@ -256,13 +274,6 @@ export async function POST(req: NextRequest) {
       mode === "room"
         ? `${roomType ? roomType.label : "Bedroom"} · ${prop.shortName}`
         : `Entire Villa · ${prop.name}`;
-
-    const enrichedRequests = [
-      specialRequests,
-      `Property: ${prop.name}`,
-    ]
-      .filter(Boolean)
-      .join(" | ");
 
     const booking = await db.booking.create({
       data: {
@@ -287,7 +298,10 @@ export async function POST(req: NextRequest) {
         paymentStatus,
         status: "CONFIRMED",
         source,
-        specialRequests: enrichedRequests || null,
+        externalBookingId,
+        channelCommission,
+        specialRequests: specialRequests || null,
+        internalNotes,
       },
     });
 
@@ -343,13 +357,19 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       booking: {
+        id: booking.id,
         confirmationCode: booking.confirmationCode,
+        propertyId: booking.propertyId,
         mode: booking.mode,
         roomType: booking.roomType,
         guestName: booking.guestName,
+        guestEmail: booking.guestEmail,
+        guestPhone: booking.guestPhone,
         checkIn: booking.checkIn,
         checkOut: booking.checkOut,
         guests: booking.guests,
+        baseAmount: booking.baseAmount,
+        extraGuestFee: booking.extraGuestFee,
         totalAmount: booking.totalAmount,
         nights: booking.nights,
         paymentPlan: booking.paymentPlan,
@@ -357,7 +377,16 @@ export async function POST(req: NextRequest) {
         amountDue: booking.amountDue,
         upiRef: booking.upiRef,
         paymentStatus: booking.paymentStatus,
+        status: booking.status,
+        source: booking.source,
+        externalBookingId: booking.externalBookingId,
+        channelCommission: booking.channelCommission,
         specialRequests: booking.specialRequests,
+        internalNotes: booking.internalNotes,
+        checkedInAt: booking.checkedInAt,
+        checkedOutAt: booking.checkedOutAt,
+        reviewEmailSentAt: booking.reviewEmailSentAt,
+        createdAt: booking.createdAt,
       },
     });
   } catch (e) {

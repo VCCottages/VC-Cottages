@@ -8,8 +8,22 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { formatINR, formatDateShort } from "@/lib/cottage";
-import { Phone, MessageSquare, Mail, Printer, CheckCircle2, Clock, XCircle, Share2, Copy, Check } from "lucide-react";
+import { formatINR, formatDateShort, COTTAGE, getProperty } from "@/lib/cottage";
+import {
+  Phone,
+  MessageSquare,
+  Mail,
+  Printer,
+  CheckCircle2,
+  Clock,
+  Copy,
+  Check,
+  Edit3,
+  Star,
+  Loader2,
+  LogIn,
+  LogOut,
+} from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
@@ -22,6 +36,10 @@ interface BookingVoucherDialogProps {
   onOpenChange: (open: boolean) => void;
   onVerifyPayment?: (id: string) => void;
   onCancelClick?: (booking: AdminBooking) => void;
+  onEditClick?: (booking: AdminBooking) => void;
+  onQuickWhatsApp?: (booking: AdminBooking) => void;
+  onSendReviewEmail?: (booking: AdminBooking) => Promise<void>;
+  onToggleCheckInOut?: (booking: AdminBooking, action: "checkin" | "checkout") => Promise<void>;
 }
 
 export function BookingVoucherDialog({
@@ -30,13 +48,20 @@ export function BookingVoucherDialog({
   onOpenChange,
   onVerifyPayment,
   onCancelClick,
+  onEditClick,
+  onQuickWhatsApp,
+  onSendReviewEmail,
+  onToggleCheckInOut,
 }: BookingVoucherDialogProps) {
   const { toast } = useToast();
   const [copied, setCopied] = useState(false);
+  const [sendingReview, setSendingReview] = useState(false);
+  const [updatingStayState, setUpdatingStayState] = useState(false);
 
   if (!booking) return null;
 
   const cleanPhone = booking.guestPhone.replace(/[^\d+]/g, "");
+  const prop = getProperty(booking.propertyId);
 
   const handleCopyCode = () => {
     navigator.clipboard.writeText(booking.confirmationCode);
@@ -45,34 +70,74 @@ export function BookingVoucherDialog({
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const getWhatsAppLink = () => {
-    const text = encodeURIComponent(
-      `Hello ${booking.guestName}, greetings from VC Cottages, Coonoor!\n\nRegarding your stay booking (Code: ${booking.confirmationCode}):\nDates: ${formatDateShort(booking.checkIn)} to ${formatDateShort(booking.checkOut)} (${booking.nights} nights)\nStay: ${booking.mode === "VILLA" ? "Entire Stone Villa" : booking.roomType || "Private Room"}\nAdults: ${booking.guests} pax\n\nPlease let us know your estimated arrival time so we can have your rooms prepared warmly. Have a safe journey to the Nilgiris!`
-    );
-    return `https://wa.me/${cleanPhone}?text=${text}`;
+  const handlePrint = () => {
+    document.body.classList.add("printing-voucher");
+    setTimeout(() => {
+      window.print();
+      setTimeout(() => {
+        document.body.classList.remove("printing-voucher");
+      }, 300);
+    }, 50);
   };
+
+  const handleReviewEmail = async () => {
+    if (!onSendReviewEmail) return;
+    setSendingReview(true);
+    try {
+      await onSendReviewEmail(booking);
+    } finally {
+      setSendingReview(false);
+    }
+  };
+
+  const handleCheckAction = async (action: "checkin" | "checkout") => {
+    if (!onToggleCheckInOut) return;
+    setUpdatingStayState(true);
+    try {
+      await onToggleCheckInOut(booking, action);
+    } finally {
+      setUpdatingStayState(false);
+    }
+  };
+
+  const createdDateStr = booking.createdAt
+    ? new Date(booking.createdAt).toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : "Just now";
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent
+        data-voucher-print-portal="true"
+        className="max-w-2xl max-h-[90vh] overflow-y-auto print:max-h-none print:overflow-visible"
+      >
         <DialogHeader className="border-b border-border pb-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-3">
               <img src="/images/logo/vc-logo.svg" alt="VC Cottages" className="h-10 w-auto" />
               <div>
-                <DialogTitle className="font-display text-xl text-foreground">Reservation Voucher</DialogTitle>
+                <DialogTitle className="font-display text-xl text-foreground">
+                  Reservation Voucher
+                </DialogTitle>
                 <DialogDescription className="text-xs text-muted-foreground">
-                  VC Cottages · Bengal 7 Acre, Coonoor, Nilgiris
+                  {prop.name} · {prop.location}
                 </DialogDescription>
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 flex-wrap">
+            <div className="flex items-center gap-1.5 flex-wrap justify-end">
               <PlatformBadge source={booking.source} />
               <span
                 className={cn(
                   "rounded-full px-3 py-1 text-xs font-bold",
-                  booking.status === "CONFIRMED" ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : "bg-rose-500/15 text-rose-700"
+                  booking.status === "CONFIRMED"
+                    ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                    : "bg-rose-500/15 text-rose-700 dark:text-rose-300"
                 )}
               >
                 {booking.status}
@@ -85,12 +150,15 @@ export function BookingVoucherDialog({
           {/* Top Banner: Guest & Code */}
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-sand/40 dark:bg-sand/10 p-4 border border-border">
             <div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Confirmation Code</span>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                Confirmation Code
+              </span>
               <div className="flex items-center gap-2 mt-0.5">
                 <span className="font-mono text-xl font-bold text-ember">{booking.confirmationCode}</span>
                 <button
+                  type="button"
                   onClick={handleCopyCode}
-                  className="rounded-md p-1 text-muted-foreground hover:bg-sand transition"
+                  className="no-print rounded-md p-1 text-muted-foreground hover:bg-sand transition"
                   title="Copy code"
                 >
                   {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
@@ -99,55 +167,121 @@ export function BookingVoucherDialog({
             </div>
 
             {/* Quick Contact Buttons */}
-            <div className="flex flex-wrap items-center gap-2">
-              <a
-                href={`tel:${cleanPhone}`}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2 text-xs font-semibold text-foreground hover:bg-sand transition"
-              >
-                <Phone className="h-3.5 w-3.5" /> Call
-              </a>
-              <a
-                href={getWhatsAppLink()}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-700 transition"
-              >
-                <MessageSquare className="h-3.5 w-3.5" /> WhatsApp
-              </a>
-              <a
-                href={`mailto:${booking.guestEmail}`}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2 text-xs font-semibold text-foreground hover:bg-sand transition"
-              >
-                <Mail className="h-3.5 w-3.5" /> Email
-              </a>
+            <div className="no-print flex flex-wrap items-center gap-2">
+              {cleanPhone.length >= 6 && (
+                <>
+                  <a
+                    href={`tel:${cleanPhone}`}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2 text-xs font-semibold text-foreground hover:bg-sand transition"
+                  >
+                    <Phone className="h-3.5 w-3.5" /> Call
+                  </a>
+                  {onQuickWhatsApp && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onOpenChange(false);
+                        onQuickWhatsApp(booking);
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-700 transition"
+                    >
+                      <MessageSquare className="h-3.5 w-3.5" /> WhatsApp
+                    </button>
+                  )}
+                </>
+              )}
+              {booking.guestEmail && !booking.guestEmail.endsWith("@direct.vccottages.com") && (
+                <a
+                  href={`mailto:${booking.guestEmail}`}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2 text-xs font-semibold text-foreground hover:bg-sand transition"
+                >
+                  <Mail className="h-3.5 w-3.5" /> Email
+                </a>
+              )}
             </div>
           </div>
 
-          {/* Guest and Stay Details Grid */}
+          {/* Front Desk Stay Status Strip */}
+          {booking.status === "CONFIRMED" && onToggleCheckInOut && (
+            <div className="no-print flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-muted/30 px-4 py-2.5 text-xs">
+              <div className="flex items-center gap-2">
+                <span className="font-semibold text-foreground">Front Desk Status:</span>
+                {booking.checkedOutAt ? (
+                  <span className="rounded-full bg-slate-500/15 px-2.5 py-0.5 text-[11px] font-bold text-foreground">
+                    Checked Out
+                  </span>
+                ) : booking.checkedInAt ? (
+                  <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                    Checked In (In-House)
+                  </span>
+                ) : (
+                  <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-bold text-amber-700 dark:text-amber-300">
+                    Awaiting Arrival
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={updatingStayState}
+                  onClick={() => handleCheckAction("checkin")}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition",
+                    booking.checkedInAt
+                      ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                      : "border-border bg-background hover:bg-sand"
+                  )}
+                >
+                  <LogIn className="h-3 w-3" />
+                  {booking.checkedInAt ? "Checked In ✓" : "Mark Checked In"}
+                </button>
+                <button
+                  type="button"
+                  disabled={updatingStayState}
+                  onClick={() => handleCheckAction("checkout")}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition",
+                    booking.checkedOutAt
+                      ? "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                      : "border-border bg-background hover:bg-sand"
+                  )}
+                >
+                  <LogOut className="h-3 w-3" />
+                  {booking.checkedOutAt ? "Checked Out ✓" : "Mark Checked Out"}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Guest & Stay Details Grid */}
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="rounded-xl border border-border bg-card p-4 space-y-2">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-foreground/80 dark:text-slate-300">Guest Information</h4>
+            <div className="rounded-xl border border-border bg-card p-4 space-y-1.5">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                Guest Information
+              </h4>
               <p className="text-sm font-semibold text-foreground">{booking.guestName}</p>
               <p className="text-xs text-muted-foreground">{booking.guestPhone}</p>
               <p className="text-xs text-muted-foreground">{booking.guestEmail}</p>
-              <p className="text-[11px] text-muted-foreground pt-1">
-                Booked on: {new Date(booking.createdAt).toLocaleDateString("en-IN", {
-                  day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"
-                })}
-              </p>
+              <p className="text-[11px] text-muted-foreground pt-1">Booked on: {createdDateStr}</p>
             </div>
 
-            <div className="rounded-xl border border-border bg-card p-4 space-y-2">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-foreground/80 dark:text-slate-300">Stay Details</h4>
-              <p className="text-sm font-semibold text-foreground">
+            <div className="rounded-xl border border-border bg-card p-4 space-y-1.5">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                Stay Details
+              </h4>
+              <p className="text-sm font-semibold text-foreground tabular-nums">
                 {formatDateShort(booking.checkIn)} → {formatDateShort(booking.checkOut)}
               </p>
               <p className="text-xs text-muted-foreground">
-                {booking.nights} Night{booking.nights !== 1 ? "s" : ""} · {booking.guests} Adult{booking.guests !== 1 ? "s" : ""}
+                {booking.nights} Night{booking.nights !== 1 ? "s" : ""} · {booking.guests} Adult
+                {booking.guests !== 1 ? "s" : ""}
               </p>
               <p className="text-xs font-medium text-foreground">
-                Accommodation: <strong className="font-semibold text-ember">
-                  {booking.mode === "VILLA" ? "Entire Villa (5 Bedrooms)" : booking.roomType || "Private Bedroom"}
+                Accommodation:{" "}
+                <strong className="font-semibold text-ember">
+                  {booking.mode === "VILLA"
+                    ? `Entire Villa (${prop.bedrooms} Bedrooms)`
+                    : booking.roomType || "Private Bedroom"}
                 </strong>
               </p>
               {booking.externalBookingId && (
@@ -159,8 +293,10 @@ export function BookingVoucherDialog({
           </div>
 
           {/* Financial Breakdown Card */}
-          <div className="rounded-xl border border-border bg-card p-4 space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-foreground/80 dark:text-slate-300">Billing &amp; Payment</h4>
+          <div className="rounded-xl border border-border bg-card p-4 space-y-3 tabular-nums">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              Billing &amp; Payment
+            </h4>
             <div className="space-y-2 text-xs">
               <div className="flex justify-between py-1 border-b border-border/60">
                 <span className="text-muted-foreground">Total Stay Charges</span>
@@ -168,25 +304,43 @@ export function BookingVoucherDialog({
               </div>
               <div className="flex justify-between py-1 border-b border-border/60">
                 <span className="text-muted-foreground">GST &amp; Taxes</span>
-                <span className="text-muted-foreground font-medium">Included · GSTIN: 33ABPCT7538Q1ZL</span>
+                <span className="text-muted-foreground font-medium">
+                  Included · GSTIN: {COTTAGE.gstin}
+                </span>
               </div>
               <div className="flex justify-between py-1 border-b border-border/60">
                 <span className="text-muted-foreground">
-                  {booking.paymentStatus === "VERIFIED" ? "Amount Verified (UPI)" : "Amount Declared via UPI"}
+                  {booking.paymentStatus === "VERIFIED"
+                    ? "Amount Verified / Collected"
+                    : "Amount Declared via UPI"}
                 </span>
-                <span className={cn("font-semibold", booking.paymentStatus === "VERIFIED" ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400")}>
+                <span
+                  className={cn(
+                    "font-semibold",
+                    booking.paymentStatus === "VERIFIED"
+                      ? "text-emerald-700 dark:text-emerald-400"
+                      : "text-amber-700 dark:text-amber-400"
+                  )}
+                >
                   {formatINR(booking.amountPaid)}
                 </span>
               </div>
               <div className="flex justify-between py-1 border-b border-border/60">
                 <span className="text-muted-foreground">Balance Due at Check-in</span>
-                <span className={cn("font-bold text-sm", booking.amountDue > 0 ? "text-amber-700 dark:text-amber-400" : "text-emerald-700 dark:text-emerald-400")}>
+                <span
+                  className={cn(
+                    "font-bold text-sm",
+                    booking.amountDue > 0
+                      ? "text-amber-700 dark:text-amber-400"
+                      : "text-emerald-700 dark:text-emerald-400"
+                  )}
+                >
                   {formatINR(booking.amountDue)}
                 </span>
               </div>
               {booking.upiRef && (
                 <div className="flex justify-between py-1">
-                  <span className="text-muted-foreground">UPI Reference (UTR)</span>
+                  <span className="text-muted-foreground">UPI Reference / Payment Note</span>
                   <span className="font-mono font-semibold text-foreground">{booking.upiRef}</span>
                 </div>
               )}
@@ -197,7 +351,9 @@ export function BookingVoucherDialog({
               <span
                 className={cn(
                   "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold",
-                  booking.paymentStatus === "VERIFIED" ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : "bg-amber-500/15 text-amber-800 dark:text-amber-300"
+                  booking.paymentStatus === "VERIFIED"
+                    ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                    : "bg-amber-500/15 text-amber-800 dark:text-amber-300"
                 )}
               >
                 {booking.paymentStatus === "VERIFIED" ? (
@@ -213,11 +369,17 @@ export function BookingVoucherDialog({
             </div>
           </div>
 
-          {/* Special Requests or Cancellation Notice */}
           {booking.specialRequests && (
             <div className="rounded-xl bg-sand/60 dark:bg-sand/15 p-3.5 text-xs">
               <span className="font-bold text-foreground block mb-1">Guest Special Requests:</span>
-              <p className="text-foreground/80 dark:text-slate-300 leading-relaxed">{booking.specialRequests}</p>
+              <p className="text-muted-foreground leading-relaxed">{booking.specialRequests}</p>
+            </div>
+          )}
+
+          {booking.internalNotes && (
+            <div className="no-print rounded-xl border border-border bg-muted/30 p-3.5 text-xs">
+              <span className="font-bold text-foreground block mb-1">Internal Staff Notes:</span>
+              <p className="text-muted-foreground leading-relaxed">{booking.internalNotes}</p>
             </div>
           )}
 
@@ -229,17 +391,52 @@ export function BookingVoucherDialog({
           )}
         </div>
 
-        <DialogFooter className="gap-2 sm:justify-between border-t border-border pt-4">
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3.5 py-2 text-xs font-semibold text-foreground hover:bg-sand transition"
-          >
-            <Printer className="h-4 w-4" /> Print / Save Voucher
-          </button>
+        <DialogFooter className="no-print gap-2 sm:justify-between border-t border-border pt-4 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              onClick={handlePrint}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-xs font-semibold text-foreground hover:bg-sand transition"
+            >
+              <Printer className="h-4 w-4" /> Print Voucher
+            </button>
+
+            {onEditClick && booking.id && (
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenChange(false);
+                  onEditClick(booking);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-xs font-semibold text-foreground hover:bg-sand transition"
+              >
+                <Edit3 className="h-3.5 w-3.5" /> Edit / Collect Balance
+              </button>
+            )}
+
+            {onSendReviewEmail &&
+              booking.status === "CONFIRMED" &&
+              booking.guestEmail &&
+              !booking.guestEmail.endsWith("@direct.vccottages.com") &&
+              booking.guestEmail !== "ota-sync@vccottages.com" && (
+                <button
+                  type="button"
+                  disabled={sendingReview}
+                  onClick={handleReviewEmail}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-gold/40 bg-gold/10 px-3 py-2 text-xs font-semibold text-foreground hover:bg-gold/20 transition disabled:opacity-50"
+                >
+                  {sendingReview ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Star className="h-3.5 w-3.5 text-gold" />
+                  )}
+                  {booking.reviewEmailSentAt ? "Resend Review Invite" : "Send Review Invite"}
+                </button>
+              )}
+          </div>
 
           <div className="flex items-center gap-2">
-            {booking.status === "CONFIRMED" && booking.paymentStatus !== "VERIFIED" && onVerifyPayment && (
+            {booking.status === "CONFIRMED" && booking.paymentStatus !== "VERIFIED" && onVerifyPayment && booking.id && (
               <button
                 type="button"
                 onClick={() => {
@@ -248,20 +445,20 @@ export function BookingVoucherDialog({
                 }}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-800 transition"
               >
-                <CheckCircle2 className="h-3.5 w-3.5" /> Mark Payment Verified
+                <CheckCircle2 className="h-3.5 w-3.5" /> Verify Payment
               </button>
             )}
 
-            {booking.status === "CONFIRMED" && onCancelClick && (
+            {booking.status === "CONFIRMED" && onCancelClick && booking.id && (
               <button
                 type="button"
                 onClick={() => {
                   onOpenChange(false);
                   onCancelClick(booking);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/40 text-rose-700 px-3.5 py-2 text-xs font-semibold hover:bg-rose-50 transition"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/40 text-rose-700 dark:text-rose-300 px-3.5 py-2 text-xs font-semibold hover:bg-rose-500/10 transition"
               >
-                Cancel Booking
+                Cancel
               </button>
             )}
 

@@ -10,7 +10,6 @@ import {
   HERO_IMAGE,
   HERO_IMAGE_HOVER,
   HIGHLIGHTS,
-  REVIEWS,
   PRICING,
   formatINR,
   whatsappLink,
@@ -59,12 +58,22 @@ function hideSelf(e: React.SyntheticEvent<HTMLImageElement>) {
 }
 
 export default function HomeView() {
-  const { setView, selectedPropertyId, setSelectedProperty, pricingConfig, fetchPricing } = useStore();
+  const {
+    setView,
+    selectedPropertyId,
+    setSelectedProperty,
+    pricingConfig,
+    fetchPricing,
+    reviews,
+    reviewStats,
+    fetchReviews,
+  } = useStore();
   const current = getProperty(selectedPropertyId);
 
   useEffect(() => {
     fetchPricing();
-  }, [fetchPricing]);
+    fetchReviews();
+  }, [fetchPricing, fetchReviews]);
 
   const startingRateAll = Math.min(
     getDynamicRoomStartingRate("ooty-royal-misty", pricingConfig),
@@ -124,10 +133,13 @@ export default function HomeView() {
                 <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
                 Best Rate Guaranteed · Save up to 15% Direct
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#faf7ec]/12 px-3 py-1 backdrop-blur-sm">
-                <Stars rating={5} className="[&_svg]:h-3.5 [&_svg]:w-3.5" />
-                <span className="font-semibold">{current.rating}</span> · {current.reviewCount} reviews
-              </span>
+              {reviewStats && reviewStats.total > 0 && (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#faf7ec]/12 px-3 py-1 backdrop-blur-sm">
+                  <Stars rating={reviewStats.average} className="[&_svg]:h-3.5 [&_svg]:w-3.5" />
+                  <span className="font-semibold">{reviewStats.average.toFixed(1)}</span> · {reviewStats.total}{" "}
+                  {reviewStats.total === 1 ? "review" : "reviews"}
+                </span>
+              )}
               <span className="inline-flex items-center rounded-full bg-[#faf7ec]/15 px-3 py-1 font-semibold text-gold backdrop-blur-sm">
                 Rooms from {formatINR(getDynamicRoomStartingRate(current.id, pricingConfig))}/night
               </span>
@@ -431,28 +443,44 @@ export default function HomeView() {
               <ArrowRight className="h-4 w-4" />
             </button>
           </div>
-          <div className="mt-10 grid gap-6 sm:grid-cols-3">
-            {REVIEWS.slice(0, 3).map((r, i) => (
-              <div key={i} className="rounded-2xl border border-border bg-sand/30 p-6 flex flex-col justify-between">
-                <div>
-                  <Stars rating={r.rating} />
-                  <p className="mt-4 text-sm leading-relaxed text-cocoa italic">&ldquo;{r.text}&rdquo;</p>
-                </div>
-                <div className="mt-6 flex items-center gap-3 border-t border-border/60 pt-4">
-                  <div
-                    className="flex h-9 w-9 items-center justify-center rounded-full text-xs font-bold text-white"
-                    style={{ backgroundColor: `hsl(${r.avatarHue ?? 25}, 65%, 45%)` }}
-                  >
-                    {r.name.charAt(0)}
-                  </div>
+          {reviews.length === 0 ? (
+            <div className="mt-10 rounded-2xl border border-dashed border-border bg-sand/20 p-8 text-center">
+              <p className="text-sm font-medium text-bark">
+                Guest stories appear here as stays are reviewed.
+              </p>
+              <button
+                onClick={() => setView("reviews")}
+                className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-ember px-5 py-2 text-xs font-semibold text-primary-foreground transition hover:bg-ember-dark"
+              >
+                Read &amp; write a review <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          ) : (
+            <div className="mt-10 grid gap-6 sm:grid-cols-3">
+              {reviews.slice(0, 3).map((r) => (
+                <div key={r.id} className="rounded-2xl border border-border bg-sand/30 p-6 flex flex-col justify-between">
                   <div>
-                    <p className="text-xs font-semibold text-bark">{r.name}</p>
-                    <p className="text-[11px] text-muted-foreground">{r.city} · {r.date}</p>
+                    <Stars rating={r.rating} />
+                    <p className="mt-4 text-sm leading-relaxed text-cocoa italic">&ldquo;{r.text}&rdquo;</p>
+                  </div>
+                  <div className="mt-6 flex items-center gap-3 border-t border-border/60 pt-4">
+                    <div
+                      className="flex h-9 w-9 items-center justify-center rounded-full text-xs font-bold text-white"
+                      style={{ backgroundColor: `hsl(${r.avatarHue ?? 25}, 65%, 45%)` }}
+                    >
+                      {r.name.charAt(0).toUpperCase()}
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold text-bark">{r.name}</p>
+                      <p className="text-[11px] text-muted-foreground">
+                        {[r.city, r.stayDate].filter(Boolean).join(" · ") || "Verified Guest"}
+                      </p>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 

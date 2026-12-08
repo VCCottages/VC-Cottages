@@ -84,18 +84,53 @@ export async function POST(req: NextRequest) {
   }
 }
 
-// GET /api/upload -> List visitor uploads
-export async function GET() {
+// GET /api/upload -> List visitor uploads (public returns APPROVED; host with ?all=true gets all statuses)
+export async function GET(req: NextRequest) {
   try {
+    const includeAll = req.nextUrl.searchParams.get("all") === "true" && isHost(req);
     const uploads = await db.visitorUpload.findMany({
-      where: { status: "APPROVED" },
+      where: includeAll ? undefined : { status: "APPROVED" },
       orderBy: { createdAt: "desc" },
-      take: 50,
+      take: 100,
     });
     return NextResponse.json({ uploads });
   } catch (error) {
     console.error("Fetch uploads error:", error);
     return NextResponse.json({ uploads: [] }, { status: 500 });
+  }
+}
+
+// PATCH /api/upload -> Host moderates status or edits caption/guestName
+export async function PATCH(req: NextRequest) {
+  if (!isHost(req)) return hostUnauthorized();
+
+  try {
+    const body = await req.json();
+    const { id, status, caption, guestName } = body;
+
+    if (!id) {
+      return NextResponse.json({ error: "Upload ID required." }, { status: 400 });
+    }
+
+    const data: Record<string, unknown> = {};
+    if (status !== undefined) {
+      if (!["PENDING", "APPROVED", "REJECTED"].includes(String(status))) {
+        return NextResponse.json({ error: "Invalid status." }, { status: 400 });
+      }
+      data.status = String(status);
+    }
+    if (caption !== undefined) data.caption = caption ? String(caption).trim().slice(0, 300) : null;
+    if (guestName !== undefined) data.guestName = guestName ? String(guestName).trim().slice(0, 80) : null;
+
+    const updated = await db.visitorUpload.update({
+      where: { id: String(id) },
+      data,
+    });
+
+    return NextResponse.json({ ok: true, upload: updated });
+  } catch (error) {
+    console.error("Update upload error:", error);
+    return NextResponse.json({ error: "Failed to update upload." }, { status: 500 });
   }
 }
 

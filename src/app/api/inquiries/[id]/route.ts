@@ -23,3 +23,19 @@ export async function PATCH(
     return NextResponse.json({ error: "Update failed." }, { status: 500 });
   }
 }
+
+// DELETE /api/inquiries/[id] → remove spam or archived inquiry — host only
+export async function DELETE(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  if (!isHost(req)) return hostUnauthorized();
+  try {
+    const { id } = await params;
+    await db.inquiry.delete({ where: { id } });
+    return NextResponse.json({ ok: true, id });
+  } catch (e) {
+    console.error("inquiry DELETE error", e);
+    return NextResponse.json({ error: "Delete failed." }, { status: 500 });
+  }
+}

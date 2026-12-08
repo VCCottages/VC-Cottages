@@ -1,0 +1,378 @@
+import crypto from "crypto";
+import { db } from "@/lib/db";
+import { parseIcalFeed, ParsedIcalEvent } from "@/lib/icalEngine";
+import { getProperty, type PropertyId } from "@/lib/cottage";
+
+/**
+ * Extract a friendly guest or reservation label from external iCal summary & description
+ */
+function extractGuestName(event: ParsedIcalEvent, platform: string): string {
+  const summary = (event.summary || "").trim();
+  const desc = (event.description || "").trim();
+
+  const reservedMatch = summary.match(/Reserved\s*[-:—]?\s*(.+)/i);
+  if (
+    reservedMatch &&
+    reservedMatch[1] &&
+    !reservedMatch[1].toLowerCase().includes("not available")
+  ) {
+    return reservedMatch[1].trim();
+  }
+
+  const parenMatch = summary.match(/^([A-Za-z\s]+)\s*\([A-Z0-9]+\)/i);
+  if (parenMatch && parenMatch[1]) {
+    return parenMatch[1].trim();
+  }
+
+  if (
+    summary &&
+    !summary.toLowerCase().includes("not available") &&
+    !summary.toLowerCase().includes("closed") &&
+    !summary.toLowerCase().includes("airbnb") &&
+    !summary.toLowerCase().includes("booking.com")
+  ) {
+    return summary;
+  }
+
+  const guestDescMatch = desc.match(/Guest(?:\s+Name)?[:=]\s*([A-Za-z\s]+)/i);
+  if (guestDescMatch && guestDescMatch[1]) {
+    return guestDescMatch[1].trim();
+  }
+
+  const platformTitle =
+    platform === "AIRBNB"
+      ? "Airbnb"
+      : platform === "BOOKING_COM"
+      ? "Booking.com"
+      : platform === "AGODA"
+      ? "Agoda"
+      : platform === "MAKEMYTRIP"
+      ? "MakeMyTrip"
+      : platform === "VRBO"
+      ? "Vrbo"
+      : "External OTA";
+
+  return `${platformTitle} Guest`;
+}
+
+async function formatHttpError(response: Response, platform: string): Promise<string> {
+  const base = `HTTP ${response.status}${response.statusText ? ` ${response.statusText}` : ""}`;
+  try {
+    const text = await response.text();
+    if (!text) return `External server returned ${base}`;
+
+    try {
+      const json = JSON.parse(text);
+      const detail = json.detail || json.message || json.error || json.title;
+      if (detail) {
+        if (
+          platform === "BOOKING_COM" &&
+          String(detail).toLowerCase().includes("invalid token")
+        ) {
+          return `${base} (Invalid Token) — Your Booking.com iCal export link expired or was revoked. Copy a fresh Export Calendar link from Booking.com Extranet and update this feed.`;
+        }
+        return `${base}: ${detail}`;
+      }
+    } catch {
+      // Plain text error body
+    }
+
+    return `${base}: ${text.slice(0, 140).replace(/\s+/g, " ").trim()}`;
+  } catch {
+    return `External server returned ${base}`;
+  }
+}
+
+export interface SyncFeedResult {
+  feedId: string;
+  name: string;
+  platform: string;
+  status: "SUCCESS" | "ERROR";
+  activeReservations?: number;
+  imported?: number;
+  updated?: number;
+  cancelled?: number;
+  error?: string;
+}
+
+export interface SyncAllResult {
+  message: string;
+  totalImported: number;
+  totalUpdated: number;
+  totalCancelled: number;
+  results: SyncFeedResult[];
+  skipped?: boolean;
+}
+
+/**
+ * Synchronize one or all active external iCal channel feeds.
+ * When `onlyIfStaleMinutes` is provided, only feeds whose `lastSyncAt` is null or
+ * older than that threshold are polled (used by background auto-sync).
+ */
+export async function syncChannelFeeds(options?: {
+  feedId?: string;
+  onlyIfStaleMinutes?: number;
+}): Promise<SyncAllResult> {
+  const { feedId, onlyIfStaleMinutes } = options ?? {};
+
+  const staleCutoff =
+    onlyIfStaleMinutes !== undefined
+      ? new Date(Date.now() - onlyIfStaleMinutes * 60 * 1000)
+      : null;
+
+  const [feeds, pricingRows] = await Promise.all([
+    db.channelFeed.findMany({
+      where: {
+        ...(feedId ? { id: feedId } : { isActive: true }),
+        ...(staleCutoff
+          ? {
+              OR: [{ lastSyncAt: null }, { lastSyncAt: { lt: staleCutoff } }],
+            }
+          : {}),
+      },
+    }),
+    db.propertyPricing.findMany(),
+  ]);
+
+  const pricingMap = new Map(pricingRows.map((r) => [r.propertyId, r]));
+
+  if (feeds.length === 0) {
+    return {
+      message: staleCutoff
+        ? "All active channel feeds are recently synced"
+        : "No active channel feeds found to sync",
+      totalImported: 0,
+      totalUpdated: 0,
+      totalCancelled: 0,
+      results: [],
+      skipped: Boolean(staleCutoff),
+    };
+  }
+
+  const results: SyncFeedResult[] = [];
+  let totalImported = 0;
+  let totalUpdated = 0;
+  let totalCancelled = 0;
+
+  for (const feed of feeds) {
+    try {
+      const response = await fetch(feed.icsUrl, {
+        headers: {
+          "User-Agent":
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
+          Accept: "text/calendar, text/plain, */*",
+        },
+        cache: "no-store",
+        signal: AbortSignal.timeout(15000),
+      });
+
+      if (!response.ok) {
+        const errMsg = await formatHttpError(response, feed.platform);
+        throw new Error(errMsg);
+      }
+
+      const icsText = await response.text();
+
+      // Guard: ensure the response is a real iCalendar document, not an HTML login/error page.
+      // Otherwise parsing 0 events would falsely cancel existing imported bookings.
+      if (!icsText.toUpperCase().includes("BEGIN:VCALENDAR")) {
+        throw new Error(
+          "Invalid iCal response (missing BEGIN:VCALENDAR). Check that the feed URL is a public .ics export link."
+        );
+      }
+
+      const parsedEvents = parseIcalFeed(icsText);
+
+      const activeEvents = parsedEvents.filter(
+        (e) =>
+          e.status !== "CANCELLED" &&
+          e.startDate &&
+          e.endDate &&
+          e.startDate >= "2024-01-01"
+      );
+
+      const activeUids = new Set(activeEvents.map((e) => e.uid));
+
+      let feedImported = 0;
+      let feedUpdated = 0;
+      let feedCancelled = 0;
+
+      const property = getProperty(feed.propertyId as PropertyId);
+      const dbPrice = pricingMap.get(feed.propertyId);
+      const roomRates = (dbPrice?.roomRates as Record<string, number>) || {};
+      const roomStarting =
+        Object.values(roomRates).length > 0
+          ? Math.min(...Object.values(roomRates))
+          : property.pricing.roomNightFrom;
+      const matchedRoomType = feed.roomType
+        ? property.roomTypes.find(
+            (rt) =>
+              rt.id === feed.roomType ||
+              rt.label.toLowerCase() === feed.roomType?.toLowerCase() ||
+              feed.roomType?.toLowerCase().includes(rt.label.toLowerCase())
+          )
+        : undefined;
+      const baseNightRate =
+        feed.mode === "VILLA"
+          ? dbPrice?.villaNight ?? property.pricing.villaNight
+          : matchedRoomType && roomRates[matchedRoomType.id]
+          ? roomRates[matchedRoomType.id]
+          : matchedRoomType?.rate ??
+            (feed.roomType && roomRates[feed.roomType]
+              ? roomRates[feed.roomType]
+              : roomStarting);
+
+      for (const event of activeEvents) {
+        const guestName = extractGuestName(event, feed.platform);
+        const estimatedTotal = (event.nights || 1) * baseNightRate;
+        const estimatedCommission = Math.round(
+          estimatedTotal * (feed.commissionPercent / 100)
+        );
+
+        const existing =
+          (await db.booking.findFirst({
+            where: {
+              channelFeedId: feed.id,
+              externalBookingId: event.uid,
+            },
+          })) ??
+          (await db.booking.findFirst({
+            where: {
+              externalBookingId: event.uid,
+            },
+          }));
+
+        if (existing) {
+          if (
+            existing.checkIn !== event.startDate ||
+            existing.checkOut !== event.endDate ||
+            existing.status !== "CONFIRMED" ||
+            existing.channelFeedId !== feed.id
+          ) {
+            await db.booking.update({
+              where: { id: existing.id },
+              data: {
+                checkIn: event.startDate,
+                checkOut: event.endDate,
+                nights: event.nights,
+                status: "CONFIRMED",
+                channelFeedId: feed.id,
+                cancellationReason: null,
+                cancelledAt: null,
+              },
+            });
+            feedUpdated++;
+          }
+        } else {
+          const suffix = crypto.randomBytes(2).toString("hex").toUpperCase();
+          const platformCode = feed.platform.slice(0, 3).toUpperCase();
+          const confirmationCode = `EXT-${platformCode}-${suffix}`;
+
+          await db.booking.create({
+            data: {
+              confirmationCode,
+              propertyId: feed.propertyId,
+              mode: feed.mode,
+              roomType: feed.roomType,
+              guestName,
+              guestEmail: "ota-sync@vccottages.com",
+              guestPhone: "N/A (OTA Booking)",
+              checkIn: event.startDate,
+              checkOut: event.endDate,
+              nights: event.nights,
+              guests: feed.mode === "VILLA" ? 4 : 2,
+              baseAmount: estimatedTotal,
+              extraGuestFee: 0,
+              totalAmount: estimatedTotal,
+              paymentPlan: "FULL",
+              amountPaid: estimatedTotal,
+              amountDue: 0,
+              paymentStatus: "VERIFIED",
+              status: "CONFIRMED",
+              source: feed.platform,
+              externalBookingId: event.uid,
+              channelFeedId: feed.id,
+              channelCommission: estimatedCommission,
+              specialRequests: `Imported via ${feed.name} (${feed.platform})`,
+            },
+          });
+          feedImported++;
+        }
+      }
+
+      const existingFeedBookings = await db.booking.findMany({
+        where: {
+          channelFeedId: feed.id,
+          status: "CONFIRMED",
+        },
+        select: { id: true, externalBookingId: true },
+      });
+
+      for (const b of existingFeedBookings) {
+        if (b.externalBookingId && !activeUids.has(b.externalBookingId)) {
+          await db.booking.update({
+            where: { id: b.id },
+            data: {
+              status: "CANCELLED",
+              cancellationReason: `Cancelled on external platform (${feed.platform})`,
+              cancelledAt: new Date(),
+            },
+          });
+          feedCancelled++;
+        }
+      }
+
+      await db.channelFeed.update({
+        where: { id: feed.id },
+        data: {
+          lastSyncAt: new Date(),
+          lastSyncStatus: "SUCCESS",
+          lastSyncMessage: `Synced ${activeEvents.length} active reservation(s) (+${feedImported} new, ${feedUpdated} updated, ${feedCancelled} cancelled)`,
+          syncCount: { increment: 1 },
+        },
+      });
+
+      totalImported += feedImported;
+      totalUpdated += feedUpdated;
+      totalCancelled += feedCancelled;
+
+      results.push({
+        feedId: feed.id,
+        name: feed.name,
+        platform: feed.platform,
+        status: "SUCCESS",
+        activeReservations: activeEvents.length,
+        imported: feedImported,
+        updated: feedUpdated,
+        cancelled: feedCancelled,
+      });
+    } catch (err: any) {
+      console.error(`Sync error for feed ${feed.name}:`, err);
+
+      await db.channelFeed.update({
+        where: { id: feed.id },
+        data: {
+          lastSyncAt: new Date(),
+          lastSyncStatus: "ERROR",
+          lastSyncMessage: err.message || "Failed to sync calendar feed",
+        },
+      });
+
+      results.push({
+        feedId: feed.id,
+        name: feed.name,
+        platform: feed.platform,
+        status: "ERROR",
+        error: err.message || "Failed to fetch calendar",
+      });
+    }
+  }
+
+  return {
+    message: `Sync complete: ${totalImported} new, ${totalUpdated} updated, ${totalCancelled} cancelled`,
+    totalImported,
+    totalUpdated,
+    totalCancelled,
+    results,
+  };
+}

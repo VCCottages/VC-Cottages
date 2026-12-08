@@ -33,13 +33,6 @@ export const lodgingJsonLd = JSON.stringify({
         addressCountry: "IN",
       },
       geo: { "@type": "GeoCoordinates", latitude: 11.342329, longitude: 76.761467 },
-      aggregateRating: {
-        "@type": "AggregateRating",
-        ratingValue: "4.88",
-        reviewCount: "96",
-        bestRating: "5",
-        worstRating: "1",
-      },
       amenityFeature: [
         { "@type": "LocationFeatureSpecification", name: "Free Wi-Fi", value: true },
         { "@type": "LocationFeatureSpecification", name: "Free parking", value: true },

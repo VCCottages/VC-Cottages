@@ -15,7 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   getProperty,
   formatINR,
-  toISODate,
+  addDays,
   todayIST,
   type PropertyId,
   type BookingMode,
@@ -33,15 +33,24 @@ import {
   CheckCircle2,
   Loader2,
   Sparkles,
-  FileText,
   Percent,
   PlusCircle,
-  Clock,
-  Send,
+  Hash,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import type { AdminBooking } from "@/types/admin";
+
+export interface NewBookingPrefill {
+  propertyId?: PropertyId;
+  checkIn?: string;
+  checkOut?: string;
+  guestName?: string;
+  guestPhone?: string;
+  guestEmail?: string;
+  specialRequests?: string;
+  source?: string;
+}
 
 interface NewBookingModalProps {
   open: boolean;
@@ -49,9 +58,10 @@ interface NewBookingModalProps {
   onBookingCreated?: (booking: AdminBooking) => void;
   hostHeaders: () => HeadersInit;
   defaultPropertyId?: PropertyId;
-  defaultCheckIn?: string;
-  defaultCheckOut?: string;
+  prefill?: NewBookingPrefill | null;
 }
+
+const OTA_SOURCES = new Set(["AIRBNB", "BOOKING_COM", "AGODA", "MAKEMYTRIP", "VRBO"]);
 
 export function NewBookingModal({
   open,
@@ -59,24 +69,19 @@ export function NewBookingModal({
   onBookingCreated,
   hostHeaders,
   defaultPropertyId = "ooty-royal-misty",
-  defaultCheckIn,
-  defaultCheckOut,
+  prefill,
 }: NewBookingModalProps) {
   const { toast } = useToast();
   const { pricingConfig } = useStore();
 
   const todayStr = useMemo(() => todayIST(), []);
-  const tomorrowStr = useMemo(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 1);
-    return toISODate(d);
-  }, []);
+  const tomorrowStr = useMemo(() => addDays(todayStr, 1), [todayStr]);
 
   const [propertyId, setPropertyId] = useState<PropertyId>(defaultPropertyId);
   const [mode, setMode] = useState<BookingMode>("villa");
   const [roomTypeId, setRoomTypeId] = useState<string>("");
-  const [checkIn, setCheckIn] = useState<string>(defaultCheckIn || todayStr);
-  const [checkOut, setCheckOut] = useState<string>(defaultCheckOut || tomorrowStr);
+  const [checkIn, setCheckIn] = useState<string>(todayStr);
+  const [checkOut, setCheckOut] = useState<string>(tomorrowStr);
   const [guests, setGuests] = useState<number>(() =>
     getDynamicVillaIncludedGuests(defaultPropertyId, pricingConfig)
   );
@@ -85,13 +90,15 @@ export function NewBookingModal({
   const [guestPhone, setGuestPhone] = useState("");
   const [guestEmail, setGuestEmail] = useState("");
   const [specialRequests, setSpecialRequests] = useState("");
+  const [internalNotes, setInternalNotes] = useState("");
 
   const [source, setSource] = useState<string>("WALK_IN");
+  const [externalBookingId, setExternalBookingId] = useState("");
+  const [channelCommission, setChannelCommission] = useState("");
   const [paymentPlan, setPaymentPlan] = useState<"FULL" | "ADVANCE">("FULL");
   const [paymentStatus, setPaymentStatus] = useState<"VERIFIED" | "PENDING">("VERIFIED");
   const [paymentModeNote, setPaymentModeNote] = useState("Cash on arrival");
 
-  // Custom host price override
   const [overridePrice, setOverridePrice] = useState(false);
   const [customTotal, setCustomTotal] = useState<string>("");
   const [customPaid, setCustomPaid] = useState<string>("");
@@ -107,9 +114,25 @@ export function NewBookingModal({
     nights: number;
   } | null>(null);
 
+  // Sync defaults & prefill whenever modal opens
+  useEffect(() => {
+    if (!open) return;
+    const nextProp = prefill?.propertyId ?? defaultPropertyId;
+    setPropertyId(nextProp);
+    setCheckIn(prefill?.checkIn || todayStr);
+    setCheckOut(prefill?.checkOut || (prefill?.checkIn ? addDays(prefill.checkIn, 1) : tomorrowStr));
+    if (prefill?.guestName !== undefined) setGuestName(prefill.guestName);
+    if (prefill?.guestPhone !== undefined) setGuestPhone(prefill.guestPhone === "not provided" ? "" : prefill.guestPhone);
+    if (prefill?.guestEmail !== undefined) setGuestEmail(prefill.guestEmail);
+    if (prefill?.specialRequests !== undefined) setSpecialRequests(prefill.specialRequests);
+    if (prefill?.source !== undefined) setSource(prefill.source);
+    setGuests(
+      mode === "villa" ? getDynamicVillaIncludedGuests(nextProp, pricingConfig) : 2
+    );
+  }, [open, defaultPropertyId, prefill, todayStr, tomorrowStr]);
+
   const property = useMemo(() => getProperty(propertyId), [propertyId]);
 
-  // Set initial room type when switching to room mode or property
   useEffect(() => {
     if (mode === "room") {
       const roomTypes = property.roomTypes;
@@ -119,9 +142,8 @@ export function NewBookingModal({
     }
   }, [mode, property, roomTypeId]);
 
-  // Fetch or calculate authoritative price quote whenever dates/mode/guests change
   useEffect(() => {
-    if (!checkIn || !checkOut || checkIn >= checkOut) {
+    if (!open || !checkIn || !checkOut || checkIn >= checkOut) {
       setQuoteData(null);
       return;
     }
@@ -156,6 +178,8 @@ export function NewBookingModal({
             setCustomTotal(String(data.totalAmount));
             setCustomPaid(paymentPlan === "ADVANCE" ? String(data.advanceAmount) : String(data.totalAmount));
           }
+        } else {
+          setQuoteData(null);
         }
       })
       .catch(() => {})
@@ -166,7 +190,7 @@ export function NewBookingModal({
     return () => {
       isMounted = false;
     };
-  }, [propertyId, checkIn, checkOut, guests, mode, roomTypeId, overridePrice, paymentPlan]);
+  }, [open, propertyId, checkIn, checkOut, guests, mode, roomTypeId, overridePrice, paymentPlan]);
 
   const effectiveTotal = overridePrice
     ? Number(customTotal) || 0
@@ -179,26 +203,27 @@ export function NewBookingModal({
     : effectiveTotal;
 
   const effectiveDue = Math.max(0, effectiveTotal - effectivePaid);
+  const isOtaSource = OTA_SOURCES.has(source);
 
   async function handleCreateBooking(e: React.FormEvent) {
     e.preventDefault();
 
-    if (!guestName.trim()) {
-      toast({ title: "Guest name is required", variant: "destructive" });
+    if (!guestName.trim() || guestName.trim().length < 2) {
+      toast({ title: "Guest name is required (min 2 characters)", variant: "destructive" });
       return;
     }
     if (!guestPhone.trim() || guestPhone.replace(/[^\d]/g, "").length < 8) {
       toast({ title: "Valid guest phone number is required", variant: "destructive" });
       return;
     }
-    if (checkIn >= checkOut) {
+    if (!checkIn || !checkOut || checkIn >= checkOut) {
       toast({ title: "Check-out date must be after check-in", variant: "destructive" });
       return;
     }
 
     setSubmitting(true);
     try {
-      const payload: Record<string, any> = {
+      const payload: Record<string, unknown> = {
         propertyId,
         mode,
         checkIn,
@@ -208,9 +233,12 @@ export function NewBookingModal({
         guestPhone: guestPhone.trim(),
         guestEmail: guestEmail.trim() || undefined,
         specialRequests: specialRequests.trim() || undefined,
+        internalNotes: internalNotes.trim() || undefined,
         paymentPlan,
         paymentStatus,
         source,
+        externalBookingId: isOtaSource && externalBookingId.trim() ? externalBookingId.trim() : undefined,
+        channelCommission: isOtaSource && channelCommission ? Number(channelCommission) || 0 : undefined,
         skipEmail: !sendEmail || !guestEmail.trim(),
         upiRef: paymentModeNote.trim() || "HOST-DESK",
       };
@@ -245,7 +273,7 @@ export function NewBookingModal({
       }
 
       toast({
-        title: "Reservation Created Successfully!",
+        title: "Reservation Created",
         description: `Code: ${data.booking?.confirmationCode || "Confirmed"} · ${guestName} (${property.shortName})`,
       });
 
@@ -254,16 +282,18 @@ export function NewBookingModal({
       }
 
       onOpenChange(false);
-      // Reset form
       setGuestName("");
       setGuestPhone("");
       setGuestEmail("");
       setSpecialRequests("");
+      setInternalNotes("");
+      setExternalBookingId("");
+      setChannelCommission("");
       setOverridePrice(false);
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast({
         title: "Network error",
-        description: err?.message || "Failed to submit booking.",
+        description: (err as Error)?.message || "Failed to submit booking.",
         variant: "destructive",
       });
     } finally {
@@ -281,30 +311,30 @@ export function NewBookingModal({
                 <PlusCircle className="h-5 w-5" />
               </div>
               <div>
-                <DialogTitle className="font-display text-xl font-bold text-bark">
-                  New Direct / Walk-In Reservation
+                <DialogTitle className="font-display text-xl font-bold text-foreground">
+                  New Direct / Manual Reservation
                 </DialogTitle>
                 <DialogDescription className="text-xs text-muted-foreground mt-0.5">
-                  Host desk booking · Instantly holds dates and syncs across calendars
+                  Host desk entry · Instantly reserves inventory and updates iCal feeds
                 </DialogDescription>
               </div>
             </div>
             <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-              <Sparkles className="h-3.5 w-3.5" /> Direct Host Entry
+              <Sparkles className="h-3.5 w-3.5" /> Desk Entry
             </span>
           </div>
         </DialogHeader>
 
         <form onSubmit={handleCreateBooking} className="p-6 space-y-6">
-          {/* Section 1: Property & Stay Mode */}
+          {/* 1. Property & Accommodation */}
           <div className="space-y-4">
             <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
               <Home className="h-3.5 w-3.5 text-ember" /> 1. Property &amp; Accommodation
             </h4>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {/* Property Choice */}
-              <div
+              <button
+                type="button"
                 onClick={() => {
                   setPropertyId("ooty-royal-misty");
                   if (mode === "villa") {
@@ -312,7 +342,7 @@ export function NewBookingModal({
                   }
                 }}
                 className={cn(
-                  "cursor-pointer rounded-xl border p-3.5 transition flex items-center gap-3",
+                  "text-left rounded-xl border p-3.5 transition flex items-center gap-3",
                   propertyId === "ooty-royal-misty"
                     ? "border-ember bg-ember/5 ring-1 ring-ember"
                     : "border-border bg-card hover:bg-sand/30"
@@ -322,12 +352,13 @@ export function NewBookingModal({
                   <Home className="h-5 w-5" />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-bark">VC Royal Misty</p>
-                  <p className="text-[11px] text-muted-foreground">3 BHK Retreat · Coonoor</p>
+                  <p className="text-sm font-semibold text-foreground">VC Royal Misty Retreat</p>
+                  <p className="text-[11px] text-muted-foreground">5 Bedrooms · Coonoor</p>
                 </div>
-              </div>
+              </button>
 
-              <div
+              <button
+                type="button"
                 onClick={() => {
                   setPropertyId("vc-royal-blossom");
                   if (mode === "villa") {
@@ -335,7 +366,7 @@ export function NewBookingModal({
                   }
                 }}
                 className={cn(
-                  "cursor-pointer rounded-xl border p-3.5 transition flex items-center gap-3",
+                  "text-left rounded-xl border p-3.5 transition flex items-center gap-3",
                   propertyId === "vc-royal-blossom"
                     ? "border-ember bg-ember/5 ring-1 ring-ember"
                     : "border-border bg-card hover:bg-sand/30"
@@ -345,16 +376,15 @@ export function NewBookingModal({
                   <Home className="h-5 w-5" />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-bark">VC Royal Blossom</p>
-                  <p className="text-[11px] text-muted-foreground">3 BHK Luxury Villa · Coonoor</p>
+                  <p className="text-sm font-semibold text-foreground">VC Royal Blossom Villa</p>
+                  <p className="text-[11px] text-muted-foreground">4 Bedrooms · Coonoor</p>
                 </div>
-              </div>
+              </button>
             </div>
 
-            {/* Mode & Room Type */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <Label className="text-xs font-semibold text-cocoa">Stay Mode</Label>
+                <Label className="text-xs font-semibold text-muted-foreground">Stay Mode</Label>
                 <div className="grid grid-cols-2 gap-2 mt-1.5">
                   <button
                     type="button"
@@ -366,7 +396,7 @@ export function NewBookingModal({
                       "flex items-center justify-center gap-1.5 rounded-lg border py-2 text-xs font-semibold transition",
                       mode === "villa"
                         ? "border-ember bg-ember text-primary-foreground"
-                        : "border-border bg-background text-cocoa hover:bg-sand"
+                        : "border-border bg-background text-muted-foreground hover:bg-sand"
                     )}
                   >
                     <Home className="h-3.5 w-3.5" /> Entire Villa
@@ -381,7 +411,7 @@ export function NewBookingModal({
                       "flex items-center justify-center gap-1.5 rounded-lg border py-2 text-xs font-semibold transition",
                       mode === "room"
                         ? "border-ember bg-ember text-primary-foreground"
-                        : "border-border bg-background text-cocoa hover:bg-sand"
+                        : "border-border bg-background text-muted-foreground hover:bg-sand"
                     )}
                   >
                     <Bed className="h-3.5 w-3.5" /> Bedroom Only
@@ -391,14 +421,14 @@ export function NewBookingModal({
 
               {mode === "room" && (
                 <div>
-                  <Label htmlFor="room-type-select" className="text-xs font-semibold text-cocoa">
-                    Select Bedroom
+                  <Label htmlFor="room-type-select" className="text-xs font-semibold text-muted-foreground">
+                    Select Bedroom Category
                   </Label>
                   <select
                     id="room-type-select"
                     value={roomTypeId}
                     onChange={(e) => setRoomTypeId(e.target.value)}
-                    className="mt-1.5 w-full rounded-lg border border-input bg-background px-3 py-2 text-xs font-medium shadow-2xs"
+                    className="mt-1.5 w-full h-9 rounded-lg border border-input bg-background px-3 text-xs font-medium shadow-2xs"
                   >
                     {property.roomTypes.map((rt) => (
                       <option key={rt.id} value={rt.id}>
@@ -411,7 +441,7 @@ export function NewBookingModal({
             </div>
           </div>
 
-          {/* Section 2: Dates & Guests */}
+          {/* 2. Dates & Occupancy */}
           <div className="space-y-4 pt-2 border-t border-border">
             <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
               <CalendarIcon className="h-3.5 w-3.5 text-ember" /> 2. Dates &amp; Occupancy
@@ -419,27 +449,32 @@ export function NewBookingModal({
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <Label htmlFor="checkin-date" className="text-xs font-semibold text-cocoa">
+                <Label htmlFor="checkin-date" className="text-xs font-semibold text-muted-foreground">
                   Check-In Date
                 </Label>
                 <Input
                   id="checkin-date"
                   type="date"
                   value={checkIn}
-                  onChange={(e) => setCheckIn(e.target.value)}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setCheckIn(v);
+                    if (v >= checkOut) setCheckOut(addDays(v, 1));
+                  }}
                   className="mt-1.5 text-xs font-medium"
                   required
                 />
               </div>
 
               <div>
-                <Label htmlFor="checkout-date" className="text-xs font-semibold text-cocoa">
+                <Label htmlFor="checkout-date" className="text-xs font-semibold text-muted-foreground">
                   Check-Out Date
                 </Label>
                 <Input
                   id="checkout-date"
                   type="date"
                   value={checkOut}
+                  min={addDays(checkIn, 1)}
                   onChange={(e) => setCheckOut(e.target.value)}
                   className="mt-1.5 text-xs font-medium"
                   required
@@ -447,7 +482,7 @@ export function NewBookingModal({
               </div>
 
               <div>
-                <Label htmlFor="guests-count" className="text-xs font-semibold text-cocoa">
+                <Label htmlFor="guests-count" className="text-xs font-semibold text-muted-foreground">
                   Total Adults
                 </Label>
                 <Input
@@ -468,7 +503,7 @@ export function NewBookingModal({
             </div>
           </div>
 
-          {/* Section 3: Guest Contact Details */}
+          {/* 3. Guest Information */}
           <div className="space-y-4 pt-2 border-t border-border">
             <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
               <User className="h-3.5 w-3.5 text-ember" /> 3. Guest Information
@@ -476,7 +511,7 @@ export function NewBookingModal({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <Label htmlFor="guest-name" className="text-xs font-semibold text-cocoa">
+                <Label htmlFor="guest-name" className="text-xs font-semibold text-muted-foreground">
                   Full Name *
                 </Label>
                 <div className="relative mt-1.5">
@@ -493,7 +528,7 @@ export function NewBookingModal({
               </div>
 
               <div>
-                <Label htmlFor="guest-phone" className="text-xs font-semibold text-cocoa">
+                <Label htmlFor="guest-phone" className="text-xs font-semibold text-muted-foreground">
                   WhatsApp / Phone *
                 </Label>
                 <div className="relative mt-1.5">
@@ -510,7 +545,7 @@ export function NewBookingModal({
               </div>
 
               <div>
-                <Label htmlFor="guest-email" className="text-xs font-semibold text-cocoa">
+                <Label htmlFor="guest-email" className="text-xs font-semibold text-muted-foreground">
                   Email Address (Optional)
                 </Label>
                 <div className="relative mt-1.5">
@@ -527,42 +562,94 @@ export function NewBookingModal({
               </div>
 
               <div>
-                <Label htmlFor="booking-source" className="text-xs font-semibold text-cocoa">
+                <Label htmlFor="booking-source" className="text-xs font-semibold text-muted-foreground">
                   Booking Source
                 </Label>
                 <select
                   id="booking-source"
                   value={source}
                   onChange={(e) => setSource(e.target.value)}
-                  className="mt-1.5 w-full rounded-lg border border-input bg-background px-3 py-2 text-xs font-medium shadow-2xs"
+                  className="mt-1.5 w-full h-9 rounded-lg border border-input bg-background px-3 text-xs font-medium shadow-2xs"
                 >
                   <option value="WALK_IN">Walk-In (Front Desk)</option>
                   <option value="PHONE">Direct Phone Call</option>
                   <option value="WHATSAPP">WhatsApp Direct</option>
                   <option value="DIRECT">Direct Website</option>
-                  <option value="AIRBNB">Airbnb (Manual Sync)</option>
-                  <option value="BOOKING_COM">Booking.com (Manual Sync)</option>
+                  <option value="AIRBNB">Airbnb (Manual Entry)</option>
+                  <option value="BOOKING_COM">Booking.com (Manual Entry)</option>
+                  <option value="AGODA">Agoda (Manual Entry)</option>
+                  <option value="MAKEMYTRIP">MakeMyTrip / Goibibo</option>
+                  <option value="VRBO">Vrbo / Expedia</option>
                   <option value="OFFLINE">Corporate / Travel Agent</option>
                 </select>
               </div>
             </div>
 
-            <div>
-              <Label htmlFor="special-requests" className="text-xs font-semibold text-cocoa">
-                Host Notes &amp; Special Requests
-              </Label>
-              <Textarea
-                id="special-requests"
-                rows={2}
-                placeholder="e.g. Vegetarian breakfast requested, early check-in at 12 PM, extra bonfire arrangement"
-                value={specialRequests}
-                onChange={(e) => setSpecialRequests(e.target.value)}
-                className="mt-1.5 text-xs"
-              />
+            {isOtaSource && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3">
+                <div>
+                  <Label htmlFor="ext-booking-id" className="text-xs font-semibold text-muted-foreground">
+                    OTA Reservation ID
+                  </Label>
+                  <div className="relative mt-1">
+                    <Hash className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+                    <Input
+                      id="ext-booking-id"
+                      placeholder="e.g. HM89A7X2 or 4521899012"
+                      value={externalBookingId}
+                      onChange={(e) => setExternalBookingId(e.target.value)}
+                      className="pl-8 h-8 text-xs font-mono"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <Label htmlFor="ota-comm" className="text-xs font-semibold text-muted-foreground">
+                    OTA Commission (₹)
+                  </Label>
+                  <Input
+                    id="ota-comm"
+                    type="number"
+                    min={0}
+                    placeholder="e.g. 2400"
+                    value={channelCommission}
+                    onChange={(e) => setChannelCommission(e.target.value)}
+                    className="mt-1 h-8 text-xs font-mono"
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <Label htmlFor="special-requests" className="text-xs font-semibold text-muted-foreground">
+                  Guest Requests (Visible on Voucher)
+                </Label>
+                <Textarea
+                  id="special-requests"
+                  rows={2}
+                  placeholder="e.g. Early check-in, veg breakfast, bonfire"
+                  value={specialRequests}
+                  onChange={(e) => setSpecialRequests(e.target.value)}
+                  className="mt-1.5 text-xs"
+                />
+              </div>
+              <div>
+                <Label htmlFor="internal-notes" className="text-xs font-semibold text-muted-foreground">
+                  Internal Host Notes (Staff Only)
+                </Label>
+                <Textarea
+                  id="internal-notes"
+                  rows={2}
+                  placeholder="e.g. Driver room allocated, negotiated rate"
+                  value={internalNotes}
+                  onChange={(e) => setInternalNotes(e.target.value)}
+                  className="mt-1.5 text-xs"
+                />
+              </div>
             </div>
           </div>
 
-          {/* Section 4: Billing & Payment */}
+          {/* 4. Billing & Payment */}
           <div className="space-y-4 pt-2 border-t border-border">
             <div className="flex items-center justify-between">
               <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
@@ -579,12 +666,11 @@ export function NewBookingModal({
               </button>
             </div>
 
-            {/* Price Preview Card */}
             <div className="rounded-xl border border-border bg-sand/30 p-4">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 tabular-nums">
                 <div>
                   <span className="text-[11px] text-muted-foreground block">Stay Duration</span>
-                  <span className="text-sm font-bold text-bark">
+                  <span className="text-sm font-bold text-foreground">
                     {quoteData?.nights || 1} Night{(quoteData?.nights || 1) !== 1 ? "s" : ""}
                   </span>
                 </div>
@@ -599,7 +685,7 @@ export function NewBookingModal({
                       className="h-8 text-xs font-bold w-28 mt-0.5"
                     />
                   ) : (
-                    <span className="text-sm font-bold text-bark">
+                    <span className="text-sm font-bold text-foreground">
                       {quoteLoading ? (
                         <Loader2 className="h-4 w-4 animate-spin inline" />
                       ) : (
@@ -634,17 +720,16 @@ export function NewBookingModal({
               </div>
             </div>
 
-            {/* Payment Details */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <Label htmlFor="payment-plan" className="text-xs font-semibold text-cocoa">
+                <Label htmlFor="payment-plan" className="text-xs font-semibold text-muted-foreground">
                   Payment Agreement
                 </Label>
                 <select
                   id="payment-plan"
                   value={paymentPlan}
-                  onChange={(e) => setPaymentPlan(e.target.value as any)}
-                  className="mt-1.5 w-full rounded-lg border border-input bg-background px-3 py-2 text-xs font-medium shadow-2xs"
+                  onChange={(e) => setPaymentPlan(e.target.value as "FULL" | "ADVANCE")}
+                  className="mt-1.5 w-full h-9 rounded-lg border border-input bg-background px-3 text-xs font-medium shadow-2xs"
                 >
                   <option value="FULL">Paid in Full (100%)</option>
                   <option value="ADVANCE">Advance Deposit (Balance at Check-in)</option>
@@ -652,14 +737,14 @@ export function NewBookingModal({
               </div>
 
               <div>
-                <Label htmlFor="payment-status" className="text-xs font-semibold text-cocoa">
+                <Label htmlFor="payment-status" className="text-xs font-semibold text-muted-foreground">
                   Verification Status
                 </Label>
                 <select
                   id="payment-status"
                   value={paymentStatus}
-                  onChange={(e) => setPaymentStatus(e.target.value as any)}
-                  className="mt-1.5 w-full rounded-lg border border-input bg-background px-3 py-2 text-xs font-medium shadow-2xs"
+                  onChange={(e) => setPaymentStatus(e.target.value as "VERIFIED" | "PENDING")}
+                  className="mt-1.5 w-full h-9 rounded-lg border border-input bg-background px-3 text-xs font-medium shadow-2xs"
                 >
                   <option value="VERIFIED">Verified (Received in Bank / Cash)</option>
                   <option value="PENDING">Pending Check (Collect Later)</option>
@@ -667,7 +752,7 @@ export function NewBookingModal({
               </div>
 
               <div>
-                <Label htmlFor="payment-note" className="text-xs font-semibold text-cocoa">
+                <Label htmlFor="payment-note" className="text-xs font-semibold text-muted-foreground">
                   Payment Method / UTR Note
                 </Label>
                 <Input
@@ -675,21 +760,22 @@ export function NewBookingModal({
                   placeholder="Cash / GPay / UTR number"
                   value={paymentModeNote}
                   onChange={(e) => setPaymentModeNote(e.target.value)}
-                  className="mt-1.5 text-xs"
+                  className="mt-1.5 h-9 text-xs"
                 />
               </div>
             </div>
 
-            {/* Email Checkbox */}
             {guestEmail.trim() && (
-              <label className="flex items-center gap-2 text-xs text-cocoa cursor-pointer pt-1">
+              <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer pt-1">
                 <input
                   type="checkbox"
                   checked={sendEmail}
                   onChange={(e) => setSendEmail(e.target.checked)}
                   className="rounded border-border text-ember focus:ring-ember h-4 w-4"
                 />
-                <span>Send luxury HTML booking confirmation email to <strong className="font-mono">{guestEmail}</strong></span>
+                <span>
+                  Send booking confirmation email to <strong className="font-mono text-foreground">{guestEmail}</strong>
+                </span>
               </label>
             )}
           </div>
@@ -699,7 +785,7 @@ export function NewBookingModal({
               type="button"
               onClick={() => onOpenChange(false)}
               disabled={submitting}
-              className="rounded-xl border border-border bg-card px-4 py-2.5 text-xs font-semibold text-foreground hover:bg-sand/40 dark:hover:bg-sand/20 transition cursor-pointer"
+              className="rounded-xl border border-border bg-card px-4 py-2.5 text-xs font-semibold text-foreground hover:bg-sand/40 transition cursor-pointer"
             >
               Cancel
             </button>

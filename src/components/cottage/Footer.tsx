@@ -1,12 +1,17 @@
 "use client";
 
+import { useEffect } from "react";
 import { useStore } from "@/lib/store";
 import { COTTAGE, whatsappLink } from "@/lib/cottage";
 import { Heart, ShieldCheck, Star } from "lucide-react";
 import Link from "next/link";
 
 export default function Footer() {
-  const setView = useStore((s) => s.setView);
+  const { setView, reviewStats, fetchReviews } = useStore();
+
+  useEffect(() => {
+    fetchReviews();
+  }, [fetchReviews]);
   return (
     <footer className="mt-auto border-t border-border bg-bark text-cream w-full max-w-full overflow-hidden">
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 w-full max-w-full min-w-0">
@@ -26,11 +31,21 @@ export default function Footer() {
               {COTTAGE.tagline}. A family-run stone villa in {COTTAGE.region} — for
               misty mornings, warm fires and slow afternoons.
             </p>
-            <div className="mt-4 flex flex-wrap items-center gap-2 text-xs sm:text-sm text-cream/80">
-              <Star className="h-4 w-4 fill-gold text-gold shrink-0" />
-              <span className="font-semibold">{COTTAGE.rating}</span>
-              <span>· guest rating out of 5 · {COTTAGE.reviewCount} happy stays hosted</span>
-            </div>
+            {reviewStats && reviewStats.total > 0 ? (
+              <div className="mt-4 flex flex-wrap items-center gap-2 text-xs sm:text-sm text-cream/80">
+                <Star className="h-4 w-4 fill-gold text-gold shrink-0" />
+                <span className="font-semibold">{reviewStats.average.toFixed(1)}</span>
+                <span>
+                  · guest rating out of 5 · {reviewStats.total} verified{" "}
+                  {reviewStats.total === 1 ? "review" : "reviews"}
+                </span>
+              </div>
+            ) : (
+              <div className="mt-4 flex flex-wrap items-center gap-2 text-xs sm:text-sm text-cream/80">
+                <Star className="h-4 w-4 fill-gold text-gold shrink-0" />
+                <span>Direct Boutique Homestays · {COTTAGE.region}</span>
+              </div>
+            )}
           </div>
 
           <div>

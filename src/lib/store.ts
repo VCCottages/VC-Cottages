@@ -18,6 +18,30 @@ type BookingDraft = {
   guests: number;
 };
 
+export type PublicReview = {
+  id: string;
+  name: string;
+  city?: string | null;
+  rating: number;
+  text: string;
+  stayType?: string | null;
+  stayDate?: string | null;
+  avatarHue?: number;
+  status?: string;
+  postedToGoogle?: boolean;
+  source?: string;
+  helpfulCount?: number;
+  createdAt?: string;
+};
+
+export type ReviewStats = {
+  total: number;
+  historicalTotal: number;
+  average: number;
+  distribution: Record<number, number>;
+  googleCount: number;
+};
+
 type StoreState = {
   view: ViewName;
   setView: (v: ViewName) => void;
@@ -38,6 +62,11 @@ type StoreState = {
   setPricingConfig: (config: Record<PropertyId, PropertyPricingData>) => void;
   setSeasonalRules: (rules: SeasonalRuleData[]) => void;
   fetchPricing: () => Promise<void>;
+  // Live Reviews & Stats
+  reviews: PublicReview[];
+  reviewStats: ReviewStats | null;
+  reviewsLoaded: boolean;
+  fetchReviews: (force?: boolean) => Promise<void>;
 };
 
 const VALID: ViewName[] = ["home", "cottage", "gallery", "booking", "about", "policies", "admin", "reviews"];
@@ -131,6 +160,28 @@ export const useStore = create<StoreState>()(
           }
         } catch (e) {
           console.error("fetchPricing error:", e);
+        }
+      },
+      // Live Reviews
+      reviews: [],
+      reviewStats: null,
+      reviewsLoaded: false,
+      fetchReviews: async (force = false) => {
+        if (!force && get().reviewsLoaded) return;
+        try {
+          const res = await fetch("/api/reviews", { cache: "no-store" });
+          if (res.ok) {
+            const data = await res.json();
+            if (data.ok) {
+              set({
+                reviews: data.reviews || [],
+                reviewStats: data.stats || null,
+                reviewsLoaded: true,
+              });
+            }
+          }
+        } catch (e) {
+          console.error("fetchReviews error:", e);
         }
       },
     }),

@@ -3,6 +3,10 @@
     {
       "path": "/api/cron/checkout-reviews",
       "schedule": "0 7 * * *"
+    },
+    {
+      "path": "/api/cron/sync-channels",
+      "schedule": "0 6 * * *"
     }
   ]
 }

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
+import type { AdminPushDevice } from "@/types/admin";
 
 function getHostPasscodeHeader(): HeadersInit {
   return {
@@ -27,6 +28,7 @@ export function usePushNotifications() {
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [deviceCount, setDeviceCount] = useState<number>(0);
+  const [devices, setDevices] = useState<AdminPushDevice[]>([]);
   const [isTesting, setIsTesting] = useState(false);
 
   // Initialize service worker and check current subscription status
@@ -62,6 +64,7 @@ export function usePushNotifications() {
         const data = await statusRes.json().catch(() => ({}));
         const count = data.deviceCount ?? 0;
         setDeviceCount(count);
+        setDevices(Array.isArray(data.devices) ? data.devices : []);
 
         // Self-heal: If browser is locally subscribed but server DB has 0 devices, sync to server
         if (sub && count === 0) {
@@ -231,6 +234,24 @@ export function usePushNotifications() {
     }
   }
 
+  async function revokeDevice(id: string): Promise<boolean> {
+    try {
+      const res = await fetch("/api/admin/push/unsubscribe", {
+        method: "POST",
+        headers: getHostPasscodeHeader(),
+        body: JSON.stringify({ id }),
+      });
+      if (res.ok) {
+        toast({ title: "Device removed", description: "Push subscription revoked." });
+        await checkStatus();
+        return true;
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  }
+
   // Send test push notification
   async function sendTestNotification(): Promise<boolean> {
     setIsTesting(true);
@@ -315,8 +336,10 @@ export function usePushNotifications() {
     isLoading,
     isTesting,
     deviceCount,
+    devices,
     subscribe,
     unsubscribe,
+    revokeDevice,
     sendTestNotification,
     testPush: sendTestNotification,
     refreshStatus: checkStatus,
