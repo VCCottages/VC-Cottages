@@ -2,7 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { isHost, hostUnauthorized } from "@/lib/hostAuth";
 import { sendCancellationEmail, sendPaymentVerifiedEmail } from "@/lib/email";
-import { eachNight, getProperty, nightsBetween, type PropertyId } from "@/lib/cottage";
+import {
+  eachNight,
+  getProperty,
+  nightsBetween,
+  parseBookingRoomAllocations,
+  type PropertyId,
+} from "@/lib/cottage";
 
 export const dynamic = "force-dynamic";
 
@@ -25,8 +31,9 @@ async function findDateConflict(params: {
   checkIn: string;
   checkOut: string;
   mode: string;
+  roomType?: string | null;
 }): Promise<string | null> {
-  const { excludeBookingId, propertyId, checkIn, checkOut, mode } = params;
+  const { excludeBookingId, propertyId, checkIn, checkOut, mode, roomType } = params;
   const prop = getProperty(propertyId);
   const roomsTotal = prop.bedrooms;
 
@@ -65,27 +72,49 @@ async function findDateConflict(params: {
   );
 
   const roomSold = new Map<string, number>();
+  const roomTypeSold = new Map<string, number>();
   const villaNights = new Set<string>();
 
   for (const b of propBookings) {
-    for (const n of eachNight(b.checkIn, b.checkOut)) {
-      if (b.mode === "ROOM") {
-        roomSold.set(n, (roomSold.get(n) ?? 0) + 1);
-      } else {
+    if (b.mode?.toUpperCase() === "ROOM") {
+      const alloc = parseBookingRoomAllocations(b.roomType, propertyId);
+      for (const n of eachNight(b.checkIn, b.checkOut)) {
+        roomSold.set(n, (roomSold.get(n) ?? 0) + alloc.totalRooms);
+        for (const [rtId, qty] of Object.entries(alloc.countsByRoomTypeId)) {
+          const key = `${n}::${rtId}`;
+          roomTypeSold.set(key, (roomTypeSold.get(key) ?? 0) + qty);
+        }
+      }
+    } else {
+      for (const n of eachNight(b.checkIn, b.checkOut)) {
         villaNights.add(n);
       }
     }
   }
 
   const isVilla = mode === "VILLA" || mode === "villa";
+  const targetAlloc = isVilla ? null : parseBookingRoomAllocations(roomType, propertyId);
+
   for (const n of eachNight(checkIn, checkOut)) {
     if (isVilla) {
       if (villaNights.has(n) || (roomSold.get(n) ?? 0) >= 1) {
         return `Night ${n} already has another booking at ${prop.shortName}.`;
       }
     } else {
-      if (villaNights.has(n) || (roomSold.get(n) ?? 0) >= roomsTotal) {
-        return `Night ${n} has all bedrooms booked at ${prop.shortName}.`;
+      const soldTotal = roomSold.get(n) ?? 0;
+      const requestedTotal = targetAlloc?.totalRooms ?? 1;
+      if (villaNights.has(n) || soldTotal + requestedTotal > roomsTotal) {
+        return `Night ${n} does not have enough bedrooms open (${Math.max(0, roomsTotal - soldTotal)} remaining) at ${prop.shortName}.`;
+      }
+      if (targetAlloc) {
+        for (const [rtId, qty] of Object.entries(targetAlloc.countsByRoomTypeId)) {
+          const rt = prop.roomTypes.find((r) => r.id === rtId);
+          if (!rt) continue;
+          const cur = roomTypeSold.get(`${n}::${rtId}`) ?? 0;
+          if (cur + qty > rt.count) {
+            return `Night ${n} does not have ${qty} ${rt.label} room(s) available (${Math.max(0, rt.count - cur)} left).`;
+          }
+        }
       }
     }
   }
@@ -252,6 +281,12 @@ export async function PATCH(
       }
     }
 
+    const nextRoomType =
+      body.roomType !== undefined
+        ? body.roomType
+          ? String(body.roomType).trim()
+          : null
+        : existing.roomType;
     const resultingStatus = (updateData.status as string | undefined) ?? existing.status;
     const needsConflictCheck =
       resultingStatus === "CONFIRMED" &&
@@ -264,6 +299,7 @@ export async function PATCH(
         checkIn: nextCheckIn,
         checkOut: nextCheckOut,
         mode: nextMode,
+        roomType: nextRoomType,
       });
       if (conflictErr) {
         return NextResponse.json({ error: `Conflict: ${conflictErr}` }, { status: 409 });

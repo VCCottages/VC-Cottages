@@ -15,8 +15,14 @@ import {
   nightsBetween,
   quoteStay,
   minNightsFor,
-  roomTypeById,
+  eachNight,
+  deriveRoomIdsFromSelections,
+  formatRoomsListText,
+  normalizeRoomSelections,
+  resolveRoomSelections,
+  totalSelectedRooms,
   type BookingMode,
+  type RoomSelectionItem,
 } from "@/lib/cottage";
 import {
   calculateDynamicQuote,
@@ -49,7 +55,15 @@ const HIGHLIGHT_ICONS: Record<string, React.ComponentType<{ className?: string }
   CliffsideDeck: Mountain, Hearth: Flame, Chef: ChefHat, Trail: Trees,
 };
 
-type Availability = { roomUnavailable: string[]; villaUnavailable: string[] };
+type NightInventory = {
+  remainingTotal: number;
+  remainingByType: Record<string, number>;
+};
+type Availability = {
+  roomUnavailable: string[];
+  villaUnavailable: string[];
+  nightInventory?: Record<string, NightInventory>;
+};
 
 export default function CottageView() {
   const {
@@ -66,6 +80,7 @@ export default function CottageView() {
 
   const [roomUnavail, setRoomUnavail] = useState<Set<string>>(new Set());
   const [villaUnavail, setVillaUnavail] = useState<Set<string>>(new Set());
+  const [nightInventory, setNightInventory] = useState<Record<string, NightInventory>>({});
   const [loadingAvail, setLoadingAvail] = useState(true);
   const [showAllAmenities, setShowAllAmenities] = useState(false);
   const [showAllReviews, setShowAllReviews] = useState(false);
@@ -85,7 +100,7 @@ export default function CottageView() {
           );
         }
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       live = false;
     };
@@ -113,9 +128,10 @@ export default function CottageView() {
         if (live) {
           setRoomUnavail(new Set(d.roomUnavailable ?? []));
           setVillaUnavail(new Set(d.villaUnavailable ?? []));
+          setNightInventory(d.nightInventory && typeof d.nightInventory === "object" ? d.nightInventory : {});
         }
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => live && setLoadingAvail(false));
     return () => {
       live = false;
@@ -556,7 +572,7 @@ export default function CottageView() {
         {/* ── Desktop booking widget ── */}
         <aside className="hidden lg:block">
           <div className="sticky top-24">
-            <BookingWidget property={current} unavailable={avail} loading={loadingAvail} />
+            <BookingWidget property={current} unavailable={avail} nightInventory={nightInventory} loading={loadingAvail} />
           </div>
         </aside>
       </div>
@@ -602,34 +618,120 @@ export default function CottageView() {
 function BookingWidget({
   property,
   unavailable,
+  nightInventory,
   loading,
 }: {
   property: ReturnType<typeof getProperty>;
   unavailable: Set<string>;
+  nightInventory: Record<string, NightInventory>;
   loading: boolean;
 }) {
   const { draft, setDraft, setView, pricingConfig, seasonalRules, reviewStats } = useStore();
   const [openCal, setOpenCal] = useState(false);
   const [openGuests, setOpenGuests] = useState(false);
+  const [openRooms, setOpenRooms] = useState(false);
   const mode: BookingMode = draft.mode;
 
   const currentPricing = pricingConfig[property.id];
   const startingRoomRate = getDynamicRoomStartingRate(property.id, pricingConfig);
   const currentVillaRate = getDynamicVillaRate(property.id, pricingConfig);
 
+  const activeSelections = useMemo<RoomSelectionItem[]>(() => {
+    const normalized = normalizeRoomSelections(draft.roomSelections, property.id);
+    if (normalized.length > 0) return normalized;
+    return resolveRoomSelections(undefined, property.id, draft.roomTypeId);
+  }, [draft.roomSelections, draft.roomTypeId, property.id]);
+
+  const roomCount = Math.max(1, totalSelectedRooms(activeSelections));
+  const maxGuests = getDynamicMaxGuests(mode, property.id, pricingConfig, roomCount);
+
+  const rangeRemaining = useMemo(() => {
+    const byType: Record<string, number> = {};
+    for (const rt of property.roomTypes) byType[rt.id] = rt.count;
+    let total = property.bedrooms;
+    if (!draft.checkIn || !draft.checkOut) return { total, byType };
+    for (const night of eachNight(draft.checkIn, draft.checkOut)) {
+      const inv = nightInventory[night];
+      if (!inv) continue;
+      total = Math.min(total, inv.remainingTotal);
+      for (const rt of property.roomTypes) {
+        if (typeof inv.remainingByType[rt.id] === "number") {
+          byType[rt.id] = Math.min(byType[rt.id], inv.remainingByType[rt.id]);
+        }
+      }
+    }
+    return { total, byType };
+  }, [draft.checkIn, draft.checkOut, property, nightInventory]);
+
+  const widgetUnavailable = useMemo(() => {
+    if (mode !== "room" || roomCount <= 1) return unavailable;
+    const next = new Set<string>(unavailable);
+    for (const [date, inv] of Object.entries(nightInventory)) {
+      if (inv.remainingTotal < roomCount) {
+        next.add(date);
+        continue;
+      }
+      for (const sel of activeSelections) {
+        if ((inv.remainingByType[sel.roomTypeId] ?? 0) < sel.quantity) {
+          next.add(date);
+          break;
+        }
+      }
+    }
+    return next;
+  }, [mode, roomCount, unavailable, nightInventory, activeSelections]);
+
+  function updateRoomQty(roomTypeId: string, delta: number) {
+    const map = new Map<string, number>(activeSelections.map((s) => [s.roomTypeId, s.quantity]));
+    const cur = map.get(roomTypeId) ?? 0;
+    const rt = property.roomTypes.find((r) => r.id === roomTypeId);
+    if (!rt) return;
+    const hasDates = Boolean(draft.checkIn && draft.checkOut);
+    const maxForCat = hasDates ? (rangeRemaining.byType[roomTypeId] ?? 0) : rt.count;
+    const nextQty = Math.max(0, Math.min(maxForCat, cur + delta));
+    if (nextQty === cur) return;
+    if (nextQty === 0) map.delete(roomTypeId);
+    else map.set(roomTypeId, nextQty);
+
+    const nextSels = normalizeRoomSelections(
+      Array.from(map.entries()).map(([id, quantity]) => ({ roomTypeId: id, quantity })),
+      property.id
+    );
+    if (totalSelectedRooms(nextSels) < 1) return; // keep at least 1 room in quick widget
+
+    const nextCount = totalSelectedRooms(nextSels);
+    const nextMax = getDynamicMaxGuests("room", property.id, pricingConfig, nextCount);
+    setDraft({
+      roomSelections: nextSels,
+      selectedRoomIds: deriveRoomIdsFromSelections(nextSels, property.id),
+      roomTypeId: nextSels[0].roomTypeId,
+      guests: Math.min(Math.max(1, draft.guests), nextMax),
+    });
+  }
+
   const quote =
     draft.checkIn && draft.checkOut
       ? calculateDynamicQuote(
-          draft.checkIn,
-          draft.checkOut,
-          draft.guests,
-          mode,
-          draft.roomTypeId,
-          property.id,
-          currentPricing,
-          seasonalRules
-        ) ||
-        quoteStay(draft.checkIn, draft.checkOut, draft.guests, mode, draft.roomTypeId, property.id, currentPricing)
+        draft.checkIn,
+        draft.checkOut,
+        draft.guests,
+        mode,
+        activeSelections[0]?.roomTypeId ?? draft.roomTypeId,
+        property.id,
+        currentPricing,
+        seasonalRules,
+        mode === "room" ? activeSelections : undefined
+      ) ||
+      quoteStay(
+        draft.checkIn,
+        draft.checkOut,
+        draft.guests,
+        mode,
+        activeSelections[0]?.roomTypeId ?? draft.roomTypeId,
+        property.id,
+        currentPricing,
+        mode === "room" ? activeSelections : undefined
+      )
       : null;
 
   return (
@@ -669,7 +771,7 @@ function BookingWidget({
                 mode: m,
                 checkIn: null,
                 checkOut: null,
-                guests: m === "villa" ? getDynamicVillaIncludedGuests(property.id, pricingConfig) : 2,
+                guests: m === "villa" ? getDynamicVillaIncludedGuests(property.id, pricingConfig) : 2 * roomCount,
               })
             }
             className={cn(
@@ -677,19 +779,19 @@ function BookingWidget({
               mode === m ? "bg-card text-bark shadow-sm" : "text-cocoa hover:text-bark"
             )}
           >
-            {m === "room" ? "Bedroom" : "Entire villa"}
+            {m === "room" ? "Private rooms" : "Entire villa"}
           </button>
         ))}
       </div>
       <p className="mt-2 text-xs text-muted-foreground">
         {mode === "room"
-          ? `From ${formatINR(startingRoomRate)}/night · breakfast included`
+          ? `From ${formatINR(startingRoomRate)}/room · book 1 or multiple rooms · breakfast included`
           : `Starts from ${getDynamicVillaIncludedGuests(property.id, pricingConfig)} adults (extra adults at ${formatINR(getDynamicExtraGuestFee(property.id, pricingConfig))}/night) · breakfast included`}
       </p>
 
       <div className="mt-4 overflow-hidden rounded-xl border border-border">
         <button
-          onClick={() => { setOpenCal(!openCal); setOpenGuests(false); }}
+          onClick={() => { setOpenCal(!openCal); setOpenGuests(false); setOpenRooms(false); }}
           className="grid w-full grid-cols-2 divide-x divide-border text-left"
           aria-expanded={openCal}
         >
@@ -706,8 +808,22 @@ function BookingWidget({
             <span className="text-sm font-medium text-bark">{draft.checkOut ?? "Add date"}</span>
           </span>
         </button>
+        {mode === "room" && (
+          <button
+            onClick={() => { setOpenRooms(!openRooms); setOpenCal(false); setOpenGuests(false); }}
+            className="block w-full border-t border-border px-4 py-3 text-left"
+            aria-expanded={openRooms}
+          >
+            <span className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Rooms ({roomCount} selected)
+            </span>
+            <span className="block truncate text-sm font-medium text-bark">
+              {formatRoomsListText(activeSelections, property.id)}
+            </span>
+          </button>
+        )}
         <button
-          onClick={() => { setOpenGuests(!openGuests); setOpenCal(false); }}
+          onClick={() => { setOpenGuests(!openGuests); setOpenCal(false); setOpenRooms(false); }}
           className="block w-full border-t border-border px-4 py-3 text-left"
           aria-expanded={openGuests}
         >
@@ -724,7 +840,7 @@ function BookingWidget({
             <p className="py-6 text-center text-sm text-muted-foreground">Loading…</p>
           ) : (
             <AvailabilityCalendar
-              unavailable={unavailable}
+              unavailable={widgetUnavailable}
               checkIn={draft.checkIn}
               checkOut={draft.checkOut}
               onPick={(ci, co) => setDraft({ checkIn: ci, checkOut: co, propertyId: property.id })}
@@ -736,14 +852,63 @@ function BookingWidget({
         </div>
       )}
 
+      {mode === "room" && openRooms && (
+        <div className="mt-3 space-y-2.5 rounded-xl border border-border bg-cream/60 p-3.5">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-semibold text-bark">Select rooms ({roomCount} of {property.bedrooms})</p>
+            <span className="text-[11px] text-muted-foreground">2 adults included/room</span>
+          </div>
+          {property.roomTypes.map((rt) => {
+            const qty = activeSelections.find((s) => s.roomTypeId === rt.id)?.quantity ?? 0;
+            const hasDates = Boolean(draft.checkIn && draft.checkOut);
+            const maxCat = hasDates ? (rangeRemaining.byType[rt.id] ?? 0) : rt.count;
+            const canAdd = qty < maxCat && (!hasDates || roomCount < rangeRemaining.total);
+            const canSub = qty > 0 && roomCount > 1;
+            const rate = getDynamicRoomRate(property.id, rt.id, pricingConfig);
+
+            return (
+              <div key={rt.id} className="flex items-center justify-between gap-2 rounded-lg border border-border/80 bg-card px-3 py-2">
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-semibold text-bark">{rt.label}</p>
+                  <p className="text-[11px] text-muted-foreground">
+                    {formatINR(rate)}/night · {maxCat} {hasDates ? "open" : "available"}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => updateRoomQty(rt.id, -1)}
+                    disabled={!canSub}
+                    className="h-7 w-7 rounded-full border border-border text-sm font-semibold text-bark transition hover:bg-sand disabled:opacity-30"
+                    aria-label={`Remove ${rt.label}`}
+                  >
+                    −
+                  </button>
+                  <span className="w-4 text-center text-xs font-bold tabular-nums">{qty}</span>
+                  <button
+                    type="button"
+                    onClick={() => updateRoomQty(rt.id, 1)}
+                    disabled={!canAdd}
+                    className="h-7 w-7 rounded-full border border-border text-sm font-semibold text-bark transition hover:bg-sand disabled:opacity-30"
+                    aria-label={`Add ${rt.label}`}
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
       {openGuests && (
         <div className="mt-3 flex items-center justify-between rounded-xl border border-border bg-cream/60 px-4 py-3">
           <div>
             <p className="text-sm font-medium text-bark">Adults</p>
             <p className="text-xs text-muted-foreground">
               {mode === "room"
-                ? `Max ${getDynamicMaxGuests(mode, property.id, pricingConfig)} adults`
-                : `Starts from ${getDynamicVillaIncludedGuests(property.id, pricingConfig)} adults (Max ${getDynamicMaxGuests(mode, property.id, pricingConfig)})`}
+                ? `Max ${maxGuests} adults (${roomCount} room${roomCount > 1 ? "s" : ""})`
+                : `Starts from ${getDynamicVillaIncludedGuests(property.id, pricingConfig)} adults (Max ${maxGuests})`}
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -757,9 +922,9 @@ function BookingWidget({
             </button>
             <span className="w-6 text-center font-semibold">{draft.guests}</span>
             <button
-              onClick={() => setDraft({ guests: Math.min(getDynamicMaxGuests(mode, property.id, pricingConfig), draft.guests + 1) })}
+              onClick={() => setDraft({ guests: Math.min(maxGuests, draft.guests + 1) })}
               className="h-9 w-9 rounded-full border border-border text-lg font-semibold text-bark transition hover:bg-sand disabled:opacity-30"
-              disabled={draft.guests >= getDynamicMaxGuests(mode, property.id, pricingConfig)}
+              disabled={draft.guests >= maxGuests}
               aria-label="Add adult"
             >
               +
@@ -791,7 +956,7 @@ function BookingWidget({
             <span>{formatINR(quote.totalAmount)}</span>
           </div>
           <p className="text-xs text-muted-foreground">
-            {mode === "room" ? `${roomTypeById(draft.roomTypeId).label} · ` : ""}Breakfast included · all prices final — no extra taxes.
+            {mode === "room" ? `${formatRoomsListText(activeSelections, property.id)} · ` : ""}Breakfast included · all prices final — no extra taxes.
           </p>
         </div>
       )}

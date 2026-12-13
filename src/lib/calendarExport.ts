@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { eachNight, getProperty, type PropertyId } from "@/lib/cottage";
+import {
+  eachNight,
+  getProperty,
+  parseBookingRoomAllocations,
+  type PropertyId,
+} from "@/lib/cottage";
 import { generateIcalFeed } from "@/lib/icalEngine";
 
 function matchesRoomType(bookingRoomType: string | null, roomTypeId: string, roomTypeLabel: string): boolean {
@@ -101,15 +106,19 @@ export async function buildPropertyCalendarResponse(
     const totalRoomsSold = new Map<string, number>();
     for (const b of bookings) {
       if (b.mode !== "ROOM") continue;
-      const isMatchingCategory = matchesRoomType(
-        b.roomType,
-        requestedRoomType.id,
-        requestedRoomType.label
-      );
+      const alloc = parseBookingRoomAllocations(b.roomType, propertyId);
+      const parsedCatQty = alloc.countsByRoomTypeId[requestedRoomType.id] ?? 0;
+      const fallbackMatch =
+        Object.keys(alloc.countsByRoomTypeId).length === 0 &&
+        matchesRoomType(b.roomType, requestedRoomType.id, requestedRoomType.label)
+          ? alloc.totalRooms
+          : 0;
+      const categoryQty = parsedCatQty + fallbackMatch;
+
       for (const night of eachNight(b.checkIn, b.checkOut)) {
-        totalRoomsSold.set(night, (totalRoomsSold.get(night) ?? 0) + 1);
-        if (isMatchingCategory) {
-          categorySold.set(night, (categorySold.get(night) ?? 0) + 1);
+        totalRoomsSold.set(night, (totalRoomsSold.get(night) ?? 0) + alloc.totalRooms);
+        if (categoryQty > 0) {
+          categorySold.set(night, (categorySold.get(night) ?? 0) + categoryQty);
         }
       }
     }

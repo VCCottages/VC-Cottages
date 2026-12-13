@@ -24,6 +24,7 @@ import {
   addDays,
   todayIST,
   getProperty,
+  parseBookingRoomAllocations,
   type PropertyId,
 } from "@/lib/cottage";
 import { resolveBookingProperty } from "@/lib/adminHelpers";
@@ -211,35 +212,49 @@ export function InteractiveCalendar({
         bookings: propBookings.filter((b) => b.mode === "VILLA" || b.mode === "villa"),
       });
 
-      // Expand Room Categories into numbered room lanes
-      const roomBookings = propBookings.filter((b) => b.mode === "ROOM" || b.mode === "room");
-      const assignedIds = new Set<string>();
+      // Expand Room Categories into numbered room lanes (supports multi-room bookings)
+      const roomBookings = propBookings
+        .filter((b) => b.mode === "ROOM" || b.mode === "room")
+        .sort((a, b) => a.checkIn.localeCompare(b.checkIn));
+      const subLanesByRt = new Map<string, AdminBooking[][]>(
+        prop.roomTypes.map((rt) => [rt.id, Array.from({ length: rt.count }, () => [])])
+      );
+      const unmatched: AdminBooking[] = [];
 
-      for (const rt of prop.roomTypes) {
-        const matching = roomBookings
-          .filter((b) => {
-            const label = (b.roomType || "").toLowerCase();
-            return label.includes(rt.label.toLowerCase()) || label === rt.id.toLowerCase();
-          })
-          .sort((a, b) => a.checkIn.localeCompare(b.checkIn));
-
-        const subLanes: AdminBooking[][] = Array.from({ length: rt.count }, () => []);
-        for (const bk of matching) {
-          assignedIds.add(bk.id);
-          let placed = false;
-          for (const sl of subLanes) {
-            const overlaps = sl.some((ex) => ex.checkIn < bk.checkOut && ex.checkOut > bk.checkIn);
-            if (!overlaps) {
-              sl.push(bk);
-              placed = true;
-              break;
+      for (const bk of roomBookings) {
+        const alloc = parseBookingRoomAllocations(bk.roomType, pid);
+        const entries = Object.entries(alloc.countsByRoomTypeId);
+        if (entries.length === 0) {
+          unmatched.push(bk);
+          continue;
+        }
+        let placedAny = false;
+        for (const [rtId, qty] of entries) {
+          const subLanes = subLanesByRt.get(rtId);
+          if (!subLanes) continue;
+          const usedLaneIndices = new Set<number>();
+          for (let unit = 0; unit < qty; unit++) {
+            let chosenIdx = subLanes.findIndex(
+              (sl, idx) =>
+                !usedLaneIndices.has(idx) &&
+                !sl.some((ex) => ex.checkIn < bk.checkOut && ex.checkOut > bk.checkIn)
+            );
+            if (chosenIdx === -1) {
+              chosenIdx = subLanes.findIndex((_, idx) => !usedLaneIndices.has(idx));
             }
-          }
-          if (!placed) {
-            subLanes[0].push(bk);
+            if (chosenIdx === -1) chosenIdx = 0;
+            usedLaneIndices.add(chosenIdx);
+            subLanes[chosenIdx].push(bk);
+            placedAny = true;
           }
         }
+        if (!placedAny) {
+          unmatched.push(bk);
+        }
+      }
 
+      for (const rt of prop.roomTypes) {
+        const subLanes = subLanesByRt.get(rt.id) ?? [];
         subLanes.forEach((sl, idx) => {
           lanes.push({
             key: `${pid}::${rt.id}::${idx}`,
@@ -253,7 +268,6 @@ export function InteractiveCalendar({
       }
 
       // Catch-all lane if any external/custom room booking didn't match known room labels
-      const unmatched = roomBookings.filter((b) => !assignedIds.has(b.id));
       if (unmatched.length > 0) {
         lanes.push({
           key: `${pid}::other-rooms`,
@@ -618,8 +632,8 @@ export function InteractiveCalendar({
                               bookingOnDate
                                 ? `${bookingOnDate.guestName} (${bookingOnDate.confirmationCode}) · ${bookingOnDate.checkIn} → ${bookingOnDate.checkOut}`
                                 : isBlockedForProp
-                                ? "Blocked / Owner Hold"
-                                : `Open (${d}) — click to inspect or book`
+                                  ? "Blocked / Owner Hold"
+                                  : `Open (${d}) — click to inspect or book`
                             }
                           >
                             {bookingOnDate && meta && (
@@ -805,8 +819,8 @@ export function InteractiveCalendar({
                           {!bl.propertyId || bl.propertyId === "all"
                             ? "Both Villas"
                             : bl.propertyId === "vc-royal-blossom"
-                            ? "Royal Blossom"
-                            : "Royal Misty"}
+                              ? "Royal Blossom"
+                              : "Royal Misty"}
                         </span>
                       </div>
                       <p className="text-[11px] text-muted-foreground truncate mt-0.5">
@@ -937,8 +951,8 @@ export function InteractiveCalendar({
                         {!bl.propertyId || bl.propertyId === "all"
                           ? "Both Villas"
                           : bl.propertyId === "vc-royal-blossom"
-                          ? "Royal Blossom"
-                          : "Royal Misty"}
+                            ? "Royal Blossom"
+                            : "Royal Misty"}
                         )
                       </span>
                       <button
@@ -964,14 +978,14 @@ export function InteractiveCalendar({
                   (selectedOccupancy.villaBookings.length === 0 &&
                     selectedOccupancy.roomBookings.length === 0 &&
                     selectedOccupancy.blockedRecords.length === 0)) && (
-                  <div className="rounded-xl border border-border bg-sand/30 dark:bg-sand/10 p-4 text-center">
-                    <CheckCircle2 className="mx-auto h-6 w-6 text-emerald-600 dark:text-emerald-400" />
-                    <p className="mt-1 text-xs font-semibold text-foreground">Date is Open &amp; Available</p>
-                    <p className="text-[11px] text-muted-foreground mt-0.5">
-                      Guests can reserve entire villa or individual rooms.
-                    </p>
-                  </div>
-                )}
+                    <div className="rounded-xl border border-border bg-sand/30 dark:bg-sand/10 p-4 text-center">
+                      <CheckCircle2 className="mx-auto h-6 w-6 text-emerald-600 dark:text-emerald-400" />
+                      <p className="mt-1 text-xs font-semibold text-foreground">Date is Open &amp; Available</p>
+                      <p className="text-[11px] text-muted-foreground mt-0.5">
+                        Guests can reserve entire villa or individual rooms.
+                      </p>
+                    </div>
+                  )}
 
                 {/* Per-Property Quick Hold Form */}
                 <div className="mt-4 border-t border-border pt-4 space-y-2.5">

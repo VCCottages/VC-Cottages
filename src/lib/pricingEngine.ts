@@ -1,5 +1,15 @@
 import { PropertyId } from "./store";
-import { getProperty, nightsBetween, minNightsFor, maxGuestsFor, roomTypeById, type BookingMode } from "./cottage";
+import {
+  getProperty,
+  nightsBetween,
+  minNightsFor,
+  maxGuestsFor,
+  roomTypeById,
+  resolveRoomSelections,
+  totalSelectedRooms,
+  type BookingMode,
+  type RoomSelectionItem,
+} from "./cottage";
 
 export type PropertyPricingData = {
   id?: string;
@@ -165,10 +175,11 @@ export function getDynamicRoomMaxGuests(
 export function getDynamicMaxGuests(
   mode: BookingMode,
   propertyId: PropertyId,
-  pricingConfig?: Record<PropertyId, PropertyPricingData> | null
+  pricingConfig?: Record<PropertyId, PropertyPricingData> | null,
+  roomCount: number = 1
 ): number {
   return mode === "room"
-    ? getDynamicRoomMaxGuests(propertyId, pricingConfig)
+    ? getDynamicRoomMaxGuests(propertyId, pricingConfig) * Math.max(1, roomCount)
     : getDynamicVillaMaxGuests(propertyId, pricingConfig);
 }
 
@@ -212,9 +223,19 @@ export type NightlyRateBreakdown = {
   adjustmentText?: string;
 };
 
+export type RoomQuoteLine = {
+  roomTypeId: string;
+  label: string;
+  quantity: number;
+  nightRate: number;
+  subtotal: number;
+};
+
 export type DynamicQuote = {
   mode: BookingMode;
   nights: number;
+  roomCount: number;
+  roomBreakdown?: RoomQuoteLine[];
   nightRate: number; // average nightly base
   baseAmount: number;
   extraGuests: number;
@@ -351,11 +372,19 @@ export function calculateDynamicQuote(
   roomTypeId?: string | null,
   propertyId: PropertyId = "ooty-royal-misty",
   pricingConfig?: PropertyPricingData | null,
-  seasonalRules: SeasonalRuleData[] = []
+  seasonalRules: SeasonalRuleData[] = [],
+  roomSelections?: RoomSelectionItem[] | null
 ): DynamicQuote | null {
   const prop = getProperty(propertyId);
   const config = pricingConfig ?? DEFAULT_PRICING[propertyId];
   const nights = nightsBetween(checkIn, checkOut);
+
+  const resolvedSelections =
+    mode === "room" ? resolveRoomSelections(roomSelections, propertyId, roomTypeId) : [];
+  const roomCount = mode === "room" ? totalSelectedRooms(resolvedSelections) : prop.bedrooms;
+  if (mode === "room" && roomCount < 1) {
+    return null;
+  }
 
   // Determine minimum nights required (checking seasonal rules that touch this stay)
   let minNightsRequired = minNightsFor(mode, propertyId);
@@ -371,7 +400,8 @@ export function calculateDynamicQuote(
     }
   }
 
-  const maxGuests = mode === "room" ? config.roomMaxGuests : config.villaMaxGuests;
+  const maxGuests =
+    mode === "room" ? config.roomMaxGuests * roomCount : config.villaMaxGuests;
 
   if (nights < minNightsRequired || nights > prop.maxNights || guests < 1 || guests > maxGuests) {
     return null;
@@ -380,6 +410,7 @@ export function calculateDynamicQuote(
   // Iterate night by night
   const breakdown: NightlyRateBreakdown[] = [];
   const seasonalSet = new Set<string>();
+  const roomSubtotalMap = new Map<string, number>();
   let hasWeekendRates = false;
   let hasSeasonalRates = false;
   let baseAmount = 0;
@@ -389,23 +420,83 @@ export function calculateDynamicQuote(
 
   while (cur < end) {
     const dStr = cur.toISOString().slice(0, 10);
-    const night = calculateNightRate(dStr, mode, roomTypeId, propertyId, config, seasonalRules);
-    breakdown.push(night);
-    baseAmount += night.finalRate;
 
-    if (night.ruleType === "SEASONAL" && night.ruleName) {
-      seasonalSet.add(night.ruleName);
-      hasSeasonalRates = true;
-    }
-    if (night.ruleType === "WEEKEND") {
-      hasWeekendRates = true;
+    if (mode === "room") {
+      let dayBase = 0;
+      let dayFinal = 0;
+      let dayIsWeekend = false;
+      let dayRuleName: string | undefined;
+      let dayRuleType: "SEASONAL" | "WEEKEND" | undefined;
+      let dayAdjustmentText: string | undefined;
+
+      for (const sel of resolvedSelections) {
+        const nRate = calculateNightRate(dStr, "room", sel.roomTypeId, propertyId, config, seasonalRules);
+        const unitSubtotal = nRate.finalRate * sel.quantity;
+        dayBase += nRate.baseRate * sel.quantity;
+        dayFinal += unitSubtotal;
+        roomSubtotalMap.set(sel.roomTypeId, (roomSubtotalMap.get(sel.roomTypeId) ?? 0) + unitSubtotal);
+        if (nRate.isWeekend) dayIsWeekend = true;
+        if (nRate.ruleType === "SEASONAL" && nRate.ruleName) {
+          seasonalSet.add(nRate.ruleName);
+          hasSeasonalRates = true;
+          dayRuleName = dayRuleName ?? nRate.ruleName;
+          dayRuleType = "SEASONAL";
+          dayAdjustmentText = dayAdjustmentText ?? nRate.adjustmentText;
+        } else if (nRate.ruleType === "WEEKEND") {
+          hasWeekendRates = true;
+          if (!dayRuleType) {
+            dayRuleName = nRate.ruleName;
+            dayRuleType = "WEEKEND";
+            dayAdjustmentText = nRate.adjustmentText;
+          }
+        }
+      }
+
+      breakdown.push({
+        date: dStr,
+        dayName: getDayLabel(dStr),
+        baseRate: dayBase,
+        finalRate: dayFinal,
+        isWeekend: dayIsWeekend,
+        ruleName: dayRuleName,
+        ruleType: dayRuleType,
+        adjustmentText: dayAdjustmentText,
+      });
+      baseAmount += dayFinal;
+    } else {
+      const night = calculateNightRate(dStr, mode, roomTypeId, propertyId, config, seasonalRules);
+      breakdown.push(night);
+      baseAmount += night.finalRate;
+
+      if (night.ruleType === "SEASONAL" && night.ruleName) {
+        seasonalSet.add(night.ruleName);
+        hasSeasonalRates = true;
+      }
+      if (night.ruleType === "WEEKEND") {
+        hasWeekendRates = true;
+      }
     }
 
     cur.setUTCDate(cur.getUTCDate() + 1);
   }
 
+  const roomBreakdown: RoomQuoteLine[] | undefined =
+    mode === "room"
+      ? resolvedSelections.map((sel) => {
+        const rt = prop.roomTypes.find((r) => r.id === sel.roomTypeId) ?? roomTypeById(sel.roomTypeId);
+        const subtotal = roomSubtotalMap.get(sel.roomTypeId) ?? 0;
+        return {
+          roomTypeId: sel.roomTypeId,
+          label: rt.label,
+          quantity: sel.quantity,
+          nightRate: nights > 0 ? Math.round(subtotal / nights / sel.quantity) : (config.roomRates[rt.id] ?? rt.rate),
+          subtotal,
+        };
+      })
+      : undefined;
+
   // Extra guest or extra mattress calculation
-  const included = mode === "room" ? 2 : config.villaIncludedGuests;
+  const included = mode === "room" ? 2 * roomCount : config.villaIncludedGuests;
   const extraFeePerGuest = mode === "room" ? config.extraMattressFee : config.extraGuestFee;
   const extraGuests = Math.max(0, guests - included);
   const extraGuestFee = extraGuests * extraFeePerGuest * nights;
@@ -419,6 +510,8 @@ export function calculateDynamicQuote(
   return {
     mode,
     nights,
+    roomCount,
+    roomBreakdown,
     nightRate,
     baseAmount,
     extraGuests,

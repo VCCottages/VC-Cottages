@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { formatINR, getProperty, todayIST, addDays, type PropertyId } from "@/lib/cottage";
+import { formatINR, getProperty, todayIST, addDays, parseBookingRoomAllocations, type PropertyId } from "@/lib/cottage";
 import { isOtaBooking, resolveBookingProperty } from "@/lib/adminHelpers";
 import {
   IndianRupee,
@@ -129,9 +129,10 @@ export function AnalyticsTab({ bookings, globalProperty = "ALL" }: AnalyticsTabP
       if (b.mode === "VILLA" || b.mode === "villa") {
         units += b.nights;
       } else {
-        const prop = resolveBookingProperty(b);
-        const beds = getProperty(prop.id).bedrooms;
-        units += b.nights / beds;
+        const prop = getProperty(resolveBookingProperty(b).id);
+        const beds = prop.bedrooms;
+        const alloc = parseBookingRoomAllocations(b.roomType, prop.id);
+        units += (b.nights * alloc.totalRooms) / beds;
       }
     }
     return units;

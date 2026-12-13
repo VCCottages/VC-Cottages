@@ -1,9 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import {
-  eachNight, nightsBetween, COTTAGE, todayIST,
-  ROOMS_TOTAL, minNightsFor, roomTypeById, type BookingMode,
+  eachNight, nightsBetween, todayIST,
+  minNightsFor, type BookingMode,
   getProperty, type PropertyId,
+  type RoomSelectionItem,
+  normalizeRoomSelections,
+  totalSelectedRooms,
+  formatRoomTypeSummary,
+  parseBookingRoomAllocations,
 } from "@/lib/cottage";
 import { calculateDynamicQuote, DEFAULT_PRICING, PropertyPricingData, SeasonalRuleData } from "@/lib/pricingEngine";
 import { isHost, hostUnauthorized } from "@/lib/hostAuth";
@@ -48,7 +53,61 @@ export async function POST(req: NextRequest) {
     if (!hostUser && upiRef && !/^[A-Z0-9-]{6,40}$/.test(upiRef)) {
       return NextResponse.json({ error: "That UPI reference number doesn't look right — please copy it from your UPI app." }, { status: 400 });
     }
-    const roomType = mode === "room" ? roomTypeById(roomTypeId) : null;
+
+    // Resolve and validate single- or multi-room selection for ROOM mode
+    let roomSelections: RoomSelectionItem[] = [];
+    if (mode === "room") {
+      if (Array.isArray(body.roomSelections)) {
+        const rawCounts = new Map<string, number>();
+        for (const item of body.roomSelections) {
+          if (!item || typeof item.roomTypeId !== "string") {
+            return NextResponse.json({ error: "Invalid room selection." }, { status: 400 });
+          }
+          const rt = prop.roomTypes.find((r) => r.id === item.roomTypeId);
+          if (!rt) {
+            return NextResponse.json({ error: `Room type "${item.roomTypeId}" does not belong to ${prop.shortName}.` }, { status: 400 });
+          }
+          const qty = Number(item.quantity);
+          if (!Number.isInteger(qty) || qty < 0) {
+            return NextResponse.json({ error: "Invalid room quantity." }, { status: 400 });
+          }
+          if (qty > 0) {
+            rawCounts.set(rt.id, (rawCounts.get(rt.id) ?? 0) + qty);
+          }
+        }
+        for (const [rtId, qty] of rawCounts) {
+          const rt = prop.roomTypes.find((r) => r.id === rtId)!;
+          if (qty > rt.count) {
+            return NextResponse.json(
+              { error: `Only ${rt.count} ${rt.label} room${rt.count > 1 ? "s" : ""} exist at ${prop.shortName}.` },
+              { status: 400 }
+            );
+          }
+        }
+        roomSelections = normalizeRoomSelections(
+          Array.from(rawCounts.entries()).map(([id, quantity]) => ({ roomTypeId: id, quantity })),
+          propertyId
+        );
+        if (totalSelectedRooms(roomSelections) < 1) {
+          return NextResponse.json({ error: "Please select at least one room." }, { status: 400 });
+        }
+      } else if (roomTypeId) {
+        const matched = prop.roomTypes.find((r) => r.id === roomTypeId);
+        if (!matched) {
+          return NextResponse.json({ error: `Invalid room type for ${prop.shortName}.` }, { status: 400 });
+        }
+        roomSelections = [{ roomTypeId: matched.id, quantity: 1 }];
+      } else {
+        roomSelections = prop.roomTypes[0] ? [{ roomTypeId: prop.roomTypes[0].id, quantity: 1 }] : [];
+      }
+    }
+    const totalRoomsRequested = mode === "room" ? totalSelectedRooms(roomSelections) : roomsTotal;
+    if (mode === "room" && (totalRoomsRequested < 1 || totalRoomsRequested > roomsTotal)) {
+      return NextResponse.json(
+        { error: `Please select 1–${roomsTotal} bedrooms for ${prop.shortName}.` },
+        { status: 400 }
+      );
+    }
 
     // validations
     if (!/^\d{4}-\d{2}-\d{2}$/.test(checkIn ?? "") || !/^\d{4}-\d{2}-\d{2}$/.test(checkOut ?? "")) {
@@ -115,14 +174,18 @@ export async function POST(req: NextRequest) {
     const villaNights = new Set<string>();
 
     for (const b of propBookings) {
-      for (const n of eachNight(b.checkIn, b.checkOut)) {
-        if (b.mode === "ROOM") {
-          roomSold.set(n, (roomSold.get(n) ?? 0) + 1);
-          if (b.roomType) {
-            const key = `${n}::${b.roomType}`;
-            roomTypeSold.set(key, (roomTypeSold.get(key) ?? 0) + 1);
+      const isRoomBooking = b.mode?.toUpperCase() === "ROOM";
+      if (isRoomBooking) {
+        const alloc = parseBookingRoomAllocations(b.roomType, propertyId);
+        for (const n of eachNight(b.checkIn, b.checkOut)) {
+          roomSold.set(n, (roomSold.get(n) ?? 0) + alloc.totalRooms);
+          for (const [rtId, qty] of Object.entries(alloc.countsByRoomTypeId)) {
+            const key = `${n}::${rtId}`;
+            roomTypeSold.set(key, (roomTypeSold.get(key) ?? 0) + qty);
           }
-        } else {
+        }
+      } else {
+        for (const n of eachNight(b.checkIn, b.checkOut)) {
           villaNights.add(n);
         }
       }
@@ -144,20 +207,34 @@ export async function POST(req: NextRequest) {
           break;
         }
       } else {
-        if (villaNights.has(n) || (roomSold.get(n) ?? 0) >= roomsTotal) {
+        const soldTotal = roomSold.get(n) ?? 0;
+        if (villaNights.has(n) || soldTotal >= roomsTotal) {
           conflict = true;
           conflictMsg = "All bedrooms are already booked on some of those nights. Please choose different dates.";
           break;
         }
-        if (roomType) {
-          const typeKey = `${n}::${roomType.label}`;
+        const availTotal = Math.max(0, roomsTotal - soldTotal);
+        if (totalRoomsRequested > availTotal) {
+          conflict = true;
+          conflictMsg = `Only ${availTotal} bedroom${availTotal === 1 ? " is" : "s are"} available on ${n}. Please select fewer rooms or different dates.`;
+          break;
+        }
+        for (const sel of roomSelections) {
+          const rt = prop.roomTypes.find((r) => r.id === sel.roomTypeId);
+          if (!rt) continue;
+          const typeKey = `${n}::${rt.id}`;
           const currentCount = roomTypeSold.get(typeKey) ?? 0;
-          if (currentCount >= roomType.count) {
+          const remainingCat = Math.max(0, rt.count - currentCount);
+          if (sel.quantity > remainingCat) {
             conflict = true;
-            conflictMsg = `All ${roomType.label} rooms are already booked for those dates. Please choose a different bedroom or dates.`;
+            conflictMsg =
+              remainingCat === 0
+                ? `All ${rt.label} rooms are already booked for those dates. Please choose a different bedroom or dates.`
+                : `Only ${remainingCat} ${rt.label} room${remainingCat === 1 ? " is" : "s are"} available for those dates.`;
             break;
           }
         }
+        if (conflict) break;
       }
     }
     if (conflict) {
@@ -167,27 +244,29 @@ export async function POST(req: NextRequest) {
     // authoritative pricing with dynamic seasonal & weekend rules — never trust client amounts
     const pricingConfig: PropertyPricingData = dbPricing
       ? {
-          propertyId,
-          villaNight: dbPricing.villaNight,
-          roomRates: (dbPricing.roomRates as Record<string, number>) || {},
-          extraGuestFee: dbPricing.extraGuestFee,
-          extraMattressFee: dbPricing.extraMattressFee,
-          villaIncludedGuests: dbPricing.villaIncludedGuests,
-          villaMaxGuests: dbPricing.villaMaxGuests,
-          roomMaxGuests: dbPricing.roomMaxGuests,
-          advancePercent: dbPricing.advancePercent,
-          weekendPricingActive: dbPricing.weekendPricingActive,
-          weekendType: dbPricing.weekendType as any,
-          weekendValue: dbPricing.weekendValue,
-          weekendDays: dbPricing.weekendDays,
-        }
+        propertyId,
+        villaNight: dbPricing.villaNight,
+        roomRates: (dbPricing.roomRates as Record<string, number>) || {},
+        extraGuestFee: dbPricing.extraGuestFee,
+        extraMattressFee: dbPricing.extraMattressFee,
+        villaIncludedGuests: dbPricing.villaIncludedGuests,
+        villaMaxGuests: dbPricing.villaMaxGuests,
+        roomMaxGuests: dbPricing.roomMaxGuests,
+        advancePercent: dbPricing.advancePercent,
+        weekendPricingActive: dbPricing.weekendPricingActive,
+        weekendType: dbPricing.weekendType as any,
+        weekendValue: dbPricing.weekendValue,
+        weekendDays: dbPricing.weekendDays,
+      }
       : { ...DEFAULT_PRICING[propertyId] };
 
     const activeMaxGuests =
-      mode === "room" ? pricingConfig.roomMaxGuests : pricingConfig.villaMaxGuests;
+      mode === "room"
+        ? pricingConfig.roomMaxGuests * totalRoomsRequested
+        : pricingConfig.villaMaxGuests;
     if (guests > activeMaxGuests) {
       return NextResponse.json(
-        { error: `Adults must be 1–${activeMaxGuests} for this stay type.` },
+        { error: `Adults must be 1–${activeMaxGuests} for this stay.` },
         { status: 400 }
       );
     }
@@ -214,10 +293,11 @@ export async function POST(req: NextRequest) {
       checkOut,
       guests,
       mode,
-      roomTypeId,
+      roomSelections[0]?.roomTypeId ?? roomTypeId,
       propertyId,
       pricingConfig,
-      formattedRules
+      formattedRules,
+      mode === "room" ? roomSelections : undefined
     );
 
     if (!quote) {
@@ -272,7 +352,7 @@ export async function POST(req: NextRequest) {
 
     const formattedRoomType =
       mode === "room"
-        ? `${roomType ? roomType.label : "Bedroom"} · ${prop.shortName}`
+        ? formatRoomTypeSummary(roomSelections, propertyId)
         : `Entire Villa · ${prop.name}`;
 
     const booking = await db.booking.create({

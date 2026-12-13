@@ -43,6 +43,11 @@ export function upiLink(amountInr: number, note: string): string {
 export type BookingMode = "room" | "villa";
 export type FloorId = "ground" | "first";
 
+export type RoomSelectionItem = {
+  roomTypeId: string;
+  quantity: number;
+};
+
 export type RoomType = {
   id: string;
   label: string;
@@ -902,6 +907,244 @@ export function floorIdForRoomType(roomTypeId?: string | null): FloorId {
   return rt.id === "gf-bedroom" || rt.id === "rb-gf-bedroom" ? "ground" : "first";
 }
 
+export function allRoomsForProperty(propertyId?: PropertyId | string | null): Room[] {
+  return getProperty(propertyId).floors.flatMap((f) => f.rooms);
+}
+
+export function normalizeRoomSelections(
+  selections: RoomSelectionItem[] | null | undefined,
+  propertyId?: PropertyId | string | null
+): RoomSelectionItem[] {
+  if (!Array.isArray(selections) || selections.length === 0) return [];
+  const prop = getProperty(propertyId);
+  const counts = new Map<string, number>();
+
+  for (const item of selections) {
+    if (!item || typeof item.roomTypeId !== "string") continue;
+    const rt = prop.roomTypes.find((r) => r.id === item.roomTypeId);
+    if (!rt) continue;
+    const qty = Math.max(0, Math.floor(Number(item.quantity) || 0));
+    if (qty <= 0) continue;
+    counts.set(rt.id, Math.min(rt.count, (counts.get(rt.id) ?? 0) + qty));
+  }
+
+  const out: RoomSelectionItem[] = [];
+  let runningTotal = 0;
+  for (const rt of prop.roomTypes) {
+    const qty = counts.get(rt.id) ?? 0;
+    if (qty <= 0) continue;
+    const allowed = Math.min(qty, Math.max(0, prop.bedrooms - runningTotal));
+    if (allowed > 0) {
+      out.push({ roomTypeId: rt.id, quantity: allowed });
+      runningTotal += allowed;
+    }
+  }
+  return out;
+}
+
+export function resolveRoomSelections(
+  selections: RoomSelectionItem[] | null | undefined,
+  propertyId?: PropertyId | string | null,
+  fallbackRoomTypeId?: string | null
+): RoomSelectionItem[] {
+  if (Array.isArray(selections)) {
+    return normalizeRoomSelections(selections, propertyId);
+  }
+  const prop = getProperty(propertyId);
+  const matched = fallbackRoomTypeId
+    ? prop.roomTypes.find((r) => r.id === fallbackRoomTypeId)
+    : undefined;
+  const rt = matched ?? prop.roomTypes[0];
+  return rt ? [{ roomTypeId: rt.id, quantity: 1 }] : [];
+}
+
+export function totalSelectedRooms(selections: RoomSelectionItem[] | null | undefined): number {
+  if (!Array.isArray(selections)) return 0;
+  return selections.reduce((sum, s) => sum + Math.max(0, Math.floor(Number(s?.quantity) || 0)), 0);
+}
+
+export function deriveRoomIdsFromSelections(
+  selections: RoomSelectionItem[] | null | undefined,
+  propertyId?: PropertyId | string | null
+): string[] {
+  const prop = getProperty(propertyId);
+  const normalized = normalizeRoomSelections(selections, prop.id);
+  const allRooms = allRoomsForProperty(prop.id);
+  const ids: string[] = [];
+
+  for (const sel of normalized) {
+    const matching = allRooms.filter((r) => r.roomTypeId === sel.roomTypeId);
+    for (let i = 0; i < sel.quantity && i < matching.length; i++) {
+      ids.push(matching[i].id);
+    }
+  }
+  return ids;
+}
+
+export function deriveSelectionsFromRoomIds(
+  roomIds: string[] | null | undefined,
+  propertyId?: PropertyId | string | null
+): RoomSelectionItem[] {
+  if (!Array.isArray(roomIds) || roomIds.length === 0) return [];
+  const prop = getProperty(propertyId);
+  const allRooms = allRoomsForProperty(prop.id);
+  const seenIds = new Set<string>();
+  const counts = new Map<string, number>();
+
+  for (const rid of roomIds) {
+    if (seenIds.has(rid)) continue;
+    const room = allRooms.find((r) => r.id === rid);
+    if (!room) continue;
+    seenIds.add(rid);
+    counts.set(room.roomTypeId, (counts.get(room.roomTypeId) ?? 0) + 1);
+  }
+
+  return normalizeRoomSelections(
+    Array.from(counts.entries()).map(([roomTypeId, quantity]) => ({ roomTypeId, quantity })),
+    prop.id
+  );
+}
+
+export function formatRoomTypeSummary(
+  selections: RoomSelectionItem[] | null | undefined,
+  propertyId?: PropertyId | string | null
+): string {
+  const prop = getProperty(propertyId);
+  const normalized = normalizeRoomSelections(selections, prop.id);
+  if (normalized.length === 0) return `Bedroom · ${prop.shortName}`;
+
+  const parts = normalized.map((sel) => {
+    const rt = prop.roomTypes.find((r) => r.id === sel.roomTypeId);
+    const label = rt?.label ?? "Bedroom";
+    return sel.quantity > 1 ? `${sel.quantity} × ${label}` : label;
+  });
+
+  return `${parts.join(" + ")} · ${prop.shortName}`;
+}
+
+export function formatRoomsListText(
+  selections: RoomSelectionItem[] | null | undefined,
+  propertyId?: PropertyId | string | null
+): string {
+  const prop = getProperty(propertyId);
+  const normalized = normalizeRoomSelections(selections, prop.id);
+  if (normalized.length === 0) return "Private bedroom";
+
+  return normalized
+    .map((sel) => {
+      const rt = prop.roomTypes.find((r) => r.id === sel.roomTypeId);
+      const label = rt?.label ?? "Bedroom";
+      return sel.quantity > 1 ? `${sel.quantity} × ${label}` : label;
+    })
+    .join(" + ");
+}
+
+export function parseBookingRoomAllocations(
+  roomTypeStr?: string | null,
+  propertyId?: PropertyId | string | null
+): { totalRooms: number; countsByRoomTypeId: Record<string, number> } {
+  const prop = getProperty(propertyId);
+  const countsByRoomTypeId: Record<string, number> = {};
+  if (!roomTypeStr || !roomTypeStr.trim()) {
+    return { totalRooms: 1, countsByRoomTypeId };
+  }
+
+  // Strip trailing property suffix like " · Royal Misty Retreat"
+  let cleaned = roomTypeStr.trim();
+  const dotIdx = cleaned.lastIndexOf("·");
+  if (dotIdx !== -1) {
+    const suffix = cleaned.slice(dotIdx + 1).trim().toLowerCase();
+    if (
+      suffix.includes("misty") ||
+      suffix.includes("blossom") ||
+      suffix === prop.shortName.toLowerCase() ||
+      suffix === prop.name.toLowerCase()
+    ) {
+      cleaned = cleaned.slice(0, dotIdx).trim();
+    }
+  }
+
+  const segments = (cleaned.includes("+") ? cleaned.split("+") : cleaned.split(","))
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const sortedTypes = [...prop.roomTypes].sort((a, b) => b.label.length - a.label.length);
+  let matchedRooms = 0;
+
+  for (const seg of segments) {
+    let qty = 1;
+    let labelPart = seg;
+
+    const leadMatch = seg.match(/^(\d+)\s*[×x*]\s*(.+)$/i);
+    if (leadMatch) {
+      qty = Math.max(1, parseInt(leadMatch[1], 10) || 1);
+      labelPart = leadMatch[2].trim();
+    } else {
+      const trailMatch = seg.match(/^(.+?)\s*[×x*]\s*(\d+)$/i);
+      if (trailMatch) {
+        labelPart = trailMatch[1].trim();
+        qty = Math.max(1, parseInt(trailMatch[2], 10) || 1);
+      }
+    }
+
+    const lower = labelPart.toLowerCase();
+    let matchedRt =
+      sortedTypes.find((rt) => rt.id.toLowerCase() === lower) ||
+      sortedTypes.find((rt) => rt.label.toLowerCase() === lower) ||
+      sortedTypes.find((rt) => lower.includes(rt.label.toLowerCase()));
+
+    if (!matchedRt) {
+      if (lower.includes("master") || lower.includes("suite")) {
+        matchedRt = prop.roomTypes.find((rt) => rt.id === "ff-master-suite");
+      } else if (lower.includes("ground floor") || lower.includes("deluxe garden") || lower.includes("deluxe double")) {
+        matchedRt = prop.roomTypes.find((rt) => rt.id === "gf-bedroom" || rt.id === "rb-gf-bedroom");
+      } else if (lower.includes("first floor") || lower.includes("super deluxe") || lower.includes("balcony")) {
+        matchedRt = prop.roomTypes.find((rt) => rt.id === "ff-balcony" || rt.id === "rb-ff-balcony");
+      }
+    }
+
+    if (matchedRt) {
+      countsByRoomTypeId[matchedRt.id] = (countsByRoomTypeId[matchedRt.id] ?? 0) + qty;
+      matchedRooms += qty;
+    }
+  }
+
+  if (matchedRooms > 0) {
+    return { totalRooms: matchedRooms, countsByRoomTypeId };
+  }
+
+  // Generic fallback e.g. "2 Bedrooms" or unrecognized text
+  const genericCountMatch = cleaned.match(/^(\d+)\s*(?:rooms?|bedrooms?)/i);
+  const fallbackTotal = genericCountMatch ? Math.max(1, parseInt(genericCountMatch[1], 10) || 1) : 1;
+  return { totalRooms: fallbackTotal, countsByRoomTypeId };
+}
+
+export function serializeRoomSelectionsParam(
+  selections: RoomSelectionItem[] | null | undefined,
+  propertyId?: PropertyId | string | null
+): string {
+  const normalized = normalizeRoomSelections(selections, propertyId);
+  return normalized.map((s) => `${s.roomTypeId}:${s.quantity}`).join(",");
+}
+
+export function parseRoomSelectionsParam(
+  param: string | null | undefined,
+  propertyId?: PropertyId | string | null
+): RoomSelectionItem[] {
+  if (!param || !param.trim()) return [];
+  const items: RoomSelectionItem[] = [];
+  for (const part of param.split(",")) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const [rawId, rawQty] = trimmed.split(":");
+    const roomTypeId = rawId?.trim();
+    if (!roomTypeId) continue;
+    const quantity = rawQty !== undefined ? Math.max(1, parseInt(rawQty, 10) || 1) : 1;
+    items.push({ roomTypeId, quantity });
+  }
+  return normalizeRoomSelections(items, propertyId);
+}
+
 // ── Taxi & transfers ──
 export type TaxiService = {
   id: string;
@@ -1089,9 +1332,19 @@ export function formatDateShort(iso: string): string {
 // ─── Pricing engine ───
 export const ROOMS_TOTAL = 5;
 
+export type QuoteRoomLine = {
+  roomTypeId: string;
+  label: string;
+  quantity: number;
+  nightRate: number;
+  subtotal: number;
+};
+
 export type Quote = {
   mode: BookingMode;
   nights: number;
+  roomCount?: number;
+  roomBreakdown?: QuoteRoomLine[];
   nightRate: number;
   baseAmount: number;
   extraGuests: number;
@@ -1112,9 +1365,15 @@ export function minNightsFor(mode: BookingMode, propertyId?: PropertyId | string
   return mode === "room" ? prop.minNightsRoom : prop.minNights;
 }
 
-export function maxGuestsFor(mode: BookingMode, propertyId?: PropertyId | string | null): number {
+export function maxGuestsFor(
+  mode: BookingMode,
+  propertyId?: PropertyId | string | null,
+  roomCount: number = 1
+): number {
   const prop = getProperty(propertyId);
-  return mode === "room" ? prop.pricing.roomMaxGuests : prop.pricing.villaMaxGuests;
+  return mode === "room"
+    ? prop.pricing.roomMaxGuests * Math.max(1, roomCount)
+    : prop.pricing.villaMaxGuests;
 }
 
 export function quoteStay(
@@ -1133,13 +1392,19 @@ export function quoteStay(
     villaIncludedGuests?: number;
     villaMaxGuests?: number;
     roomMaxGuests?: number;
-  } | null
+  } | null,
+  roomSelections?: RoomSelectionItem[] | null
 ): Quote | null {
   const prop = getProperty(propertyId);
   const nights = nightsBetween(checkIn, checkOut);
+  const resolvedSelections =
+    mode === "room" ? resolveRoomSelections(roomSelections, propertyId, roomTypeId) : [];
+  const roomCount = mode === "room" ? totalSelectedRooms(resolvedSelections) : prop.bedrooms;
+  if (mode === "room" && roomCount < 1) return null;
+
   const maxGuests =
     mode === "room"
-      ? (customPricing?.roomMaxGuests ?? prop.pricing.roomMaxGuests)
+      ? (customPricing?.roomMaxGuests ?? prop.pricing.roomMaxGuests) * roomCount
       : (customPricing?.villaMaxGuests ?? prop.pricing.villaMaxGuests);
   if (
     nights < minNightsFor(mode, propertyId) ||
@@ -1149,16 +1414,32 @@ export function quoteStay(
   )
     return null;
 
-  const room = roomTypeById(roomTypeId);
   const roomRates = customPricing?.roomRates || {};
+  const roomBreakdown: QuoteRoomLine[] | undefined =
+    mode === "room"
+      ? resolvedSelections.map((sel) => {
+        const rt = prop.roomTypes.find((r) => r.id === sel.roomTypeId) ?? roomTypeById(sel.roomTypeId);
+        const rate = roomRates[rt.id] ?? rt.rate;
+        return {
+          roomTypeId: sel.roomTypeId,
+          label: rt.label,
+          quantity: sel.quantity,
+          nightRate: rate,
+          subtotal: rate * sel.quantity * nights,
+        };
+      })
+      : undefined;
   const nightRate =
     mode === "room"
-      ? (roomRates[room.id] ?? room.rate)
+      ? resolvedSelections.reduce((sum, sel) => {
+        const rt = prop.roomTypes.find((r) => r.id === sel.roomTypeId) ?? roomTypeById(sel.roomTypeId);
+        return sum + (roomRates[rt.id] ?? rt.rate) * sel.quantity;
+      }, 0)
       : (customPricing?.villaNight ?? prop.pricing.villaNight);
   const baseAmount = nightRate * nights;
   const included =
     mode === "room"
-      ? 2
+      ? 2 * roomCount
       : (customPricing?.villaIncludedGuests ?? prop.pricing.villaIncludedGuests);
   const extraFeePerGuest =
     mode === "room"
@@ -1173,6 +1454,8 @@ export function quoteStay(
   return {
     mode,
     nights,
+    roomCount,
+    roomBreakdown,
     nightRate,
     baseAmount,
     extraGuests,

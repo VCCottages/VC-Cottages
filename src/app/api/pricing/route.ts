@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { DEFAULT_PRICING, PropertyPricingData, SeasonalRuleData, calculateDynamicQuote } from "@/lib/pricingEngine";
-import { type BookingMode } from "@/lib/cottage";
+import { parseRoomSelectionsParam, type BookingMode } from "@/lib/cottage";
 import { PropertyId } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +16,8 @@ export async function GET(req: NextRequest) {
     const propertyId = (searchParams.get("propertyId") || "ooty-royal-misty") as PropertyId;
     const mode = (searchParams.get("mode") || "villa") as BookingMode;
     const roomTypeId = searchParams.get("roomTypeId") || undefined;
+    const roomsParam = searchParams.get("rooms");
+    const parsedRooms = roomsParam ? parseRoomSelectionsParam(roomsParam, propertyId) : [];
     const guests = Math.max(1, Number(searchParams.get("guests")) || 2);
 
     const [pricingRows, seasonalRules] = await Promise.all([
@@ -81,7 +83,8 @@ export async function GET(req: NextRequest) {
         roomTypeId,
         propertyId,
         pricingMap[propertyId],
-        rules
+        rules,
+        parsedRooms.length > 0 ? parsedRooms : undefined
       );
     }
 
@@ -92,15 +95,17 @@ export async function GET(req: NextRequest) {
         rules,
         ...(quoteResult
           ? {
-              totalAmount: quoteResult.totalAmount,
-              baseAmount: quoteResult.baseAmount,
-              extraGuestFee: quoteResult.extraGuestFee,
-              advanceAmount: quoteResult.advanceAmount,
-              dueAtStay: quoteResult.dueAtStay,
-              nights: quoteResult.nights,
-              nightRate: quoteResult.nightRate,
-              breakdown: quoteResult.nightlyBreakdown,
-            }
+            totalAmount: quoteResult.totalAmount,
+            baseAmount: quoteResult.baseAmount,
+            extraGuestFee: quoteResult.extraGuestFee,
+            advanceAmount: quoteResult.advanceAmount,
+            dueAtStay: quoteResult.dueAtStay,
+            nights: quoteResult.nights,
+            nightRate: quoteResult.nightRate,
+            roomCount: quoteResult.roomCount,
+            roomBreakdown: quoteResult.roomBreakdown,
+            breakdown: quoteResult.nightlyBreakdown,
+          }
           : {}),
       },
       {

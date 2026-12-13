@@ -14,7 +14,15 @@ import {
   AlertTriangle,
   Percent,
 } from "lucide-react";
-import { formatINR, getProperty, todayIST, addDays } from "@/lib/cottage";
+import {
+  formatINR,
+  getProperty,
+  todayIST,
+  addDays,
+  normalizeRoomSelections,
+  totalSelectedRooms,
+  type RoomSelectionItem,
+} from "@/lib/cottage";
 import { useStore, PropertyId } from "@/lib/store";
 import {
   DEFAULT_PRICING,
@@ -106,7 +114,9 @@ export default function RatesPricingTab({
   // Test Calculator State
   const todayStr = useMemo(() => todayIST(), []);
   const [testMode, setTestMode] = useState<"villa" | "room">("villa");
-  const [testRoomTypeId, setTestRoomTypeId] = useState<string>("gf-bedroom");
+  const [testRoomSelections, setTestRoomSelections] = useState<RoomSelectionItem[]>([
+    { roomTypeId: "gf-bedroom", quantity: 1 },
+  ]);
   const [testGuests, setTestGuests] = useState<number>(10);
   const [testCheckIn, setTestCheckIn] = useState<string>(() => addDays(todayIST(), 1));
   const [testCheckOut, setTestCheckOut] = useState<string>(() => addDays(todayIST(), 3));
@@ -159,10 +169,12 @@ export default function RatesPricingTab({
 
   useEffect(() => {
     const firstRoom = propertyMeta.roomTypes[0]?.id ?? "";
-    if (!propertyMeta.roomTypes.some((r) => r.id === testRoomTypeId)) {
-      setTestRoomTypeId(firstRoom);
+    const normalized = normalizeRoomSelections(testRoomSelections, activeProperty);
+    if (normalized.length === 0 && firstRoom) {
+      setTestRoomSelections([{ roomTypeId: firstRoom, quantity: 1 }]);
     }
-    setTestGuests(testMode === "villa" ? curConfig.villaIncludedGuests : 2);
+    const rCount = Math.max(1, totalSelectedRooms(normalized));
+    setTestGuests(testMode === "villa" ? curConfig.villaIncludedGuests : 2 * rCount);
   }, [activeProperty, propertyMeta.roomTypes, testMode, curConfig.villaIncludedGuests]);
 
   const handleSaveBaseRates = async () => {
@@ -359,6 +371,11 @@ export default function RatesPricingTab({
     return rules.filter((r) => r.propertyId === "all" || r.propertyId === globalProperty);
   }, [rules, globalProperty]);
 
+  const testRoomCount = useMemo(
+    () => (testMode === "room" ? Math.max(1, totalSelectedRooms(testRoomSelections)) : propertyMeta.bedrooms),
+    [testMode, testRoomSelections, propertyMeta.bedrooms]
+  );
+
   const testQuote = useMemo(() => {
     if (!testCheckIn || !testCheckOut || testCheckIn >= testCheckOut) return null;
     return calculateDynamicQuote(
@@ -366,12 +383,13 @@ export default function RatesPricingTab({
       testCheckOut,
       testGuests,
       testMode,
-      testRoomTypeId,
+      testRoomSelections[0]?.roomTypeId,
       activeProperty,
       curConfig,
-      rules
+      rules,
+      testMode === "room" ? testRoomSelections : undefined
     );
-  }, [testCheckIn, testCheckOut, testGuests, testMode, testRoomTypeId, activeProperty, curConfig, rules]);
+  }, [testCheckIn, testCheckOut, testGuests, testMode, testRoomSelections, activeProperty, curConfig, rules]);
 
   // Room types shown in Fixed Rule modal based on selected scope
   const modalRoomTypes = useMemo(() => {
@@ -862,10 +880,10 @@ export default function RatesPricingTab({
                                 !rule.isActive
                                   ? "bg-muted text-muted-foreground"
                                   : isCurrent
-                                  ? "bg-amber-500/20 text-amber-600 dark:text-amber-400"
-                                  : isUpcoming
-                                  ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300"
-                                  : "bg-muted text-muted-foreground"
+                                    ? "bg-amber-500/20 text-amber-600 dark:text-amber-400"
+                                    : isUpcoming
+                                      ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300"
+                                      : "bg-muted text-muted-foreground"
                               )}
                             >
                               {!rule.isActive ? "Paused" : isCurrent ? "Active Today" : isUpcoming ? "Upcoming" : "Past"}
@@ -874,8 +892,8 @@ export default function RatesPricingTab({
                               {rule.propertyId === "all"
                                 ? "All Properties"
                                 : rule.propertyId === "vc-royal-blossom"
-                                ? "Royal Blossom"
-                                : "Royal Misty"}
+                                  ? "Royal Blossom"
+                                  : "Royal Misty"}
                             </span>
                           </div>
 
@@ -971,24 +989,59 @@ export default function RatesPricingTab({
                         : "border-border text-muted-foreground hover:bg-muted"
                     )}
                   >
-                    Private Room
+                    Private Rooms
                   </button>
                 </div>
 
                 {testMode === "room" && (
-                  <div>
-                    <label className="font-semibold text-foreground block mb-1">Room Category:</label>
-                    <select
-                      value={testRoomTypeId}
-                      onChange={(e) => setTestRoomTypeId(e.target.value)}
-                      className="w-full h-8 rounded-lg border border-border bg-card px-2 text-xs text-foreground"
-                    >
-                      {propertyMeta.roomTypes.map((rt) => (
-                        <option key={rt.id} value={rt.id}>
-                          {rt.label}
-                        </option>
-                      ))}
-                    </select>
+                  <div className="space-y-1.5">
+                    <label className="font-semibold text-foreground block">
+                      Rooms Selected ({testRoomCount}):
+                    </label>
+                    {propertyMeta.roomTypes.map((rt) => {
+                      const qty = testRoomSelections.find((s) => s.roomTypeId === rt.id)?.quantity ?? 0;
+                      const adjustTestQty = (delta: number) => {
+                        const map = new Map(testRoomSelections.map((s) => [s.roomTypeId, s.quantity]));
+                        const nextQty = Math.max(0, Math.min(rt.count, qty + delta));
+                        if (nextQty === 0) map.delete(rt.id);
+                        else map.set(rt.id, nextQty);
+                        const nextSels = normalizeRoomSelections(
+                          Array.from(map.entries()).map(([id, quantity]) => ({ roomTypeId: id, quantity })),
+                          activeProperty
+                        );
+                        if (totalSelectedRooms(nextSels) < 1) return;
+                        setTestRoomSelections(nextSels);
+                        const maxG = curConfig.roomMaxGuests * totalSelectedRooms(nextSels);
+                        if (testGuests > maxG) setTestGuests(maxG);
+                      };
+                      return (
+                        <div
+                          key={rt.id}
+                          className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card px-2.5 py-1.5"
+                        >
+                          <span className="truncate text-[11px] font-medium text-foreground">{rt.label}</span>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => adjustTestQty(-1)}
+                              disabled={qty <= 0 || testRoomCount <= 1}
+                              className="h-5 w-5 rounded border border-border font-bold hover:bg-muted disabled:opacity-30"
+                            >
+                              −
+                            </button>
+                            <span className="w-4 text-center font-bold tabular-nums">{qty}</span>
+                            <button
+                              type="button"
+                              onClick={() => adjustTestQty(1)}
+                              disabled={qty >= rt.count}
+                              className="h-5 w-5 rounded border border-border font-bold hover:bg-muted disabled:opacity-30"
+                            >
+                              +
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
 
@@ -1016,7 +1069,7 @@ export default function RatesPricingTab({
                     <input
                       type="number"
                       min={1}
-                      max={testMode === "villa" ? curConfig.villaMaxGuests : curConfig.roomMaxGuests}
+                      max={testMode === "villa" ? curConfig.villaMaxGuests : curConfig.roomMaxGuests * testRoomCount}
                       value={testGuests}
                       onChange={(e) => setTestGuests(Math.max(1, Number(e.target.value) || 1))}
                       className="w-full rounded-lg border border-border bg-card px-2 py-1 text-xs text-foreground tabular-nums"

@@ -13,7 +13,17 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Loader2, Save, CheckCircle2, IndianRupee, Calendar, User } from "lucide-react";
-import { formatINR, getProperty, nightsBetween, type PropertyId } from "@/lib/cottage";
+import {
+  formatINR,
+  formatRoomTypeSummary,
+  getProperty,
+  nightsBetween,
+  normalizeRoomSelections,
+  parseBookingRoomAllocations,
+  totalSelectedRooms,
+  type PropertyId,
+  type RoomSelectionItem,
+} from "@/lib/cottage";
 import { useToast } from "@/hooks/use-toast";
 import type { AdminBooking } from "@/types/admin";
 
@@ -263,9 +273,64 @@ export function EditBookingDialog({
                 <Input type="date" value={checkOut} onChange={(e) => setCheckOut(e.target.value)} required className="mt-1 h-9 text-xs" />
               </div>
               {mode === "ROOM" && (
-                <div>
-                  <Label className="text-xs">Room Label</Label>
-                  <Input value={roomType} onChange={(e) => setRoomType(e.target.value)} placeholder="e.g. Deluxe Double" className="mt-1 h-9 text-xs" />
+                <div className="sm:col-span-3 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Label className="text-xs">Rooms Allocated &amp; Label</Label>
+                    <span className="text-[11px] text-muted-foreground">
+                      {parseBookingRoomAllocations(roomType, propertyId).totalRooms} bedroom(s)
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    {prop.roomTypes.map((rt) => {
+                      const alloc = parseBookingRoomAllocations(roomType, propertyId);
+                      const qty = alloc.countsByRoomTypeId[rt.id] ?? 0;
+                      const adjustQty = (delta: number) => {
+                        const nextCounts = { ...alloc.countsByRoomTypeId };
+                        const nextQty = Math.max(0, Math.min(rt.count, qty + delta));
+                        if (nextQty === 0) delete nextCounts[rt.id];
+                        else nextCounts[rt.id] = nextQty;
+                        const sels: RoomSelectionItem[] = normalizeRoomSelections(
+                          Object.entries(nextCounts).map(([id, quantity]) => ({ roomTypeId: id, quantity })),
+                          propertyId
+                        );
+                        if (totalSelectedRooms(sels) < 1) return;
+                        setRoomType(formatRoomTypeSummary(sels, propertyId));
+                      };
+                      return (
+                        <div
+                          key={rt.id}
+                          className="flex items-center justify-between gap-2 rounded-lg border border-input bg-background px-2.5 py-1.5"
+                        >
+                          <span className="truncate text-[11px] font-medium text-foreground">{rt.label}</span>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => adjustQty(-1)}
+                              disabled={qty <= 0 || alloc.totalRooms <= 1}
+                              className="h-5 w-5 rounded border border-border text-xs font-bold hover:bg-sand disabled:opacity-30"
+                            >
+                              −
+                            </button>
+                            <span className="w-4 text-center text-xs font-bold tabular-nums">{qty}</span>
+                            <button
+                              type="button"
+                              onClick={() => adjustQty(1)}
+                              disabled={qty >= rt.count}
+                              className="h-5 w-5 rounded border border-border text-xs font-bold hover:bg-sand disabled:opacity-30"
+                            >
+                              +
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <Input
+                    value={roomType}
+                    onChange={(e) => setRoomType(e.target.value)}
+                    placeholder="e.g. 2 × Deluxe Double Room · Royal Misty Retreat"
+                    className="h-9 text-xs"
+                  />
                 </div>
               )}
             </div>

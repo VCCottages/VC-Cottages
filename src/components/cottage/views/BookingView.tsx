@@ -9,10 +9,19 @@ import GoogleIcon from "../GoogleIcon";
 import { triggerGoogleSignIn } from "@/lib/googleAuthHelper";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
-  COTTAGE, PRICING, quoteStay, formatINR, formatDateShort, whatsappLink,
-  minNightsFor, nightsBetween, todayIST, roomTypeById, type BookingMode, TAXI_SERVICES,
-  UPI, upiLink, FLOORS, floorById, floorIdForRoomType, type FloorId, type Room,
+  COTTAGE, quoteStay, formatINR, formatDateShort, whatsappLink,
+  minNightsFor, nightsBetween, todayIST, eachNight, type BookingMode, TAXI_SERVICES,
+  UPI, upiLink, type FloorId, type Room,
   PROPERTIES, getProperty, type PropertyId,
+  allRoomsForProperty,
+  deriveRoomIdsFromSelections,
+  deriveSelectionsFromRoomIds,
+  formatRoomsListText,
+  normalizeRoomSelections,
+  parseRoomSelectionsParam,
+  serializeRoomSelectionsParam,
+  totalSelectedRooms,
+  type RoomSelectionItem,
 } from "@/lib/cottage";
 import {
   calculateDynamicQuote,
@@ -38,7 +47,7 @@ import {
   ArrowLeft, ArrowRight, CalendarDays, Users, Smartphone, CheckCircle2,
   PartyPopper, MessageCircle, ShieldCheck, Loader2, BedDouble, Home, Coffee,
   QrCode, Copy, BadgeCheck, Hourglass, Car, X, Building2, Printer, Moon, Sparkles,
-  RotateCcw,
+  RotateCcw, Check, Plus,
 } from "lucide-react";
 import QRCode from "qrcode";
 import { cn } from "@/lib/utils";
@@ -63,6 +72,11 @@ type Confirmation = {
   specialRequests?: string | null;
 };
 
+type NightInventory = {
+  remainingTotal: number;
+  remainingByType: Record<string, number>;
+};
+
 const DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
 
 export default function BookingView() {
@@ -82,6 +96,7 @@ export default function BookingView() {
   const [step, setStep] = useState<Step>(1);
   const [roomUnavail, setRoomUnavail] = useState<Set<string>>(new Set());
   const [villaUnavail, setVillaUnavail] = useState<Set<string>>(new Set());
+  const [nightInventory, setNightInventory] = useState<Record<string, NightInventory>>({});
   const [loadingAvail, setLoadingAvail] = useState(true);
   const [guest, setGuest] = useState({ name: "", email: "", phone: "", requests: "" });
   const [touched, setTouched] = useState<{ name?: boolean; phone?: boolean; email?: boolean }>({});
@@ -99,20 +114,20 @@ export default function BookingView() {
     {
       id: "room" as BookingMode,
       icon: BedDouble,
-      title: "A private bedroom",
+      title: "Private rooms",
       price: `from ${formatINR(startingRoomRate)}/night`,
-      blurb: `Choose a floor below, then pick your bedroom (${currentProperty.bedrooms} bedrooms available)`,
+      blurb: `Book 1 or multiple bedrooms across floors (${currentProperty.bedrooms} bedrooms available)`,
       perks: currentProperty.id === "vc-royal-blossom"
         ? [
-            "4 bedrooms across 2 floors · breakfast included",
-            "Sleeps 2 adults + 1 child · attached bathrooms",
-            "Complimentary home-style Nilgiris breakfast included",
-          ]
+          "Pick 1 to 4 rooms across Ground & First floors",
+          "Each room sleeps 2 adults (+1 extra bed) · attached baths",
+          "Complimentary home-style Nilgiris breakfast included",
+        ]
         : [
-            "5 bedrooms across 2 floors · breakfast included",
-            "Sleeps 2 adults + 1 child · attached bathrooms",
-            "Complimentary home-style Nilgiris breakfast included",
-          ],
+          "Pick 1 to 5 rooms across Ground & First floors",
+          "Each room sleeps 2 adults (+1 extra bed) · attached baths",
+          "Complimentary home-style Nilgiris breakfast included",
+        ],
     },
     {
       id: "villa" as BookingMode,
@@ -124,19 +139,19 @@ export default function BookingView() {
         : "All 5 bedrooms, bonfire corner & 360° view deck to yourselves",
       perks: currentProperty.id === "vc-royal-blossom"
         ? [
-            `Starts from ${includedVillaGuests} adults (${formatINR(currentVillaRate)}/night)`,
-            `Extra adults beyond ${includedVillaGuests} at ${formatINR(extraGuestFeePerNight)}/adult per night`,
-            "Complimentary breakfast + bonfire evenings",
-            "One additional bed included free for each room",
-            "Dedicated driver accommodation included",
-          ]
+          `Starts from ${includedVillaGuests} adults (${formatINR(currentVillaRate)}/night)`,
+          `Extra adults beyond ${includedVillaGuests} at ${formatINR(extraGuestFeePerNight)}/adult per night`,
+          "Complimentary breakfast + bonfire evenings",
+          "One additional bed included free for each room",
+          "Dedicated driver accommodation included",
+        ]
         : [
-            `Starts from ${includedVillaGuests} adults (${formatINR(currentVillaRate)}/night)`,
-            `Extra adults beyond ${includedVillaGuests} at ${formatINR(extraGuestFeePerNight)}/adult per night`,
-            "Complimentary breakfast + bonfire evenings",
-            "Free separate room for your drivers",
-            "Whole 5-bedroom property to yourselves",
-          ],
+          `Starts from ${includedVillaGuests} adults (${formatINR(currentVillaRate)}/night)`,
+          `Extra adults beyond ${includedVillaGuests} at ${formatINR(extraGuestFeePerNight)}/adult per night`,
+          "Complimentary breakfast + bonfire evenings",
+          "Free separate room for your drivers",
+          "Whole 5-bedroom property to yourselves",
+        ],
     },
   ], [currentProperty, startingRoomRate, currentVillaRate, includedVillaGuests, extraGuestFeePerNight]);
 
@@ -161,11 +176,45 @@ export default function BookingView() {
   const [taxiPopup, setTaxiPopup] = useState<"closed" | "ask" | "choose">("closed");
   const [upiFallback, setUpiFallback] = useState(false);
   const [showTapToPay, setShowTapToPay] = useState(false);
-  // ── Floor-first room picker — two floor options, then the rooms on that floor ──
-  const [pickedFloor, setPickedFloor] = useState<FloorId | null>(
-    draft.mode === "room" ? floorIdForRoomType(draft.roomTypeId) : null
+  // ── Multi-room picker state across floors ──
+  const [floorFilter, setFloorFilter] = useState<"all" | FloorId>("all");
+  const [userCustomizedRooms, setUserCustomizedRooms] = useState(false);
+
+  const allPropertyRooms = useMemo(() => allRoomsForProperty(currentProperty.id), [currentProperty.id]);
+  const validRoomIdSet = useMemo(() => new Set(allPropertyRooms.map((r) => r.id)), [allPropertyRooms]);
+
+  // Active selected room IDs & normalized RoomSelectionItem[] for this property
+  const activeRoomIds = useMemo(() => {
+    const rawIds = Array.isArray(draft.selectedRoomIds) ? draft.selectedRoomIds : [];
+    const filtered = rawIds.filter((id) => validRoomIdSet.has(id));
+    if (filtered.length > 0 || (Array.isArray(draft.selectedRoomIds) && draft.selectedRoomIds.length === 0 && userCustomizedRooms)) {
+      return filtered;
+    }
+    const fromSelections = normalizeRoomSelections(draft.roomSelections, currentProperty.id);
+    if (fromSelections.length > 0) {
+      return deriveRoomIdsFromSelections(fromSelections, currentProperty.id);
+    }
+    const fallbackRt = currentProperty.roomTypes.find((r) => r.id === draft.roomTypeId) ?? currentProperty.roomTypes[0];
+    return fallbackRt ? deriveRoomIdsFromSelections([{ roomTypeId: fallbackRt.id, quantity: 1 }], currentProperty.id) : [];
+  }, [draft.selectedRoomIds, draft.roomSelections, draft.roomTypeId, currentProperty, validRoomIdSet, userCustomizedRooms]);
+
+  const activeRoomSelections = useMemo<RoomSelectionItem[]>(
+    () => deriveSelectionsFromRoomIds(activeRoomIds, currentProperty.id),
+    [activeRoomIds, currentProperty.id]
   );
-  const [pickedRoom, setPickedRoom] = useState<string | null>(null);
+
+  const selectedRoomCount = useMemo(
+    () => totalSelectedRooms(activeRoomSelections),
+    [activeRoomSelections]
+  );
+
+  const selectedCountByType = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const sel of activeRoomSelections) {
+      map[sel.roomTypeId] = sel.quantity;
+    }
+    return map;
+  }, [activeRoomSelections]);
 
   useEffect(() => {
     let live = true;
@@ -176,8 +225,9 @@ export default function BookingView() {
         if (!live) return;
         setRoomUnavail(new Set(d.roomUnavailable ?? []));
         setVillaUnavail(new Set(d.villaUnavailable ?? []));
+        setNightInventory(d.nightInventory && typeof d.nightInventory === "object" ? d.nightInventory : {});
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => live && setLoadingAvail(false));
     return () => {
       live = false;
@@ -200,21 +250,69 @@ export default function BookingView() {
   }, [taxiPopup]);
 
   const mode = draft.mode;
-  const avail = mode === "room" ? roomUnavail : villaUnavail;
-  const gMax = getDynamicMaxGuests(mode, currentProperty.id, pricingConfig);
 
-  // Hydrate URL parameters (?property=...&mode=...&checkin=...&checkout=...&guests=...)
+  // Per-category & total remaining room inventory across the currently selected date range
+  const rangeRemaining = useMemo(() => {
+    const byType: Record<string, number> = {};
+    for (const rt of currentProperty.roomTypes) {
+      byType[rt.id] = rt.count;
+    }
+    let total = currentProperty.bedrooms;
+    if (!draft.checkIn || !draft.checkOut) {
+      return { total, byType };
+    }
+    for (const night of eachNight(draft.checkIn, draft.checkOut)) {
+      const inv = nightInventory[night];
+      if (!inv) continue;
+      total = Math.min(total, inv.remainingTotal);
+      for (const rt of currentProperty.roomTypes) {
+        const rem = inv.remainingByType[rt.id];
+        if (typeof rem === "number") {
+          byType[rt.id] = Math.min(byType[rt.id], rem);
+        }
+      }
+    }
+    return { total, byType };
+  }, [draft.checkIn, draft.checkOut, currentProperty, nightInventory]);
+
+  // Unavailable dates for calendar: in room mode, once the user explicitly selects rooms,
+  // cross out dates that cannot accommodate all selected rooms.
+  const roomAvailForSelection = useMemo(() => {
+    if (!userCustomizedRooms || selectedRoomCount <= 0) {
+      return roomUnavail;
+    }
+    const next = new Set<string>(roomUnavail);
+    for (const [date, inv] of Object.entries(nightInventory)) {
+      if (inv.remainingTotal < selectedRoomCount) {
+        next.add(date);
+        continue;
+      }
+      for (const sel of activeRoomSelections) {
+        if ((inv.remainingByType[sel.roomTypeId] ?? 0) < sel.quantity) {
+          next.add(date);
+          break;
+        }
+      }
+    }
+    return next;
+  }, [roomUnavail, nightInventory, userCustomizedRooms, selectedRoomCount, activeRoomSelections]);
+
+  const avail = mode === "room" ? roomAvailForSelection : villaUnavail;
+  const gMax = getDynamicMaxGuests(mode, currentProperty.id, pricingConfig, Math.max(1, selectedRoomCount));
+
+  // Hydrate URL parameters (?property=...&mode=...&rooms=...&checkin=...&checkout=...&guests=...)
   // or expire stale drafts (>24h or past dates) before restoring session progress.
   useEffect(() => {
     if (hydratedRef.current) return;
 
     const pProp = searchParams.get("property");
     const pMode = searchParams.get("mode");
+    const pRooms = searchParams.get("rooms");
     const pRoom = searchParams.get("room");
     const pIn = searchParams.get("checkin");
     const pOut = searchParams.get("checkout");
     const pGuests = searchParams.get("guests");
-    const hasUrlParams = Boolean(pProp || pMode || pRoom || pIn || pOut || pGuests);
+    const hasUrlParams = Boolean(pProp || pMode || pRooms || pRoom || pIn || pOut || pGuests);
 
     const state = useStore.getState();
     const today = todayIST();
@@ -226,10 +324,23 @@ export default function BookingView() {
           : state.selectedPropertyId;
       const prop = getProperty(nextPropId);
       const nextMode: BookingMode = pMode === "room" || pMode === "villa" ? pMode : state.draft.mode;
-      const validRoom = pRoom ? prop.roomTypes.find((rt) => rt.id === pRoom) : undefined;
       const defaultRoom = prop.floors[0].rooms[0];
-      const nextRoomTypeId =
-        nextMode === "room" ? (validRoom?.id ?? defaultRoom.roomTypeId) : defaultRoom.roomTypeId;
+
+      const parsedMulti = pRooms ? parseRoomSelectionsParam(pRooms, nextPropId) : [];
+      const validSingle = pRoom ? prop.roomTypes.find((rt) => rt.id === pRoom) : undefined;
+      const nextRoomSelections: RoomSelectionItem[] =
+        parsedMulti.length > 0
+          ? parsedMulti
+          : validSingle
+            ? [{ roomTypeId: validSingle.id, quantity: 1 }]
+            : [{ roomTypeId: defaultRoom.roomTypeId, quantity: 1 }];
+      const nextRoomIds = deriveRoomIdsFromSelections(nextRoomSelections, nextPropId);
+      const nextRoomTypeId = nextRoomSelections[0]?.roomTypeId ?? defaultRoom.roomTypeId;
+      const nextRoomCount = Math.max(1, totalSelectedRooms(nextRoomSelections));
+
+      if (pRooms && (nextRoomCount > 1 || parsedMulti.length > 0)) {
+        setUserCustomizedRooms(true);
+      }
 
       const isoRe = /^\d{4}-\d{2}-\d{2}$/;
       const datesValid =
@@ -241,7 +352,7 @@ export default function BookingView() {
         pOut > pIn &&
         nightsBetween(pIn, pOut) <= prop.maxNights;
 
-      const urlMax = getDynamicMaxGuests(nextMode, nextPropId, state.pricingConfig);
+      const urlMax = getDynamicMaxGuests(nextMode, nextPropId, state.pricingConfig, nextRoomCount);
       const urlIncluded = getDynamicVillaIncludedGuests(nextPropId, state.pricingConfig);
       const parsedGuests = Number(pGuests);
       const nextGuests =
@@ -249,24 +360,20 @@ export default function BookingView() {
           ? Math.min(urlMax, parsedGuests)
           : nextMode === "villa"
             ? urlIncluded
-            : Math.min(urlMax, state.draft.mode === "room" ? state.draft.guests || 2 : 2);
+            : Math.min(urlMax, state.draft.mode === "room" ? state.draft.guests || 2 : 2 * nextRoomCount);
 
       setSelectedProperty(nextPropId);
       setDraft({
         propertyId: nextPropId,
         mode: nextMode,
         roomTypeId: nextRoomTypeId,
+        roomSelections: nextRoomSelections,
+        selectedRoomIds: nextRoomIds,
         checkIn: datesValid ? pIn : null,
         checkOut: datesValid ? pOut : null,
         guests: nextGuests,
       });
 
-      if (nextMode === "room") {
-        const floor = floorIdForRoomType(nextRoomTypeId);
-        setPickedFloor(floor);
-        const matchedRoom = prop.floors.find((f) => f.id === floor)?.rooms.find((r) => r.roomTypeId === nextRoomTypeId);
-        setPickedRoom(matchedRoom?.id ?? defaultRoom.id);
-      }
       setStep(1);
       hydratedRef.current = true;
       return;
@@ -277,9 +384,9 @@ export default function BookingView() {
     const isPastDates = Boolean(state.draft.checkIn && state.draft.checkIn <= today);
     const hasValidDates = Boolean(
       state.draft.checkIn &&
-        state.draft.checkOut &&
-        state.draft.checkIn > today &&
-        state.draft.checkOut > state.draft.checkIn
+      state.draft.checkOut &&
+      state.draft.checkIn > today &&
+      state.draft.checkOut > state.draft.checkIn
     );
 
     if (isExpired || isPastDates) {
@@ -287,10 +394,14 @@ export default function BookingView() {
       try {
         sessionStorage.removeItem("vc_booking_guest");
         sessionStorage.removeItem("vc_booking_step");
-      } catch {}
+      } catch { }
       setStep(1);
       hydratedRef.current = true;
       return;
+    }
+
+    if (totalSelectedRooms(state.draft.roomSelections) > 1) {
+      setUserCustomizedRooms(true);
     }
 
     try {
@@ -306,7 +417,7 @@ export default function BookingView() {
           sessionStorage.setItem("vc_booking_step", "1");
         }
       }
-    } catch {}
+    } catch { }
 
     hydratedRef.current = true;
   }, [searchParams, resetDraft, setDraft, setSelectedProperty]);
@@ -317,7 +428,7 @@ export default function BookingView() {
     try {
       sessionStorage.setItem("vc_booking_guest", JSON.stringify(guest));
       sessionStorage.setItem("vc_booking_step", String(step));
-    } catch {}
+    } catch { }
   }, [guest, step]);
 
   // Mirror active booking selection into query params on /booking
@@ -328,8 +439,8 @@ export default function BookingView() {
     const params = new URLSearchParams();
     params.set("property", activePropertyId);
     params.set("mode", mode);
-    if (mode === "room" && draft.roomTypeId) {
-      params.set("room", draft.roomTypeId);
+    if (mode === "room" && activeRoomSelections.length > 0) {
+      params.set("rooms", serializeRoomSelectionsParam(activeRoomSelections, activePropertyId));
     }
     if (draft.checkIn) params.set("checkin", draft.checkIn);
     if (draft.checkOut) params.set("checkout", draft.checkOut);
@@ -340,14 +451,77 @@ export default function BookingView() {
     if (nextUrl !== currentUrl) {
       window.history.replaceState(null, "", nextUrl);
     }
-  }, [activePropertyId, mode, draft.roomTypeId, draft.checkIn, draft.checkOut, draft.guests, step]);
+  }, [activePropertyId, mode, activeRoomSelections, draft.checkIn, draft.checkOut, draft.guests, step]);
 
-  // keep guests within bounds when mode, property, or pricing changes
+  // keep guests within bounds when mode, property, room count, or pricing changes
   useEffect(() => {
     if (draft.guests > gMax) {
       setDraft({ guests: gMax });
     }
   }, [draft.guests, gMax, setDraft]);
+
+  // Reconcile selected rooms if dates were picked and current selection exceeds remaining availability
+  useEffect(() => {
+    if (mode !== "room" || !draft.checkIn || !draft.checkOut || loadingAvail) return;
+    if (selectedRoomCount === 0) return;
+
+    let exceeds = selectedRoomCount > rangeRemaining.total;
+    if (!exceeds) {
+      for (const sel of activeRoomSelections) {
+        if (sel.quantity > (rangeRemaining.byType[sel.roomTypeId] ?? 0)) {
+          exceeds = true;
+          break;
+        }
+      }
+    }
+    if (!exceeds) return;
+
+    // Auto-pick available rooms up to min(selectedRoomCount, rangeRemaining.total)
+    const keptIds: string[] = [];
+    const catUsed: Record<string, number> = {};
+    for (const rid of activeRoomIds) {
+      const r = allPropertyRooms.find((x) => x.id === rid);
+      if (!r) continue;
+      const catAvail = rangeRemaining.byType[r.roomTypeId] ?? 0;
+      const used = catUsed[r.roomTypeId] ?? 0;
+      if (keptIds.length < rangeRemaining.total && used < catAvail) {
+        keptIds.push(rid);
+        catUsed[r.roomTypeId] = used + 1;
+      }
+    }
+    if (keptIds.length === 0 && rangeRemaining.total > 0) {
+      const firstOpen = allPropertyRooms.find((r) => (rangeRemaining.byType[r.roomTypeId] ?? 0) > 0);
+      if (firstOpen) keptIds.push(firstOpen.id);
+    }
+
+    const nextSels = deriveSelectionsFromRoomIds(keptIds, currentProperty.id);
+    setDraft({
+      selectedRoomIds: keptIds,
+      roomSelections: nextSels,
+      roomTypeId: nextSels[0]?.roomTypeId ?? currentProperty.roomTypes[0]?.id ?? "gf-bedroom",
+    });
+
+    toast({
+      title: "Updated room selection for chosen dates",
+      description:
+        keptIds.length > 0
+          ? "Some previously selected rooms were already booked on these dates, so we kept only open bedrooms."
+          : "All bedrooms are sold out on the chosen dates — please pick another date range.",
+    });
+  }, [
+    mode,
+    draft.checkIn,
+    draft.checkOut,
+    loadingAvail,
+    selectedRoomCount,
+    rangeRemaining,
+    activeRoomSelections,
+    activeRoomIds,
+    allPropertyRooms,
+    currentProperty,
+    setDraft,
+    toast,
+  ]);
 
   function handleStartOver() {
     resetDraft();
@@ -356,12 +530,12 @@ export default function BookingView() {
     setTouched({});
     setUpiRef("");
     setTaxis([]);
-    setPickedFloor(null);
-    setPickedRoom(null);
+    setFloorFilter("all");
+    setUserCustomizedRooms(false);
     try {
       sessionStorage.removeItem("vc_booking_guest");
       sessionStorage.removeItem("vc_booking_step");
-    } catch {}
+    } catch { }
     if (typeof window !== "undefined" && window.location.pathname === "/booking") {
       window.history.replaceState(null, "", "/booking");
     }
@@ -372,7 +546,7 @@ export default function BookingView() {
   }
 
   function switchMode(m: BookingMode) {
-    const nextGuests = m === "villa" ? includedVillaGuests : 2;
+    const nextGuests = m === "villa" ? includedVillaGuests : 2 * Math.max(1, selectedRoomCount);
     if (m === mode) {
       if (m === "villa" && draft.guests !== includedVillaGuests) {
         setDraft({ guests: includedVillaGuests });
@@ -383,43 +557,86 @@ export default function BookingView() {
     setDraft({ mode: m, checkIn: null, checkOut: null, guests: nextGuests });
   }
 
-  // Tapping a floor reveals its bedrooms and pre-selects the first one —
-  // the underlying rate card only changes if it sits on the other floor.
-  function pickFloor(f: FloorId) {
-    setPickedFloor(f);
-    const floorObj = floorById(f, currentProperty.id);
-    const first = floorObj.rooms[0];
-    if (first) {
-      setPickedRoom(first.id);
-      if (floorIdForRoomType(draft.roomTypeId) !== f) setDraft({ roomTypeId: first.roomTypeId });
-    }
+  function applyRoomIds(nextIds: string[]) {
+    setUserCustomizedRooms(true);
+    const nextSelections = deriveSelectionsFromRoomIds(nextIds, currentProperty.id);
+    const nextCount = totalSelectedRooms(nextSelections);
+    const nextMax = getDynamicMaxGuests("room", currentProperty.id, pricingConfig, Math.max(1, nextCount));
+    setDraft({
+      selectedRoomIds: nextIds,
+      roomSelections: nextSelections,
+      roomTypeId: nextSelections[0]?.roomTypeId ?? currentProperty.roomTypes[0]?.id ?? "gf-bedroom",
+      guests: Math.min(Math.max(1, draft.guests), nextMax),
+    });
   }
 
-  function pickRoom(room: Room) {
-    setPickedRoom(room.id);
-    setDraft({ roomTypeId: room.roomTypeId });
+  function toggleRoom(room: Room) {
+    const isSelected = activeRoomIds.includes(room.id);
+    if (isSelected) {
+      applyRoomIds(activeRoomIds.filter((id) => id !== room.id));
+      return;
+    }
+
+    if (draft.checkIn && draft.checkOut) {
+      const catSelected = selectedCountByType[room.roomTypeId] ?? 0;
+      const catAvail = rangeRemaining.byType[room.roomTypeId] ?? 0;
+      if (selectedRoomCount >= rangeRemaining.total || catSelected >= catAvail) {
+        toast({
+          title: "Room limit reached for selected dates",
+          description:
+            catAvail === 0
+              ? "This bedroom category is sold out for your chosen dates."
+              : `Only ${catAvail} unit${catAvail > 1 ? "s" : ""} of this category remain open on those dates.`,
+          variant: "destructive",
+        });
+        return;
+      }
+    }
+
+    applyRoomIds([...activeRoomIds, room.id]);
   }
 
   const quote = useMemo(
     () =>
-      draft.checkIn && draft.checkOut
+      draft.checkIn && draft.checkOut && (mode === "villa" || selectedRoomCount > 0)
         ? calculateDynamicQuote(
-            draft.checkIn,
-            draft.checkOut,
-            draft.guests,
-            mode,
-            draft.roomTypeId,
-            currentProperty.id,
-            currentPricing,
-            seasonalRules
-          ) ||
-          quoteStay(draft.checkIn, draft.checkOut, draft.guests, mode, draft.roomTypeId, currentProperty.id, currentPricing)
+          draft.checkIn,
+          draft.checkOut,
+          draft.guests,
+          mode,
+          activeRoomSelections[0]?.roomTypeId ?? draft.roomTypeId,
+          currentProperty.id,
+          currentPricing,
+          seasonalRules,
+          mode === "room" ? activeRoomSelections : undefined
+        ) ||
+        quoteStay(
+          draft.checkIn,
+          draft.checkOut,
+          draft.guests,
+          mode,
+          activeRoomSelections[0]?.roomTypeId ?? draft.roomTypeId,
+          currentProperty.id,
+          currentPricing,
+          mode === "room" ? activeRoomSelections : undefined
+        )
         : null,
-    [draft.checkIn, draft.checkOut, draft.guests, mode, draft.roomTypeId, currentProperty.id, currentPricing, seasonalRules]
+    [
+      draft.checkIn,
+      draft.checkOut,
+      draft.guests,
+      mode,
+      draft.roomTypeId,
+      activeRoomSelections,
+      selectedRoomCount,
+      currentProperty.id,
+      currentPricing,
+      seasonalRules,
+    ]
   );
 
-  // Room bookings must have a floor picked before moving on
-  const canNext1 = !!quote && (mode === "villa" || pickedFloor !== null);
+  // Room bookings must have at least 1 bedroom picked before moving on
+  const canNext1 = !!quote && (mode === "villa" || selectedRoomCount >= 1);
 
   // Amount the guest pays via UPI right now — full total or 25% advance
   const payAmount = quote ? (payPlan === "ADVANCE" ? quote.advanceAmount : quote.totalAmount) : 0;
@@ -446,7 +663,7 @@ export default function BookingView() {
         setCopiedUpi(true);
         setTimeout(() => setCopiedUpi(false), 2000);
       })
-      .catch(() => {});
+      .catch(() => { });
   }
 
   function copyBookingCode() {
@@ -461,7 +678,7 @@ export default function BookingView() {
         });
         setTimeout(() => setCopiedCode(false), 2000);
       })
-      .catch(() => {});
+      .catch(() => { });
   }
 
   // Note for UPI transaction
@@ -495,18 +712,28 @@ export default function BookingView() {
           guestPhone: guest.phone.trim(),
           specialRequests: [
             guest.requests.trim(),
+            mode === "room" && activeRoomIds.length > 0
+              ? `Room preference: ${activeRoomIds
+                .map((rid) => {
+                  const rm = allPropertyRooms.find((r) => r.id === rid);
+                  return rm ? (rm.bed ? `${rm.label} (${rm.bed})` : rm.label) : null;
+                })
+                .filter(Boolean)
+                .join(", ")}`
+              : "",
             taxis.length
               ? `Taxi requested: ${taxis
-                  .map((id) => TAXI_SERVICES.find((t) => t.id === id)?.label)
-                  .filter(Boolean)
-                  .join(" · ")}`
+                .map((id) => TAXI_SERVICES.find((t) => t.id === id)?.label)
+                .filter(Boolean)
+                .join(" · ")}`
               : "",
           ]
             .filter(Boolean)
             .join(" | "),
           paymentPlan: payPlan,
           upiRef: upiRef.trim(),
-          roomTypeId: mode === "room" ? draft.roomTypeId : undefined,
+          roomTypeId: mode === "room" ? (activeRoomSelections[0]?.roomTypeId ?? draft.roomTypeId) : undefined,
+          roomSelections: mode === "room" ? activeRoomSelections : undefined,
         }),
       });
       const data = await res.json();
@@ -527,7 +754,7 @@ export default function BookingView() {
       try {
         sessionStorage.removeItem("vc_booking_guest");
         sessionStorage.removeItem("vc_booking_step");
-      } catch {}
+      } catch { }
       if (typeof window !== "undefined" && window.location.pathname === "/booking") {
         window.history.replaceState(null, "", "/booking");
       }
@@ -552,13 +779,13 @@ export default function BookingView() {
   const defaultGuestsForMode = mode === "villa" ? includedVillaGuests : 2;
   const hasDraftActivity = Boolean(
     (step > 1 && step < 4) ||
-      draft.checkIn ||
-      draft.checkOut ||
-      draft.guests !== defaultGuestsForMode ||
-      guest.name ||
-      guest.email ||
-      guest.phone ||
-      guest.requests
+    draft.checkIn ||
+    draft.checkOut ||
+    draft.guests !== defaultGuestsForMode ||
+    guest.name ||
+    guest.email ||
+    guest.phone ||
+    guest.requests
   );
 
   return (
@@ -650,12 +877,14 @@ export default function BookingView() {
                           setDraft({
                             propertyId: prop.id,
                             roomTypeId: firstRoom.roomTypeId,
+                            roomSelections: [{ roomTypeId: firstRoom.roomTypeId, quantity: 1 }],
+                            selectedRoomIds: [firstRoom.id],
                             checkIn: null,
                             checkOut: null,
-                            ...(mode === "villa" ? { guests: nextVillaIncluded } : {}),
+                            ...(mode === "villa" ? { guests: nextVillaIncluded } : { guests: 2 }),
                           });
-                          setPickedFloor(prop.floors[0].id);
-                          setPickedRoom(firstRoom.id);
+                          setFloorFilter("all");
+                          setUserCustomizedRooms(false);
                         }}
                         className={cn(
                           "relative flex w-full max-w-full min-w-0 items-start gap-3 rounded-xl border-2 p-3 sm:p-3.5 text-left transition",
@@ -752,123 +981,259 @@ export default function BookingView() {
                 })}
               </div>
 
-              {/* ── Floor-first room picker (room mode only): two floors, then rooms ── */}
+              {/* ── Multi-room picker (room mode only): browse & select 1 or multiple bedrooms across floors ── */}
               {mode === "room" && (
                 <div className="mt-5 w-full max-w-full min-w-0">
-                  <h3 className="font-display text-base sm:text-lg font-semibold text-bark break-words">
-                    Pick your floor
-                  </h3>
-                  <p className="mt-1 text-xs text-muted-foreground break-words">
-                    {getDynamicFloorGuideText(currentProperty.id, pricingConfig)}
-                  </p>
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <h3 className="font-display text-base sm:text-lg font-semibold text-bark break-words">
+                        Choose your bedrooms ({selectedRoomCount} selected)
+                      </h3>
+                      <p className="mt-1 text-xs text-muted-foreground break-words">
+                        Tap any room to add or remove it — book 1 or multiple rooms across floors.{" "}
+                        {getDynamicFloorGuideText(currentProperty.id, pricingConfig)}
+                      </p>
+                    </div>
+                  </div>
 
-                  {/* Two floor options */}
-                  <div className="mt-3 grid grid-cols-1 min-[380px]:grid-cols-2 gap-2.5 w-full max-w-full min-w-0">
+                  {/* Floor filter tabs with live selected room counts */}
+                  <div className="mt-3 flex flex-wrap gap-2 w-full max-w-full min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => setFloorFilter("all")}
+                      aria-pressed={floorFilter === "all"}
+                      className={cn(
+                        "inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition",
+                        floorFilter === "all"
+                          ? "border-ember bg-ember text-primary-foreground shadow-xs"
+                          : "border-border bg-card text-cocoa hover:border-gold/60 hover:text-bark"
+                      )}
+                    >
+                      <span>All Floors ({allPropertyRooms.length})</span>
+                    </button>
                     {currentProperty.floors.map((f) => {
-                      const active = pickedFloor === f.id;
+                      const active = floorFilter === f.id;
+                      const floorSelectedCount = f.rooms.filter((r) => activeRoomIds.includes(r.id)).length;
                       const from = Math.min(...f.rooms.map((r) => currentPricing?.roomRates[r.roomTypeId] ?? r.rate));
                       const FloorIcon = f.id === "ground" ? Home : Building2;
                       return (
                         <button
                           key={f.id}
                           type="button"
-                          onClick={() => pickFloor(f.id)}
+                          onClick={() => setFloorFilter(f.id)}
                           aria-pressed={active}
                           className={cn(
-                            "w-full max-w-full min-w-0 rounded-xl border-2 p-3 text-left transition sm:p-4",
+                            "inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition",
                             active
-                              ? "border-ember bg-ember-soft/60 shadow-sm"
-                              : "border-border bg-card hover:border-gold/60"
+                              ? "border-ember bg-ember text-primary-foreground shadow-xs"
+                              : "border-border bg-card text-cocoa hover:border-gold/60 hover:text-bark"
                           )}
                         >
-                          <span className="flex items-center justify-between gap-2">
-                            <span className="flex items-center gap-1.5 text-sm font-semibold text-bark">
-                              <FloorIcon className={cn("h-4 w-4 shrink-0", active ? "text-ember" : "text-cocoa")} />
-                              {f.label}
-                            </span>
+                          <FloorIcon className="h-3.5 w-3.5 shrink-0" />
+                          <span>{f.label}</span>
+                          <span className={cn("text-[11px]", active ? "opacity-90" : "text-muted-foreground")}>
+                            · from {formatINR(from)}
+                          </span>
+                          {floorSelectedCount > 0 && (
                             <span
                               className={cn(
-                                "h-4 w-4 shrink-0 rounded-full border-2",
-                                active ? "border-ember bg-ember" : "border-border"
+                                "ml-0.5 rounded-full px-1.5 py-0.2 text-[10px] font-bold",
+                                active ? "bg-white/25 text-white" : "bg-ember/15 text-ember"
                               )}
-                            />
-                          </span>
-                          <span className="mt-1.5 block font-display text-base font-semibold text-ember">
-                            {f.rooms.length} bedroom{f.rooms.length > 1 ? "s" : ""}
-                          </span>
-                          <span className="mt-0.5 block text-xs text-muted-foreground">
-                            from {formatINR(from)}/night
-                          </span>
-                          <span className="mt-1 block text-[11px] leading-snug text-muted-foreground break-words">
-                            {f.tagline}
-                          </span>
+                            >
+                              {floorSelectedCount}
+                            </span>
+                          )}
                         </button>
                       );
                     })}
                   </div>
 
-                  {/* Bedrooms on the picked floor */}
-                  {pickedFloor && (
-                    <div className="mt-4 w-full max-w-full min-w-0" role="region" aria-label={`Bedrooms on the ${floorById(pickedFloor, currentProperty.id).label}`}>
-                      <h4 className="text-sm font-semibold text-bark break-words">
-                        Bedrooms on the {floorById(pickedFloor, currentProperty.id).label}
-                      </h4>
-                      <div className="mt-2.5 space-y-2.5 w-full max-w-full min-w-0">
-                        {floorById(pickedFloor, currentProperty.id).rooms.map((room) => {
-                          const active =
-                            (pickedRoom ?? floorById(pickedFloor, currentProperty.id).rooms[0].id) === room.id;
-                          const roomRate = currentPricing?.roomRates[room.roomTypeId] ?? room.rate;
-                          return (
-                            <button
-                              key={room.id}
-                              type="button"
-                              onClick={() => pickRoom(room)}
-                              aria-pressed={active}
-                              aria-label={`${room.label} — ${floorById(pickedFloor, currentProperty.id).label}, ${formatINR(roomRate)} per night`}
-                              className={cn(
-                                "flex w-full max-w-full min-w-0 items-center gap-2.5 rounded-xl border-2 p-2 text-left transition sm:gap-4 sm:p-3",
-                                active
-                                  ? "border-ember bg-ember-soft/60 shadow-sm"
-                                  : "border-border bg-card hover:border-gold/60"
+                  {/* Rooms grouped by floor */}
+                  <div className="mt-4 space-y-5 w-full max-w-full min-w-0">
+                    {currentProperty.floors
+                      .filter((f) => floorFilter === "all" || floorFilter === f.id)
+                      .map((f) => (
+                        <div key={f.id} className="w-full max-w-full min-w-0" role="region" aria-label={`Bedrooms on the ${f.label}`}>
+                          <div className="flex flex-wrap items-center justify-between gap-1 mb-2.5">
+                            <h4 className="text-sm font-semibold text-bark break-words flex items-center gap-1.5">
+                              {f.id === "ground" ? (
+                                <Home className="h-3.5 w-3.5 text-ember" />
+                              ) : (
+                                <Building2 className="h-3.5 w-3.5 text-ember" />
                               )}
-                            >
-                              <img
-                                src={room.photo}
-                                alt={`${room.label} — ${floorById(pickedFloor, currentProperty.id).label} bedroom`}
-                                className="h-16 w-16 shrink-0 rounded-lg object-cover sm:h-20 sm:w-28"
-                                loading="lazy"
-                              />
-                              <span className="min-w-0 flex-1">
-                                <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
-                                  <span className="flex flex-wrap items-center gap-2">
-                                    <span className="text-sm font-semibold text-bark">{room.label}</span>
-                                    {room.bed && (
-                                      <span className="rounded-full bg-sand px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-cocoa">
-                                        {room.bed}
+                              {f.label}
+                            </h4>
+                            <span className="text-[11px] text-muted-foreground break-words">{f.tagline}</span>
+                          </div>
+                          <div className="space-y-2.5 w-full max-w-full min-w-0">
+                            {f.rooms.map((room) => {
+                              const active = activeRoomIds.includes(room.id);
+                              const roomRate = currentPricing?.roomRates[room.roomTypeId] ?? room.rate;
+                              const rtMeta = currentProperty.roomTypes.find((r) => r.id === room.roomTypeId);
+                              const hasDates = Boolean(draft.checkIn && draft.checkOut);
+                              const catAvail = hasDates ? (rangeRemaining.byType[room.roomTypeId] ?? 0) : (rtMeta?.count ?? 1);
+                              const catSelected = selectedCountByType[room.roomTypeId] ?? 0;
+                              const totalLimitReached = hasDates && !active && selectedRoomCount >= rangeRemaining.total;
+                              const catLimitReached = hasDates && !active && (catAvail === 0 || catSelected >= catAvail);
+                              const disabled = totalLimitReached || catLimitReached;
+
+                              return (
+                                <button
+                                  key={room.id}
+                                  type="button"
+                                  disabled={disabled}
+                                  onClick={() => toggleRoom(room)}
+                                  aria-pressed={active}
+                                  aria-label={`${room.label} — ${f.label}, ${formatINR(roomRate)} per night`}
+                                  className={cn(
+                                    "flex w-full max-w-full min-w-0 items-center gap-2.5 rounded-xl border-2 p-2 text-left transition sm:gap-4 sm:p-3",
+                                    active
+                                      ? "border-ember bg-ember-soft/60 shadow-sm"
+                                      : disabled
+                                        ? "border-border/60 bg-muted/40 opacity-55 cursor-not-allowed"
+                                        : "border-border bg-card hover:border-gold/60"
+                                  )}
+                                >
+                                  <img
+                                    src={room.photo}
+                                    alt={`${room.label} — ${f.label} bedroom`}
+                                    className="h-16 w-16 shrink-0 rounded-lg object-cover sm:h-20 sm:w-28"
+                                    loading="lazy"
+                                  />
+                                  <span className="min-w-0 flex-1">
+                                    <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                                      <span className="flex flex-wrap items-center gap-1.5">
+                                        <span className="text-sm font-semibold text-bark">{room.label}</span>
+                                        {room.bed && (
+                                          <span className="rounded-full bg-sand px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-cocoa">
+                                            {room.bed}
+                                          </span>
+                                        )}
+                                        {hasDates && catAvail === 0 && (
+                                          <span className="rounded-full bg-destructive/15 px-2 py-0.5 text-[10px] font-bold text-destructive">
+                                            Booked on dates
+                                          </span>
+                                        )}
+                                        {hasDates && !active && catAvail > 0 && catSelected >= catAvail && (
+                                          <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                                            Only {catAvail} left (selected)
+                                          </span>
+                                        )}
+                                        {hasDates && !disabled && rtMeta && catAvail < rtMeta.count && (
+                                          <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+                                            {catAvail} of {rtMeta.count} left
+                                          </span>
+                                        )}
                                       </span>
+                                      <span className="font-display text-sm font-semibold text-ember">
+                                        {formatINR(roomRate)}
+                                        <span className="ml-0.5 font-sans text-[11px] font-normal text-muted-foreground">/night</span>
+                                      </span>
+                                    </span>
+                                    <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground break-words line-clamp-2">
+                                      {room.detail}
+                                    </span>
+                                  </span>
+                                  <span
+                                    className={cn(
+                                      "shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition",
+                                      active
+                                        ? "bg-ember text-primary-foreground shadow-2xs"
+                                        : disabled
+                                          ? "bg-muted text-muted-foreground"
+                                          : "border border-border bg-sand/60 text-bark"
+                                    )}
+                                  >
+                                    {active ? (
+                                      <>
+                                        <Check className="h-3 w-3" />
+                                        <span className="hidden sm:inline">Selected</span>
+                                      </>
+                                    ) : (
+                                      <>
+                                        <Plus className="h-3 w-3" />
+                                        <span className="hidden sm:inline">Add</span>
+                                      </>
                                     )}
                                   </span>
-                                  <span className="font-display text-sm font-semibold text-ember">
-                                    {formatINR(roomRate)}
-                                    <span className="ml-0.5 font-sans text-[11px] font-normal text-muted-foreground">/night</span>
-                                  </span>
-                                </span>
-                                <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground break-words line-clamp-2">
-                                  {room.detail}
-                                </span>
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                      <p className="mt-2.5 flex items-start gap-1.5 text-[11px] leading-relaxed text-muted-foreground break-words">
-                        <BedDouble className="mt-0.5 h-3 w-3 shrink-0 text-cocoa" />
-                        Your bedroom preference is noted — Reception confirms the exact room at
-                        check-in (same floor, same rate). Every bedroom has an attached bathroom
-                        &amp; toilet.
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+
+                  {/* Selected rooms summary strip */}
+                  <div className="mt-4 rounded-xl border border-border bg-sand/40 p-3 sm:p-3.5">
+                    {selectedRoomCount === 0 ? (
+                      <p className="text-xs font-medium text-destructive">
+                        Please select at least 1 bedroom above to continue.
                       </p>
-                    </div>
-                  )}
+                    ) : (
+                      <div className="space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                          <span className="font-semibold text-bark">
+                            {selectedRoomCount} bedroom{selectedRoomCount > 1 ? "s" : ""} selected:{" "}
+                            <span className="font-normal text-cocoa">
+                              {formatRoomsListText(activeRoomSelections, currentProperty.id)}
+                            </span>
+                          </span>
+                          <span className="font-display text-sm font-bold text-ember">
+                            {formatINR(
+                              activeRoomSelections.reduce((sum, sel) => {
+                                const rt = currentProperty.roomTypes.find((r) => r.id === sel.roomTypeId);
+                                const rate = currentPricing?.roomRates[sel.roomTypeId] ?? rt?.rate ?? 0;
+                                return sum + rate * sel.quantity;
+                              }, 0)
+                            )}
+                            <span className="font-sans text-[11px] font-normal text-muted-foreground">/night</span>
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {activeRoomIds.map((rid) => {
+                            const rm = allPropertyRooms.find((r) => r.id === rid);
+                            if (!rm) return null;
+                            return (
+                              <button
+                                key={rid}
+                                type="button"
+                                onClick={() => applyRoomIds(activeRoomIds.filter((id) => id !== rid))}
+                                className="inline-flex items-center gap-1 rounded-full border border-ember/30 bg-card px-2.5 py-0.5 text-[11px] font-medium text-bark transition hover:border-destructive/40 hover:bg-destructive/5"
+                                title={`Remove ${rm.label}`}
+                              >
+                                <span>{rm.label}{rm.bed ? ` · ${rm.bed}` : ""}</span>
+                                <X className="h-3 w-3 text-muted-foreground" />
+                              </button>
+                            );
+                          })}
+                        </div>
+                        {selectedRoomCount >= currentProperty.bedrooms && (
+                          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gold/40 bg-gold-soft/40 px-3 py-2 text-[11px] text-bark">
+                            <span>
+                              Selected all {currentProperty.bedrooms} bedrooms? You can also book the{" "}
+                              <strong>Entire Villa</strong> ({formatINR(currentVillaRate)}/night) for free driver room &amp; bonfire!
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => switchMode("villa")}
+                              className="shrink-0 rounded-full bg-ember px-3 py-1 font-semibold text-primary-foreground hover:bg-ember-dark transition"
+                            >
+                              Switch to Entire Villa
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  <p className="mt-2.5 flex items-start gap-1.5 text-[11px] leading-relaxed text-muted-foreground break-words">
+                    <BedDouble className="mt-0.5 h-3 w-3 shrink-0 text-cocoa" />
+                    Your bedroom preferences are noted — Reception confirms the exact rooms at
+                    check-in (same floor, same rate). Every bedroom has an attached bathroom
+                    &amp; toilet.
+                  </p>
                 </div>
               )}
 
@@ -909,7 +1274,7 @@ export default function BookingView() {
                     <p className="text-sm font-semibold text-bark">Adults</p>
                     <p className="text-xs text-muted-foreground break-words">
                       {mode === "room"
-                        ? `2 adults included · max ${gMax} adults (extra bed ${formatINR(getDynamicExtraMattressFee(currentProperty.id, pricingConfig))}/night)`
+                        ? `${Math.max(1, selectedRoomCount) * 2} adults included${selectedRoomCount > 1 ? ` (${selectedRoomCount} rooms × 2)` : ""} · max ${gMax} adults (extra bed ${formatINR(getDynamicExtraMattressFee(currentProperty.id, pricingConfig))}/night)`
                         : `Starts from ${includedVillaGuests} adults (${formatINR(currentVillaRate)}/night). Additional adults at ${formatINR(extraGuestFeePerNight)}/adult per night (up to ${maxVillaGuests} adults).`}
                     </p>
                   </div>
@@ -954,12 +1319,12 @@ export default function BookingView() {
                 disabled={!canNext1}
                 className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-ember py-3.5 text-base font-semibold text-primary-foreground shadow transition hover:bg-ember-dark disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto sm:px-10"
               >
-                {!quote
-                  ? mode === "room" && !pickedFloor
-                    ? "Pick a floor & dates to continue"
-                    : "Select your dates first"
-                  : mode === "room" && !pickedFloor
-                    ? "Pick a floor to continue"
+                {mode === "room" && selectedRoomCount < 1
+                  ? !draft.checkIn || !draft.checkOut
+                    ? "Select rooms & dates to continue"
+                    : "Select at least 1 bedroom"
+                  : !quote
+                    ? "Select your dates first"
                     : "Continue to details"}
                 <ArrowRight className="h-4 w-4" />
               </button>
@@ -1358,7 +1723,11 @@ export default function BookingView() {
                         </h3>
                       </div>
                       <span className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
-                        {confirmation.mode === "ROOM" ? "Room Stay" : "Entire Villa"}
+                        {confirmation.mode === "ROOM"
+                          ? confirmation.roomType && (confirmation.roomType.includes("+") || confirmation.roomType.includes("×"))
+                            ? "Multi-Room Stay"
+                            : "Room Stay"
+                          : "Entire Villa"}
                       </span>
                     </div>
 
@@ -1641,7 +2010,9 @@ export default function BookingView() {
               <p className="text-xs text-muted-foreground">{currentProperty.location}</p>
               <div className="mt-3 flex items-center justify-between border-t border-border pt-3">
                 <span className="text-cocoa">
-                  {mode === "room" ? "Private bedroom" : "Entire villa"}
+                  {mode === "room"
+                    ? `${Math.max(1, selectedRoomCount)} Private bedroom${selectedRoomCount !== 1 ? "s" : ""}`
+                    : "Entire villa"}
                 </span>
                 <span className="font-medium text-bark">{draft.guests} adult{draft.guests > 1 ? "s" : ""}</span>
               </div>
@@ -1671,17 +2042,34 @@ export default function BookingView() {
                     <span>Includes weekend rate adjustment</span>
                   </div>
                 )}
-                <div className="flex justify-between text-cocoa">
-                  <span>
-                    {formatINR(quote.nightRate)} × {quote.nights} night{quote.nights > 1 ? "s" : ""}
-                    <span className="block text-xs text-muted-foreground">
-                      {mode === "room"
-                        ? roomTypeById(draft.roomTypeId).label
-                        : `all ${currentProperty.bedrooms} bedrooms · breakfast, bonfire & driver room included`}
+                {quote.roomBreakdown && quote.roomBreakdown.length > 0 ? (
+                  <div className="space-y-1.5">
+                    {quote.roomBreakdown.map((rb) => (
+                      <div key={rb.roomTypeId} className="flex justify-between text-cocoa">
+                        <span>
+                          {rb.quantity > 1 ? `${rb.quantity} × ` : ""}
+                          {rb.label}
+                          <span className="block text-[11px] text-muted-foreground">
+                            {formatINR(rb.nightRate)}/room × {rb.quantity} × {quote.nights}n
+                          </span>
+                        </span>
+                        <span>{formatINR(rb.subtotal)}</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="flex justify-between text-cocoa">
+                    <span>
+                      {formatINR(quote.nightRate)} × {quote.nights} night{quote.nights > 1 ? "s" : ""}
+                      <span className="block text-xs text-muted-foreground">
+                        {mode === "room"
+                          ? formatRoomsListText(activeRoomSelections, currentProperty.id)
+                          : `all ${currentProperty.bedrooms} bedrooms · breakfast, bonfire & driver room included`}
+                      </span>
                     </span>
-                  </span>
-                  <span>{formatINR(quote.baseAmount)}</span>
-                </div>
+                    <span>{formatINR(quote.baseAmount)}</span>
+                  </div>
+                )}
                 {quote.extraGuestFee > 0 && (
                   <div className="flex justify-between text-cocoa">
                     <span>
@@ -1761,121 +2149,121 @@ export default function BookingView() {
             onClick={() => setTaxiPopup("closed")}
             role="presentation"
           >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Taxi and transfers"
-            className="relative max-h-[88vh] w-full max-w-md overflow-y-auto rounded-2xl border border-border bg-card p-5 shadow-2xl sm:p-6"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              type="button"
-              onClick={() => setTaxiPopup("closed")}
-              aria-label="Close"
-              className="absolute right-3.5 top-3.5 rounded-full p-1.5 text-muted-foreground transition hover:bg-sand hover:text-bark"
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Taxi and transfers"
+              className="relative max-h-[88vh] w-full max-w-md overflow-y-auto rounded-2xl border border-border bg-card p-5 shadow-2xl sm:p-6"
+              onClick={(e) => e.stopPropagation()}
             >
-              <X className="h-5 w-5" />
-            </button>
+              <button
+                type="button"
+                onClick={() => setTaxiPopup("closed")}
+                aria-label="Close"
+                className="absolute right-3.5 top-3.5 rounded-full p-1.5 text-muted-foreground transition hover:bg-sand hover:text-bark"
+              >
+                <X className="h-5 w-5" />
+              </button>
 
-            {taxiPopup === "ask" ? (
-              <div className="text-center">
-                <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-gold-soft text-gold-deep">
-                  <Car className="h-6 w-6" />
-                </span>
-                <h3 className="mt-3 font-display text-xl font-semibold text-bark">
-                  Need a taxi or transfer?
-                </h3>
-                <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-muted-foreground">
-                  Reception arranges station &amp; bus-stand pickups, Coimbatore airport
-                  transfers, sightseeing trips and full-day taxis — fares are paid directly to
-                  the driver, never online.
-                </p>
-                <div className="mt-5 space-y-2.5">
-                  <button
-                    type="button"
-                    onClick={() => setTaxiPopup("choose")}
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-ember py-3 text-base font-semibold text-primary-foreground shadow transition hover:bg-ember-dark"
-                  >
-                    <Car className="h-4 w-4" /> Yes — show taxi options
-                  </button>
+              {taxiPopup === "ask" ? (
+                <div className="text-center">
+                  <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-gold-soft text-gold-deep">
+                    <Car className="h-6 w-6" />
+                  </span>
+                  <h3 className="mt-3 font-display text-xl font-semibold text-bark">
+                    Need a taxi or transfer?
+                  </h3>
+                  <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-muted-foreground">
+                    Reception arranges station &amp; bus-stand pickups, Coimbatore airport
+                    transfers, sightseeing trips and full-day taxis — fares are paid directly to
+                    the driver, never online.
+                  </p>
+                  <div className="mt-5 space-y-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setTaxiPopup("choose")}
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-ember py-3 text-base font-semibold text-primary-foreground shadow transition hover:bg-ember-dark"
+                    >
+                      <Car className="h-4 w-4" /> Yes — show taxi options
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTaxis([]);
+                        setTaxiPopup("closed");
+                        setStep(3);
+                      }}
+                      className="inline-flex w-full items-center justify-center rounded-xl border border-border py-3 text-base font-semibold text-bark transition hover:bg-sand"
+                    >
+                      No thanks — take me to payment
+                    </button>
+                  </div>
+                  <p className="mt-3 text-xs text-muted-foreground">
+                    You can also arrange taxis later on WhatsApp — nothing is charged online.
+                  </p>
+                </div>
+              ) : (
+                <div>
+                  <h3 className="font-display text-xl font-semibold text-bark">
+                    Pick your taxi &amp; transfers
+                  </h3>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Tick what you need — Reception confirms each fare on WhatsApp before the trip.
+                  </p>
+                  <div className="mt-4 space-y-2">
+                    {TAXI_SERVICES.map((t) => {
+                      const checked = taxis.includes(t.id);
+                      return (
+                        <label
+                          key={t.id}
+                          className={cn(
+                            "flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition",
+                            checked ? "border-ember bg-ember-soft/40" : "border-border bg-card hover:border-gold/50"
+                          )}
+                        >
+                          <Checkbox
+                            checked={checked}
+                            onCheckedChange={(v) =>
+                              setTaxis((prev) =>
+                                v ? [...prev, t.id] : prev.filter((x) => x !== t.id)
+                              )
+                            }
+                            className="mt-0.5"
+                            aria-label={t.label}
+                          />
+                          <span>
+                            <span className="flex flex-wrap items-center gap-2 text-sm font-medium text-bark">
+                              {t.label}
+                              <span className="rounded-full bg-gold-soft px-2 py-0.5 text-[11px] font-semibold text-gold-deep">
+                                {t.rate}
+                              </span>
+                            </span>
+                            <span className="mt-0.5 block text-xs text-muted-foreground">{t.detail}</span>
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                  <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+                    Fares are paid directly to the driver (cash / UPI) at the property — never
+                    added to your online payment.
+                  </p>
                   <button
                     type="button"
                     onClick={() => {
-                      setTaxis([]);
                       setTaxiPopup("closed");
                       setStep(3);
                     }}
-                    className="inline-flex w-full items-center justify-center rounded-xl border border-border py-3 text-base font-semibold text-bark transition hover:bg-sand"
+                    className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-ember py-3 text-base font-semibold text-primary-foreground shadow transition hover:bg-ember-dark"
                   >
-                    No thanks — take me to payment
+                    Continue to payment <ArrowRight className="h-4 w-4" />
+                    {taxis.length > 0 && (
+                      <span className="text-sm font-normal opacity-90">· {taxis.length} selected</span>
+                    )}
                   </button>
                 </div>
-                <p className="mt-3 text-xs text-muted-foreground">
-                  You can also arrange taxis later on WhatsApp — nothing is charged online.
-                </p>
-              </div>
-            ) : (
-              <div>
-                <h3 className="font-display text-xl font-semibold text-bark">
-                  Pick your taxi &amp; transfers
-                </h3>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Tick what you need — Reception confirms each fare on WhatsApp before the trip.
-                </p>
-                <div className="mt-4 space-y-2">
-                  {TAXI_SERVICES.map((t) => {
-                    const checked = taxis.includes(t.id);
-                    return (
-                      <label
-                        key={t.id}
-                        className={cn(
-                          "flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition",
-                          checked ? "border-ember bg-ember-soft/40" : "border-border bg-card hover:border-gold/50"
-                        )}
-                      >
-                        <Checkbox
-                          checked={checked}
-                          onCheckedChange={(v) =>
-                            setTaxis((prev) =>
-                              v ? [...prev, t.id] : prev.filter((x) => x !== t.id)
-                            )
-                          }
-                          className="mt-0.5"
-                          aria-label={t.label}
-                        />
-                        <span>
-                          <span className="flex flex-wrap items-center gap-2 text-sm font-medium text-bark">
-                            {t.label}
-                            <span className="rounded-full bg-gold-soft px-2 py-0.5 text-[11px] font-semibold text-gold-deep">
-                              {t.rate}
-                            </span>
-                          </span>
-                          <span className="mt-0.5 block text-xs text-muted-foreground">{t.detail}</span>
-                        </span>
-                      </label>
-                    );
-                  })}
-                </div>
-                <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-                  Fares are paid directly to the driver (cash / UPI) at the property — never
-                  added to your online payment.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTaxiPopup("closed");
-                    setStep(3);
-                  }}
-                  className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-ember py-3 text-base font-semibold text-primary-foreground shadow transition hover:bg-ember-dark"
-                >
-                  Continue to payment <ArrowRight className="h-4 w-4" />
-                  {taxis.length > 0 && (
-                    <span className="text-sm font-normal opacity-90">· {taxis.length} selected</span>
-                  )}
-                </button>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
           </div>,
           document.body
         )}

@@ -17,8 +17,12 @@ import {
   formatINR,
   addDays,
   todayIST,
+  normalizeRoomSelections,
+  serializeRoomSelectionsParam,
+  totalSelectedRooms,
   type PropertyId,
   type BookingMode,
+  type RoomSelectionItem,
 } from "@/lib/cottage";
 import { useStore } from "@/lib/store";
 import { getDynamicRoomRate, getDynamicVillaIncludedGuests } from "@/lib/pricingEngine";
@@ -79,7 +83,10 @@ export function NewBookingModal({
 
   const [propertyId, setPropertyId] = useState<PropertyId>(defaultPropertyId);
   const [mode, setMode] = useState<BookingMode>("villa");
-  const [roomTypeId, setRoomTypeId] = useState<string>("");
+  const [roomSelections, setRoomSelections] = useState<RoomSelectionItem[]>(() => {
+    const first = getProperty(defaultPropertyId).roomTypes[0];
+    return first ? [{ roomTypeId: first.id, quantity: 1 }] : [];
+  });
   const [checkIn, setCheckIn] = useState<string>(todayStr);
   const [checkOut, setCheckOut] = useState<string>(tomorrowStr);
   const [guests, setGuests] = useState<number>(() =>
@@ -135,12 +142,17 @@ export function NewBookingModal({
 
   useEffect(() => {
     if (mode === "room") {
-      const roomTypes = property.roomTypes;
-      if (roomTypes && roomTypes.length > 0 && !roomTypes.some((r) => r.id === roomTypeId)) {
-        setRoomTypeId(roomTypes[0].id);
+      const normalized = normalizeRoomSelections(roomSelections, propertyId);
+      if (normalized.length === 0 && property.roomTypes[0]) {
+        setRoomSelections([{ roomTypeId: property.roomTypes[0].id, quantity: 1 }]);
       }
     }
-  }, [mode, property, roomTypeId]);
+  }, [mode, propertyId, property.roomTypes, roomSelections]);
+
+  const totalRoomsSelected = useMemo(
+    () => (mode === "room" ? Math.max(1, totalSelectedRooms(roomSelections)) : property.bedrooms),
+    [mode, roomSelections, property.bedrooms]
+  );
 
   useEffect(() => {
     if (!open || !checkIn || !checkOut || checkIn >= checkOut) {
@@ -158,8 +170,10 @@ export function NewBookingModal({
       guests: String(guests),
       mode,
     });
-    if (mode === "room" && roomTypeId) {
-      query.set("roomTypeId", roomTypeId);
+    if (mode === "room") {
+      const serialized = serializeRoomSelectionsParam(roomSelections, propertyId);
+      if (serialized) query.set("rooms", serialized);
+      if (roomSelections[0]?.roomTypeId) query.set("roomTypeId", roomSelections[0].roomTypeId);
     }
 
     fetch(`/api/pricing?${query.toString()}`)
@@ -182,7 +196,7 @@ export function NewBookingModal({
           setQuoteData(null);
         }
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => {
         if (isMounted) setQuoteLoading(false);
       });
@@ -190,7 +204,7 @@ export function NewBookingModal({
     return () => {
       isMounted = false;
     };
-  }, [open, propertyId, checkIn, checkOut, guests, mode, roomTypeId, overridePrice, paymentPlan]);
+  }, [open, propertyId, checkIn, checkOut, guests, mode, roomSelections, overridePrice, paymentPlan]);
 
   const effectiveTotal = overridePrice
     ? Number(customTotal) || 0
@@ -199,8 +213,8 @@ export function NewBookingModal({
   const effectivePaid = overridePrice
     ? Number(customPaid) || 0
     : paymentPlan === "ADVANCE"
-    ? quoteData?.advanceAmount || 0
-    : effectiveTotal;
+      ? quoteData?.advanceAmount || 0
+      : effectiveTotal;
 
   const effectiveDue = Math.max(0, effectiveTotal - effectivePaid);
   const isOtaSource = OTA_SOURCES.has(source);
@@ -244,7 +258,9 @@ export function NewBookingModal({
       };
 
       if (mode === "room") {
-        payload.roomTypeId = roomTypeId;
+        const normalized = normalizeRoomSelections(roomSelections, propertyId);
+        payload.roomSelections = normalized;
+        payload.roomTypeId = normalized[0]?.roomTypeId;
       }
 
       if (overridePrice) {
@@ -405,7 +421,8 @@ export function NewBookingModal({
                     type="button"
                     onClick={() => {
                       setMode("room");
-                      setGuests(2);
+                      const count = Math.max(1, totalSelectedRooms(roomSelections));
+                      setGuests(2 * count);
                     }}
                     className={cn(
                       "flex items-center justify-center gap-1.5 rounded-lg border py-2 text-xs font-semibold transition",
@@ -414,28 +431,68 @@ export function NewBookingModal({
                         : "border-border bg-background text-muted-foreground hover:bg-sand"
                     )}
                   >
-                    <Bed className="h-3.5 w-3.5" /> Bedroom Only
+                    <Bed className="h-3.5 w-3.5" /> Private Rooms
                   </button>
                 </div>
               </div>
 
               {mode === "room" && (
                 <div>
-                  <Label htmlFor="room-type-select" className="text-xs font-semibold text-muted-foreground">
-                    Select Bedroom Category
+                  <Label className="text-xs font-semibold text-muted-foreground">
+                    Select Rooms ({totalRoomsSelected} selected)
                   </Label>
-                  <select
-                    id="room-type-select"
-                    value={roomTypeId}
-                    onChange={(e) => setRoomTypeId(e.target.value)}
-                    className="mt-1.5 w-full h-9 rounded-lg border border-input bg-background px-3 text-xs font-medium shadow-2xs"
-                  >
-                    {property.roomTypes.map((rt) => (
-                      <option key={rt.id} value={rt.id}>
-                        {rt.label} ({formatINR(getDynamicRoomRate(propertyId, rt.id, pricingConfig))}/night)
-                      </option>
-                    ))}
-                  </select>
+                  <div className="mt-1.5 space-y-1.5">
+                    {property.roomTypes.map((rt) => {
+                      const qty = roomSelections.find((s) => s.roomTypeId === rt.id)?.quantity ?? 0;
+                      const updateQty = (delta: number) => {
+                        const map = new Map(roomSelections.map((s) => [s.roomTypeId, s.quantity]));
+                        const nextQty = Math.max(0, Math.min(rt.count, qty + delta));
+                        if (nextQty === 0) map.delete(rt.id);
+                        else map.set(rt.id, nextQty);
+                        const nextSels = normalizeRoomSelections(
+                          Array.from(map.entries()).map(([id, quantity]) => ({ roomTypeId: id, quantity })),
+                          propertyId
+                        );
+                        if (totalSelectedRooms(nextSels) < 1) return;
+                        setRoomSelections(nextSels);
+                        const nextCount = totalSelectedRooms(nextSels);
+                        const maxG = (pricingConfig[propertyId]?.roomMaxGuests ?? property.pricing.roomMaxGuests) * nextCount;
+                        if (guests > maxG) setGuests(maxG);
+                      };
+                      return (
+                        <div
+                          key={rt.id}
+                          className="flex items-center justify-between gap-2 rounded-lg border border-input bg-background px-3 py-1.5 text-xs"
+                        >
+                          <div className="min-w-0">
+                            <p className="font-semibold text-foreground truncate">{rt.label}</p>
+                            <p className="text-[10px] text-muted-foreground">
+                              {formatINR(getDynamicRoomRate(propertyId, rt.id, pricingConfig))}/night · {rt.count} max
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => updateQty(-1)}
+                              disabled={qty <= 0 || totalRoomsSelected <= 1}
+                              className="h-6 w-6 rounded border border-border font-bold hover:bg-sand disabled:opacity-30"
+                            >
+                              −
+                            </button>
+                            <span className="w-4 text-center font-bold tabular-nums">{qty}</span>
+                            <button
+                              type="button"
+                              onClick={() => updateQty(1)}
+                              disabled={qty >= rt.count}
+                              className="h-6 w-6 rounded border border-border font-bold hover:bg-sand disabled:opacity-30"
+                            >
+                              +
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
             </div>
@@ -492,7 +549,7 @@ export function NewBookingModal({
                   max={
                     mode === "villa"
                       ? pricingConfig[propertyId]?.villaMaxGuests ?? property.maxGuests
-                      : pricingConfig[propertyId]?.roomMaxGuests ?? property.pricing.roomMaxGuests
+                      : (pricingConfig[propertyId]?.roomMaxGuests ?? property.pricing.roomMaxGuests) * totalRoomsSelected
                   }
                   value={guests}
                   onChange={(e) => setGuests(Number(e.target.value) || 1)}
