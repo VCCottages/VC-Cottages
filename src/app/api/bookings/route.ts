@@ -12,6 +12,7 @@ import {
 } from "@/lib/cottage";
 import { calculateDynamicQuote, DEFAULT_PRICING, PropertyPricingData, SeasonalRuleData } from "@/lib/pricingEngine";
 import { isHost, hostUnauthorized } from "@/lib/hostAuth";
+import { syncChannelFeeds } from "@/lib/channelSync";
 import { sendBookingConfirmationEmail, sendHostNewBookingAlertEmail } from "@/lib/email";
 import { sendPushNotificationToAdmins } from "@/lib/push";
 
@@ -145,6 +146,14 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
+
+    // Refresh stale OTA channel feeds for this property before checking inventory conflicts
+    await Promise.race([
+      syncChannelFeeds({ propertyId, onlyIfStaleMinutes: 5 }).catch((err) =>
+        console.error("Pre-booking channel sync error:", err)
+      ),
+      new Promise((resolve) => setTimeout(resolve, 2500)),
+    ]);
 
     // per-night inventory and dynamic pricing data for this property
     const [blocked, bookings, dbPricing, seasonalRules] = await Promise.all([

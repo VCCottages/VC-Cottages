@@ -1,7 +1,13 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
-import { formatINR, getProperty, type PropertyId } from "@/lib/cottage";
+import {
+  allRoomsForProperty,
+  formatINR,
+  formatRoomUnitLabel,
+  getProperty,
+  type PropertyId,
+} from "@/lib/cottage";
 import { isOtaBooking, resolveBookingProperty } from "@/lib/adminHelpers";
 import { BASE_URL } from "@/lib/siteUrl";
 import { useToast } from "@/hooks/use-toast";
@@ -49,6 +55,8 @@ import {
   Radio,
   Calculator,
   AppWindow,
+  ShieldCheck,
+  BedDouble,
 } from "lucide-react";
 import { PlatformBadge } from "./PlatformBadge";
 import { OtaListingHelperTab } from "./OtaListingHelperTab";
@@ -188,16 +196,32 @@ export function ChannelsTab({
 
   const commissionSaved = Math.round(directRevenue * avgFeedCommission);
 
-  function openAddDialog() {
+  function openAddDialog(preset?: {
+    propertyId?: string;
+    platform?: string;
+    mode?: "VILLA" | "ROOM";
+    roomType?: string;
+  }) {
     setEditingFeed(null);
-    setFormName("");
-    setFormPlatform("AIRBNB");
-    setFormPropertyId(globalProperty === "ALL" ? "ooty-royal-misty" : globalProperty);
-    setFormMode("VILLA");
-    setFormRoomType("");
+    const nextPlatform = preset?.platform || "AIRBNB";
+    const nextProp =
+      preset?.propertyId || (globalProperty === "ALL" ? "ooty-royal-misty" : globalProperty);
+    const nextMode = preset?.mode || "VILLA";
+    const pSpec = PLATFORM_PRESETS.find((p) => p.id === nextPlatform);
+    const propLabel = nextProp === "vc-royal-blossom" ? "Blossom" : "Misty Retreat";
+
+    setFormPlatform(nextPlatform);
+    setFormPropertyId(nextProp);
+    setFormMode(nextMode);
+    setFormRoomType(preset?.roomType || "");
+    setFormName(
+      preset?.platform && pSpec
+        ? `${pSpec.label} - ${propLabel} (${nextMode === "ROOM" ? "Room" : "Villa"})`
+        : ""
+    );
     setFormIcsUrl("");
-    setFormCommission("15");
-    setFormColor("#FF5A5F");
+    setFormCommission(String(pSpec?.defaultCommission ?? 15));
+    setFormColor(pSpec?.color ?? "#FF5A5F");
     setAddDialogOpen(true);
   }
 
@@ -285,6 +309,14 @@ export function ChannelsTab({
     e.preventDefault();
     if (!formName.trim() || !formIcsUrl.trim()) {
       toast({ title: "Feed name and iCal URL are required", variant: "destructive" });
+      return;
+    }
+    if (formMode === "ROOM" && !formRoomType.trim()) {
+      toast({
+        title: "Select a room unit or category",
+        description: "Individual Room feeds must specify which room they map to.",
+        variant: "destructive",
+      });
       return;
     }
 
@@ -514,7 +546,7 @@ export function ChannelsTab({
                 <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${syncingAll ? "animate-spin text-gold" : ""}`} />
                 {syncingAll ? "Syncing..." : "Sync All Feeds"}
               </Button>
-              <Button size="sm" onClick={openAddDialog} className="rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">
+              <Button size="sm" onClick={() => openAddDialog()} className="rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">
                 <Plus className="mr-1.5 h-3.5 w-3.5" /> Add Channel Feed
               </Button>
             </div>
@@ -609,6 +641,124 @@ export function ChannelsTab({
             </div>
           </div>
 
+          {/* Cross-Platform Villa ↔ Room Sync Audit */}
+          <div className="rounded-2xl border border-border bg-card p-5 shadow-xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border/60 pb-3">
+              <div>
+                <h3 className="font-display text-base font-bold text-foreground flex items-center gap-2">
+                  <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                  Cross-Platform Interconnection Check (Our Site ↔ Booking.com ↔ Agoda)
+                </h3>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Rooms bookings automatically block Entire Villa, and Entire Villa bookings automatically block all Rooms — provided both Villa &amp; Room feeds are linked on each platform.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {(
+                globalProperty === "ALL"
+                  ? (["ooty-royal-misty", "vc-royal-blossom"] as PropertyId[])
+                  : [globalProperty]
+              ).map((pid) => {
+                const prop = getProperty(pid);
+                const propFeeds = feeds.filter((f) => f.propertyId === pid && f.isActive);
+                const platformsToCheck = [
+                  { id: "BOOKING_COM", label: "Booking.com" },
+                  { id: "AGODA", label: "Agoda" },
+                ] as const;
+
+                return (
+                  <div key={pid} className="rounded-xl border border-border/80 bg-sand/25 dark:bg-sand/10 p-4 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                        <Building2 className="h-3.5 w-3.5 text-ember" />
+                        {prop.name} ({prop.bedrooms} bedrooms)
+                      </span>
+                      <span className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 px-2 py-0.5 rounded-full">
+                        Our Site: Villa ↔ Rooms Active
+                      </span>
+                    </div>
+
+                    <div className="space-y-2 text-xs">
+                      {platformsToCheck.map((plat) => {
+                        const platFeeds = propFeeds.filter((f) => f.platform === plat.id);
+                        const hasVilla = platFeeds.some((f) => f.mode.toUpperCase() === "VILLA");
+                        const roomFeeds = platFeeds.filter((f) => f.mode.toUpperCase() === "ROOM");
+                        const hasRooms = roomFeeds.length > 0;
+                        const allHealthy = platFeeds.every((f) => f.lastSyncStatus !== "ERROR");
+
+                        return (
+                          <div
+                            key={plat.id}
+                            className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg border border-border/70 bg-background/80 px-3 py-2"
+                          >
+                            <div className="space-y-0.5">
+                              <div className="flex items-center gap-2 font-semibold text-foreground">
+                                <span>{plat.label}</span>
+                                {!allHealthy && platFeeds.length > 0 && (
+                                  <span className="text-[10px] text-rose-600 font-bold">Sync Error</span>
+                                )}
+                              </div>
+                              <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                                <span className={hasVilla ? "text-emerald-700 dark:text-emerald-300 font-medium" : "text-amber-700 dark:text-amber-300 font-medium"}>
+                                  {hasVilla ? "✓ Entire Villa feed" : "⚠ Missing Entire Villa feed"}
+                                </span>
+                                <span className="text-muted-foreground">·</span>
+                                <span className={hasRooms ? "text-emerald-700 dark:text-emerald-300 font-medium" : "text-amber-700 dark:text-amber-300 font-medium"}>
+                                  {hasRooms
+                                    ? `✓ ${roomFeeds.length} Room feed${roomFeeds.length > 1 ? "s" : ""}`
+                                    : "⚠ No Room feeds (if selling rooms here)"}
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {!hasVilla && (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() =>
+                                    openAddDialog({
+                                      propertyId: pid,
+                                      platform: plat.id,
+                                      mode: "VILLA",
+                                    })
+                                  }
+                                  className="h-7 px-2 text-[10px] rounded-lg"
+                                >
+                                  + Villa Feed
+                                </Button>
+                              )}
+                              {!hasRooms && (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() =>
+                                    openAddDialog({
+                                      propertyId: pid,
+                                      platform: plat.id,
+                                      mode: "ROOM",
+                                    })
+                                  }
+                                  className="h-7 px-2 text-[10px] rounded-lg"
+                                >
+                                  + Room Feed
+                                </Button>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
           {/* Export Feeds (.ics) */}
           <div className="rounded-2xl border border-border bg-card p-5 shadow-xs space-y-4">
             <div className="border-b border-border/60 pb-3">
@@ -617,7 +767,7 @@ export function ChannelsTab({
                 Export Feeds for External OTAs (.ics)
               </h3>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Paste into Airbnb, Booking.com, or Agoda &ldquo;Import Calendar&rdquo; so direct reservations block OTAs automatically.
+                Paste the Entire Villa `.ics` into Booking.com &amp; Agoda&apos;s Entire Villa listings (blocks when Villa OR any Room is booked). Use the Individual Room `.ics` feeds below for each Room listing (blocks on Villa bookings or when that room is booked).
               </p>
             </div>
 
@@ -660,7 +810,7 @@ export function ChannelsTab({
             <div className="pt-2 border-t border-border/50 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-[11px] text-muted-foreground">
-                  Selling <strong>Individual Rooms</strong> separately? Use per-room category feeds below.
+                  Selling <strong>Individual Rooms</strong> on Booking.com or Agoda? Copy per-room unit &amp; category `.ics` feeds below.
                 </p>
                 <Button
                   type="button"
@@ -677,12 +827,49 @@ export function ChannelsTab({
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
                   {(["ooty-royal-misty", "vc-royal-blossom"] as PropertyId[]).map((pid) => {
                     const prop = getProperty(pid);
+                    const rooms = allRoomsForProperty(pid);
                     return (
-                      <div key={pid} className="rounded-xl border border-border/80 bg-muted/20 p-3.5 space-y-2.5">
-                        <p className="text-xs font-bold text-foreground">{prop.name} — Room Feeds</p>
+                      <div key={pid} className="rounded-xl border border-border/80 bg-muted/20 p-3.5 space-y-3">
+                        <p className="text-xs font-bold text-foreground">{prop.name} — Room Unit Feeds (Recommended)</p>
                         <div className="space-y-2">
+                          {rooms.map((rm) => {
+                            const unitUrl = `${origin}/api/calendar/${pid}--room--${rm.id}.ics`;
+                            const key = `${pid}-unit-${rm.id}`;
+                            return (
+                              <div key={key} className="space-y-1">
+                                <div className="flex items-center justify-between text-[11px]">
+                                  <span className="font-medium text-foreground flex items-center gap-1">
+                                    <BedDouble className="h-3 w-3 text-ember" />
+                                    {rm.label}{rm.bed ? ` (${rm.bed})` : ""}
+                                  </span>
+                                  <span className="font-mono text-[10px] text-muted-foreground">{rm.id}</span>
+                                </div>
+                                <div className="flex items-center gap-1.5">
+                                  <Input readOnly value={unitUrl} className="font-mono text-[10px] bg-background h-8 select-all" />
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => {
+                                      navigator.clipboard.writeText(unitUrl);
+                                      setCopiedRoomKey(key);
+                                      setTimeout(() => setCopiedRoomKey((p) => (p === key ? null : p)), 2200);
+                                      toast({ title: `${rm.label} (${rm.id}) export URL copied` });
+                                    }}
+                                    className="h-8 px-2.5 shrink-0 rounded-lg text-xs"
+                                  >
+                                    {copiedRoomKey === key ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
+                                  </Button>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        <div className="pt-2 border-t border-border/50 space-y-2">
+                          <p className="text-[11px] font-bold text-muted-foreground">Category-Level Feeds (blocks when all units of type sold)</p>
                           {prop.roomTypes.map((rt) => {
-                            const roomUrl = `${origin}/api/calendar/${pid}.ics?roomType=${encodeURIComponent(rt.id)}`;
+                            const roomUrl = `${origin}/api/calendar/${pid}--type--${rt.id}.ics`;
                             const key = `${pid}-${rt.id}`;
                             return (
                               <div key={key} className="space-y-1">
@@ -730,7 +917,7 @@ export function ChannelsTab({
                   Polled automatically and on-demand to import OTA stays and block dates.
                 </p>
               </div>
-              <Button size="sm" variant="outline" onClick={openAddDialog} className="rounded-xl text-xs">
+              <Button size="sm" variant="outline" onClick={() => openAddDialog()} className="rounded-xl text-xs">
                 <Plus className="mr-1 h-3.5 w-3.5" /> Connect Feed
               </Button>
             </div>
@@ -747,7 +934,7 @@ export function ChannelsTab({
                 <p className="mt-1 text-xs text-muted-foreground max-w-md mx-auto">
                   Add your Airbnb, Booking.com, or Agoda iCal link to synchronize reservations automatically.
                 </p>
-                <Button size="sm" onClick={openAddDialog} className="mt-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">
+                <Button size="sm" onClick={() => openAddDialog()} className="mt-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">
                   <Plus className="mr-1.5 h-3.5 w-3.5" /> Connect First Channel
                 </Button>
               </div>
@@ -1045,15 +1232,44 @@ export function ChannelsTab({
 
             {formMode === "ROOM" && (
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold">Room Category</Label>
-                <select value={formRoomType} onChange={(e) => setFormRoomType(e.target.value)} className="w-full h-9 rounded-md border border-border bg-background px-3 text-xs">
-                  <option value="">Select room category...</option>
-                  {getProperty(formPropertyId as PropertyId).roomTypes.map((rt) => (
-                    <option key={rt.id} value={rt.label}>
-                      {rt.label} ({rt.count} unit{rt.count > 1 ? "s" : ""})
-                    </option>
-                  ))}
+                <Label className="text-xs font-semibold">Room Unit or Category *</Label>
+                <select
+                  value={formRoomType}
+                  onChange={(e) => setFormRoomType(e.target.value)}
+                  className="w-full h-9 rounded-md border border-border bg-background px-3 text-xs"
+                  required
+                >
+                  <option value="">Select room unit or category...</option>
+                  <optgroup label="Specific Room Unit (Recommended for 1-unit OTA listings)">
+                    {allRoomsForProperty(formPropertyId as PropertyId).map((rm) => {
+                      const val = formatRoomUnitLabel(rm);
+                      return (
+                        <option key={rm.id} value={val}>
+                          {val}
+                        </option>
+                      );
+                    })}
+                  </optgroup>
+                  <optgroup label="Room Category (Shared multi-unit listing)">
+                    {getProperty(formPropertyId as PropertyId).roomTypes.map((rt) => (
+                      <option key={rt.id} value={rt.label}>
+                        {rt.label} ({rt.count} unit{rt.count > 1 ? "s" : ""})
+                      </option>
+                    ))}
+                  </optgroup>
                 </select>
+                {editingFeed &&
+                  formRoomType &&
+                  !allRoomsForProperty(formPropertyId as PropertyId).some(
+                    (rm) => formatRoomUnitLabel(rm) === formRoomType
+                  ) &&
+                  !getProperty(formPropertyId as PropertyId).roomTypes.some(
+                    (rt) => rt.label === formRoomType
+                  ) && (
+                    <p className="text-[10px] text-amber-600">
+                      Current mapped value: <code>{formRoomType}</code>
+                    </p>
+                  )}
               </div>
             )}
 

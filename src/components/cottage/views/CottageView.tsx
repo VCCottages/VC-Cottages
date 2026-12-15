@@ -664,7 +664,7 @@ function BookingWidget({
   }, [draft.checkIn, draft.checkOut, property, nightInventory]);
 
   const widgetUnavailable = useMemo(() => {
-    if (mode !== "room" || roomCount <= 1) return unavailable;
+    if (mode !== "room" || roomCount < 1) return unavailable;
     const next = new Set<string>(unavailable);
     for (const [date, inv] of Object.entries(nightInventory)) {
       if (inv.remainingTotal < roomCount) {

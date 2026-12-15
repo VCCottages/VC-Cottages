@@ -21,10 +21,10 @@ export async function GET(req: NextRequest) {
     const roomsTotal = prop.bedrooms;
     const today = todayIST();
 
-    // Auto-sync any active OTA channel feeds that haven't synced in the last 15 minutes
+    // Auto-sync any active OTA channel feeds for this property that haven't synced in the last 15 minutes
     // Bounded to 3.5s so availability checks remain fast even if an external OTA is slow.
     await Promise.race([
-      syncChannelFeeds({ onlyIfStaleMinutes: 15 }).catch((err) =>
+      syncChannelFeeds({ propertyId, onlyIfStaleMinutes: 15 }).catch((err) =>
         console.error("Background channel sync error:", err)
       ),
       new Promise((resolve) => setTimeout(resolve, 3500)),

@@ -24,7 +24,8 @@ import {
   addDays,
   todayIST,
   getProperty,
-  parseBookingRoomAllocations,
+  allRoomsForProperty,
+  allocateBookingsToPhysicalRooms,
   type PropertyId,
 } from "@/lib/cottage";
 import { resolveBookingProperty } from "@/lib/adminHelpers";
@@ -212,62 +213,25 @@ export function InteractiveCalendar({
         bookings: propBookings.filter((b) => b.mode === "VILLA" || b.mode === "villa"),
       });
 
-      // Expand Room Categories into numbered room lanes (supports multi-room bookings)
-      const roomBookings = propBookings
-        .filter((b) => b.mode === "ROOM" || b.mode === "room")
-        .sort((a, b) => a.checkIn.localeCompare(b.checkIn));
-      const subLanesByRt = new Map<string, AdminBooking[][]>(
-        prop.roomTypes.map((rt) => [rt.id, Array.from({ length: rt.count }, () => [])])
+      // Expand Room Categories into physical room lanes (matches unit-level .ics exports 1-to-1)
+      const roomBookings = propBookings.filter(
+        (b) => b.mode === "ROOM" || b.mode === "room"
       );
-      const unmatched: AdminBooking[] = [];
+      const { byRoomId, unmatched } = allocateBookingsToPhysicalRooms(roomBookings, pid);
+      const allRooms = allRoomsForProperty(pid);
 
-      for (const bk of roomBookings) {
-        const alloc = parseBookingRoomAllocations(bk.roomType, pid);
-        const entries = Object.entries(alloc.countsByRoomTypeId);
-        if (entries.length === 0) {
-          unmatched.push(bk);
-          continue;
-        }
-        let placedAny = false;
-        for (const [rtId, qty] of entries) {
-          const subLanes = subLanesByRt.get(rtId);
-          if (!subLanes) continue;
-          const usedLaneIndices = new Set<number>();
-          for (let unit = 0; unit < qty; unit++) {
-            let chosenIdx = subLanes.findIndex(
-              (sl, idx) =>
-                !usedLaneIndices.has(idx) &&
-                !sl.some((ex) => ex.checkIn < bk.checkOut && ex.checkOut > bk.checkIn)
-            );
-            if (chosenIdx === -1) {
-              chosenIdx = subLanes.findIndex((_, idx) => !usedLaneIndices.has(idx));
-            }
-            if (chosenIdx === -1) chosenIdx = 0;
-            usedLaneIndices.add(chosenIdx);
-            subLanes[chosenIdx].push(bk);
-            placedAny = true;
-          }
-        }
-        if (!placedAny) {
-          unmatched.push(bk);
-        }
-      }
-
-      for (const rt of prop.roomTypes) {
-        const subLanes = subLanesByRt.get(rt.id) ?? [];
-        subLanes.forEach((sl, idx) => {
-          lanes.push({
-            key: `${pid}::${rt.id}::${idx}`,
-            propertyId: pid,
-            label: rt.count > 1 ? `${rt.label} #${idx + 1}` : rt.label,
-            isVilla: false,
-            roomTypeLabel: rt.label,
-            bookings: sl,
-          });
+      for (const rm of allRooms) {
+        lanes.push({
+          key: `${pid}::${rm.id}`,
+          propertyId: pid,
+          label: rm.bed ? `${rm.label} · ${rm.bed}` : rm.label,
+          isVilla: false,
+          roomTypeLabel: rm.label,
+          bookings: byRoomId[rm.id] ?? [],
         });
       }
 
-      // Catch-all lane if any external/custom room booking didn't match known room labels
+      // Catch-all lane if any external/custom room booking overflowed physical rooms
       if (unmatched.length > 0) {
         lanes.push({
           key: `${pid}::other-rooms`,
@@ -281,6 +245,26 @@ export function InteractiveCalendar({
 
     return lanes;
   }, [propertyFilter, filteredBookings]);
+
+  // Precompute cross-block sets per property so Tape Chart visually shows Villa ↔ Room blocking
+  const crossBlockByProp = useMemo(() => {
+    const map = new Map<PropertyId, { villaNights: Set<string>; roomNights: Set<string> }>();
+    for (const pid of ["ooty-royal-misty", "vc-royal-blossom"] as PropertyId[]) {
+      map.set(pid, { villaNights: new Set(), roomNights: new Set() });
+    }
+    for (const b of filteredBookings) {
+      if (b.status !== "CONFIRMED") continue;
+      const pid = resolveBookingProperty(b).id;
+      const entry = map.get(pid);
+      if (!entry) continue;
+      const isVilla = (b.mode || "").toUpperCase() === "VILLA";
+      for (const n of eachNight(b.checkIn, b.checkOut)) {
+        if (isVilla) entry.villaNights.add(n);
+        else entry.roomNights.add(n);
+      }
+    }
+    return map;
+  }, [filteredBookings]);
 
   // Month Stats
   const monthStats = useMemo(() => {
@@ -611,6 +595,11 @@ export function InteractiveCalendar({
                             bl.date === d &&
                             (!bl.propertyId || bl.propertyId === "all" || bl.propertyId === lane.propertyId)
                         );
+                        const propCross = crossBlockByProp.get(lane.propertyId);
+                        const isCrossBlockedByRoom =
+                          lane.isVilla && !bookingOnDate && !isBlockedForProp && Boolean(propCross?.roomNights.has(d));
+                        const isCrossBlockedByVilla =
+                          !lane.isVilla && !bookingOnDate && !isBlockedForProp && Boolean(propCross?.villaNights.has(d));
                         const meta = bookingOnDate ? getPlatformMeta(bookingOnDate.source) : null;
 
                         return (
@@ -626,14 +615,20 @@ export function InteractiveCalendar({
                             className={cn(
                               "h-10 border-r border-border/40 last:border-r-0 relative cursor-pointer transition hover:bg-sand/30 flex items-center",
                               d === todayStr && "bg-ember/5",
-                              isBlockedForProp && !bookingOnDate && "bg-rose-500/15"
+                              isBlockedForProp && !bookingOnDate && "bg-rose-500/15",
+                              isCrossBlockedByRoom && "bg-amber-500/10",
+                              isCrossBlockedByVilla && "bg-emerald-500/10"
                             )}
                             title={
                               bookingOnDate
                                 ? `${bookingOnDate.guestName} (${bookingOnDate.confirmationCode}) · ${bookingOnDate.checkIn} → ${bookingOnDate.checkOut}`
                                 : isBlockedForProp
                                   ? "Blocked / Owner Hold"
-                                  : `Open (${d}) — click to inspect or book`
+                                  : isCrossBlockedByRoom
+                                    ? "Entire Villa blocked — individual room(s) booked"
+                                    : isCrossBlockedByVilla
+                                      ? "Room blocked — Entire Villa booked"
+                                      : `Open (${d}) — click to inspect or book`
                             }
                           >
                             {bookingOnDate && meta && (
@@ -657,6 +652,18 @@ export function InteractiveCalendar({
                             {!bookingOnDate && isBlockedForProp && (
                               <div className="mx-auto">
                                 <Ban className="h-3 w-3 text-rose-500/70" />
+                              </div>
+                            )}
+
+                            {isCrossBlockedByRoom && (
+                              <div className="mx-auto text-[9px] font-semibold text-amber-700/80 dark:text-amber-300/80">
+                                Room
+                              </div>
+                            )}
+
+                            {isCrossBlockedByVilla && (
+                              <div className="mx-auto text-[9px] font-semibold text-emerald-700/80 dark:text-emerald-300/80">
+                                Villa
                               </div>
                             )}
                           </div>

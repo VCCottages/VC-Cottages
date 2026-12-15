@@ -1039,11 +1039,78 @@ export function formatRoomsListText(
     .join(" + ");
 }
 
+export function formatRoomUnitLabel(room: Room): string {
+  return `${room.label}${room.bed ? ` (${room.bed})` : ""} [${room.id}]`;
+}
+
+function containsToken(haystack: string, token: string): boolean {
+  const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const re = new RegExp(`(?:^|[^a-z0-9-])${escaped}(?:$|[^a-z0-9-])`, "i");
+  return re.test(haystack);
+}
+
+export function extractExplicitRoomIds(
+  roomTypeStr?: string | null,
+  specialRequests?: string | null,
+  propertyId?: PropertyId | string | null
+): { hardRoomIds: string[]; preferredRoomIds: string[] } {
+  const prop = getProperty(propertyId);
+  const allRooms = allRoomsForProperty(prop.id);
+  const hardRoomIds: string[] = [];
+  const preferredRoomIds: string[] = [];
+
+  if (roomTypeStr && roomTypeStr.trim()) {
+    const raw = roomTypeStr.trim();
+    const lower = raw.toLowerCase();
+    for (const rm of allRooms) {
+      const fullWithBed = rm.bed ? `${rm.label} (${rm.bed})`.toLowerCase() : "";
+      const fullWithDot = rm.bed ? `${rm.label} · ${rm.bed}`.toLowerCase() : "";
+      if (
+        containsToken(raw, rm.id) ||
+        (fullWithBed && lower.includes(fullWithBed)) ||
+        (fullWithDot && lower.includes(fullWithDot))
+      ) {
+        if (!hardRoomIds.includes(rm.id)) hardRoomIds.push(rm.id);
+      }
+    }
+    // Also match unique numbered room labels like "Deluxe Double #1" or "Deluxe Garden 1"
+    for (const rt of prop.roomTypes) {
+      const typeRooms = allRooms.filter((r) => r.roomTypeId === rt.id);
+      typeRooms.forEach((rm, idx) => {
+        const numberedRe = new RegExp(
+          `(?:${rt.label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}|${rm.label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})\\s*#?\\s*${idx + 1}(?:$|[^0-9])`,
+          "i"
+        );
+        if (numberedRe.test(raw) && !hardRoomIds.includes(rm.id)) {
+          hardRoomIds.push(rm.id);
+        }
+      });
+    }
+  }
+
+  if (specialRequests && specialRequests.trim()) {
+    const req = specialRequests.trim();
+    const lowerReq = req.toLowerCase();
+    for (const rm of allRooms) {
+      const fullWithBed = rm.bed ? `${rm.label} (${rm.bed})`.toLowerCase() : "";
+      if (
+        containsToken(req, rm.id) ||
+        (fullWithBed && lowerReq.includes(fullWithBed))
+      ) {
+        if (!preferredRoomIds.includes(rm.id)) preferredRoomIds.push(rm.id);
+      }
+    }
+  }
+
+  return { hardRoomIds, preferredRoomIds };
+}
+
 export function parseBookingRoomAllocations(
   roomTypeStr?: string | null,
   propertyId?: PropertyId | string | null
 ): { totalRooms: number; countsByRoomTypeId: Record<string, number> } {
   const prop = getProperty(propertyId);
+  const allRooms = allRoomsForProperty(prop.id);
   const countsByRoomTypeId: Record<string, number> = {};
   if (!roomTypeStr || !roomTypeStr.trim()) {
     return { totalRooms: 1, countsByRoomTypeId };
@@ -1088,10 +1155,28 @@ export function parseBookingRoomAllocations(
     }
 
     const lower = labelPart.toLowerCase();
-    let matchedRt =
-      sortedTypes.find((rt) => rt.id.toLowerCase() === lower) ||
-      sortedTypes.find((rt) => rt.label.toLowerCase() === lower) ||
-      sortedTypes.find((rt) => lower.includes(rt.label.toLowerCase()));
+    // 1. Check explicit physical room ID or room label+bed first (e.g. "gf-1", "Deluxe Double (Garden Sit-out) [gf-1]")
+    const matchedPhysicalRoom = allRooms.find((rm) => {
+      if (containsToken(labelPart, rm.id)) return true;
+      const withBed = rm.bed ? `${rm.label} (${rm.bed})`.toLowerCase() : "";
+      const withDot = rm.bed ? `${rm.label} · ${rm.bed}`.toLowerCase() : "";
+      return (
+        lower === rm.label.toLowerCase() ||
+        (withBed && lower.includes(withBed)) ||
+        (withDot && lower.includes(withDot))
+      );
+    });
+
+    let matchedRt = matchedPhysicalRoom
+      ? prop.roomTypes.find((rt) => rt.id === matchedPhysicalRoom.roomTypeId)
+      : undefined;
+
+    if (!matchedRt) {
+      matchedRt =
+        sortedTypes.find((rt) => rt.id.toLowerCase() === lower) ||
+        sortedTypes.find((rt) => rt.label.toLowerCase() === lower) ||
+        sortedTypes.find((rt) => lower.includes(rt.label.toLowerCase()));
+    }
 
     if (!matchedRt) {
       if (lower.includes("master") || lower.includes("suite")) {
@@ -1117,6 +1202,116 @@ export function parseBookingRoomAllocations(
   const genericCountMatch = cleaned.match(/^(\d+)\s*(?:rooms?|bedrooms?)/i);
   const fallbackTotal = genericCountMatch ? Math.max(1, parseInt(genericCountMatch[1], 10) || 1) : 1;
   return { totalRooms: fallbackTotal, countsByRoomTypeId };
+}
+
+export interface RoomBookingAssignable {
+  id?: string;
+  checkIn: string;
+  checkOut: string;
+  roomType?: string | null;
+  specialRequests?: string | null;
+  createdAt?: string | Date;
+}
+
+export function allocateBookingsToPhysicalRooms<T extends RoomBookingAssignable>(
+  roomBookings: T[],
+  propertyId?: PropertyId | string | null
+): { byRoomId: Record<string, T[]>; unmatched: T[] } {
+  const prop = getProperty(propertyId);
+  const allRooms = allRoomsForProperty(prop.id);
+  const byRoomId: Record<string, T[]> = {};
+  for (const r of allRooms) {
+    byRoomId[r.id] = [];
+  }
+  const unmatched: T[] = [];
+
+  const sorted = [...roomBookings].sort((a, b) => {
+    const ca = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+    const cb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+    if (ca !== cb) return ca - cb;
+    const ci = a.checkIn.localeCompare(b.checkIn);
+    if (ci !== 0) return ci;
+    return (a.id || "").localeCompare(b.id || "");
+  });
+
+  const overlaps = (list: T[], b: T) =>
+    list.some((ex) => ex.checkIn < b.checkOut && ex.checkOut > b.checkIn);
+
+  for (const b of sorted) {
+    const alloc = parseBookingRoomAllocations(b.roomType, prop.id);
+    const { hardRoomIds, preferredRoomIds } = extractExplicitRoomIds(
+      b.roomType,
+      b.specialRequests,
+      prop.id
+    );
+    const assigned = new Set<string>();
+    const remainingByType: Record<string, number> = { ...alloc.countsByRoomTypeId };
+
+    // 1. Hard-assigned physical rooms (e.g. unit-level OTA feeds)
+    for (const rid of hardRoomIds) {
+      const room = allRooms.find((r) => r.id === rid);
+      if (!room || assigned.has(rid)) continue;
+      byRoomId[rid].push(b);
+      assigned.add(rid);
+      if ((remainingByType[room.roomTypeId] ?? 0) > 0) {
+        remainingByType[room.roomTypeId] -= 1;
+      }
+    }
+
+    // 2. Soft room preferences (from website Room preference), only if that slot is free
+    for (const rid of preferredRoomIds) {
+      const room = allRooms.find((r) => r.id === rid);
+      if (!room || assigned.has(rid)) continue;
+      if ((remainingByType[room.roomTypeId] ?? 0) <= 0) continue;
+      if (!overlaps(byRoomId[rid], b)) {
+        byRoomId[rid].push(b);
+        assigned.add(rid);
+        remainingByType[room.roomTypeId] -= 1;
+      }
+    }
+
+    // 3. Fill remaining requested room categories into free slots
+    let placedAny = assigned.size > 0;
+    for (const [rtId, qty] of Object.entries(remainingByType)) {
+      if (qty <= 0) continue;
+      const typeRooms = allRooms.filter((r) => r.roomTypeId === rtId);
+      for (let i = 0; i < qty; i++) {
+        let target = typeRooms.find(
+          (r) => !assigned.has(r.id) && !overlaps(byRoomId[r.id], b)
+        );
+        if (!target) {
+          target = typeRooms.find((r) => !assigned.has(r.id)) ?? typeRooms[0];
+        }
+        if (target) {
+          if (!assigned.has(target.id)) {
+            byRoomId[target.id].push(b);
+            assigned.add(target.id);
+          }
+          placedAny = true;
+        }
+      }
+    }
+
+    // 4. Generic/uncategorized room bookings still occupy rooms across the property
+    if (!placedAny) {
+      let genericRemaining = Math.max(1, alloc.totalRooms);
+      for (let i = 0; i < genericRemaining; i++) {
+        const freeRoom = allRooms.find(
+          (r) => !assigned.has(r.id) && !overlaps(byRoomId[r.id], b)
+        );
+        if (freeRoom) {
+          byRoomId[freeRoom.id].push(b);
+          assigned.add(freeRoom.id);
+          placedAny = true;
+        }
+      }
+      if (!placedAny) {
+        unmatched.push(b);
+      }
+    }
+  }
+
+  return { byRoomId, unmatched };
 }
 
 export function serializeRoomSelectionsParam(

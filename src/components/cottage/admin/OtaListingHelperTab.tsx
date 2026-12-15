@@ -26,6 +26,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import {
+  allRoomsForProperty,
   formatINR,
   getProperty,
   todayIST,
@@ -519,15 +520,25 @@ export function OtaListingHelperTab({
     toast({ title: "Listing pack downloaded" });
   };
 
-  // Export .ics links (Entire Villa + Per Room Type)
+  // Export .ics links (Entire Villa + Per Physical Room Unit + Per Room Category)
   const villaExportUrl = `${origin}/api/calendar/${activeProperty}.ics`;
+  const unitExportUrls = useMemo(
+    () =>
+      allRoomsForProperty(activeProperty).map((rm) => ({
+        ...rm,
+        url: `${origin}/api/calendar/${activeProperty}--room--${encodeURIComponent(
+          rm.id
+        )}.ics`,
+      })),
+    [activeProperty, origin]
+  );
   const roomExportUrls = useMemo(
     () =>
       property.roomTypes.map((rt) => ({
         ...rt,
-        url: `${origin}/api/calendar/${activeProperty}.ics?roomType=${encodeURIComponent(
+        url: `${origin}/api/calendar/${activeProperty}--type--${encodeURIComponent(
           rt.id
-        )}`,
+        )}.ics`,
       })),
     [property, activeProperty, origin]
   );
@@ -1590,10 +1601,56 @@ export function OtaListingHelperTab({
               </div>
             </div>
 
-            {/* Individual Room Category Export URLs */}
+            {/* Individual Room Unit Export URLs (Recommended for Booking.com & Agoda 1-unit listings) */}
             <div className="space-y-2.5">
               <p className="text-xs font-bold text-foreground">
-                Individual Room Category Export Feeds (blocks only on Villa bookings or when all units of that room are sold)
+                Individual Physical Room Unit Feeds (Recommended — blocks on Entire Villa bookings or when that bedroom is booked)
+              </p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {unitExportUrls.map((rm) => (
+                  <div
+                    key={rm.id}
+                    className="rounded-xl border border-border bg-muted/25 p-3.5 space-y-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-foreground">
+                        {rm.label}{rm.bed ? ` (${rm.bed})` : ""}
+                      </span>
+                      <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-mono font-semibold text-muted-foreground">
+                        {rm.id}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Input
+                        readOnly
+                        value={rm.url}
+                        className="font-mono text-[11px] bg-background h-8 select-all"
+                      />
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          copyText(`ics-unit-${rm.id}`, rm.url, `${rm.label} (${rm.id}) .ics URL`)
+                        }
+                        className="h-8 px-2.5 shrink-0 rounded-lg text-xs"
+                      >
+                        {copiedKey === `ics-unit-${rm.id}` ? (
+                          <Check className="h-3.5 w-3.5 text-emerald-600" />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5" />
+                        )}
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Individual Room Category Export URLs */}
+            <div className="space-y-2.5 pt-2 border-t border-border/50">
+              <p className="text-xs font-bold text-foreground">
+                Room Category Export Feeds (blocks on Entire Villa bookings or when all units of that category are sold; add <code className="font-mono">?strict=1</code> to block on any 1 unit)
               </p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {roomExportUrls.map((rt) => (

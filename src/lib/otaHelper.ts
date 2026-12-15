@@ -77,7 +77,7 @@ export const OTA_PLATFORMS: OtaPlatformSpec[] = [
       "Select Agoda, assign Property + Mode (Entire Villa or specific Room Type), paste the URL, and click Save & Sync.",
     ],
     villaRoomSyncAdvice:
-      "If you list individual rooms AND the entire villa as separate Agoda Homes listings, paste the Entire Villa .ics into the Villa listing and each room-type .ics into its matching Room listing.",
+      "If you list individual rooms AND the entire villa on Agoda (YCS or Agoda Homes), paste the Entire Villa .ics into the Villa listing AND paste each physical room-unit .ics (--room--gf-1.ics, etc.) into its matching Room listing, AND connect EVERY Agoda listing's .ics export URL (both Villa and every Room) into VC Cottages Channel Manager so Agoda Room bookings block Entire Villa on VC Cottages & Booking.com and Villa bookings block all Agoda rooms.",
     photoOrderTip:
       "Lead with exterior villa dusk/day view, followed by mountain/tea-estate terrace view, living hall, bedrooms, attached bathrooms, and bonfire corner (min 15–20 photos).",
   },
@@ -111,7 +111,7 @@ export const OTA_PLATFORMS: OtaPlatformSpec[] = [
       "Choose Booking.com, select the matching Property and Mode (Villa or Room Type), paste the URL, and save.",
     ],
     villaRoomSyncAdvice:
-      "Booking.com iCal sync works per unit/room ID. If you sell both Entire Villa and Individual Rooms under one Extranet property, remember Booking.com iCal does NOT auto-close the Entire Villa when a single room is booked inside Booking.com itself—sync each unit through VC Cottages or manually close Villa availability immediately upon a Booking.com room reservation.",
+      "Booking.com iCal sync works per 1-unit room/listing ID. If you sell both Entire Villa and Individual Rooms on Booking.com, Booking.com does NOT auto-close the Entire Villa when a single room is booked inside Booking.com (or vice versa). Connect BOTH Booking.com's Entire Villa .ics AND every Booking.com Room .ics in VC Cottages Channel Manager, and paste VC Cottages' Entire Villa .ics + per-room unit .ics (--room--gf-1.ics, etc.) back into Booking.com so VC Cottages automatically cross-blocks Villa ↔ Rooms across Our Site, Booking.com, and Agoda.",
     photoOrderTip:
       "Upload at least 24 high-res photos (min 2048px wide recommended): Exterior, Hero Valley View, each Bedroom + Attached Bath, Living/Dining, Terrace & Bonfire.",
   },

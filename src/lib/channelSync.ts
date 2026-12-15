@@ -1,7 +1,11 @@
 import crypto from "crypto";
 import { db } from "@/lib/db";
 import { parseIcalFeed, ParsedIcalEvent } from "@/lib/icalEngine";
-import { getProperty, type PropertyId } from "@/lib/cottage";
+import {
+  getProperty,
+  parseBookingRoomAllocations,
+  type PropertyId,
+} from "@/lib/cottage";
 
 /**
  * Extract a friendly guest or reservation label from external iCal summary & description
@@ -111,9 +115,10 @@ export interface SyncAllResult {
  */
 export async function syncChannelFeeds(options?: {
   feedId?: string;
+  propertyId?: string;
   onlyIfStaleMinutes?: number;
 }): Promise<SyncAllResult> {
-  const { feedId, onlyIfStaleMinutes } = options ?? {};
+  const { feedId, propertyId, onlyIfStaleMinutes } = options ?? {};
 
   const staleCutoff =
     onlyIfStaleMinutes !== undefined
@@ -124,6 +129,7 @@ export async function syncChannelFeeds(options?: {
     db.channelFeed.findMany({
       where: {
         ...(feedId ? { id: feedId } : { isActive: true }),
+        ...(propertyId && !feedId ? { propertyId } : {}),
         ...(staleCutoff
           ? {
               OR: [{ lastSyncAt: null }, { lastSyncAt: { lt: staleCutoff } }],
@@ -149,12 +155,7 @@ export async function syncChannelFeeds(options?: {
     };
   }
 
-  const results: SyncFeedResult[] = [];
-  let totalImported = 0;
-  let totalUpdated = 0;
-  let totalCancelled = 0;
-
-  for (const feed of feeds) {
+  const syncOneFeed = async (feed: (typeof feeds)[number]): Promise<SyncFeedResult> => {
     try {
       const response = await fetch(feed.icsUrl, {
         headers: {
@@ -188,6 +189,7 @@ export async function syncChannelFeeds(options?: {
           e.status !== "CANCELLED" &&
           e.startDate &&
           e.endDate &&
+          e.endDate > e.startDate &&
           e.startDate >= "2024-01-01"
       );
 
@@ -197,14 +199,26 @@ export async function syncChannelFeeds(options?: {
       let feedUpdated = 0;
       let feedCancelled = 0;
 
-      const property = getProperty(feed.propertyId as PropertyId);
-      const dbPrice = pricingMap.get(feed.propertyId);
+      const propId = (feed.propertyId === "vc-royal-blossom"
+        ? "vc-royal-blossom"
+        : "ooty-royal-misty") as PropertyId;
+      const property = getProperty(propId);
+      const dbPrice = pricingMap.get(propId);
       const roomRates = (dbPrice?.roomRates as Record<string, number>) || {};
       const roomStarting =
         Object.values(roomRates).length > 0
           ? Math.min(...Object.values(roomRates))
           : property.pricing.roomNightFrom;
-      const matchedRoomType = feed.roomType
+
+      const parsedFeedAlloc = feed.roomType
+        ? parseBookingRoomAllocations(feed.roomType, propId)
+        : null;
+      const parsedRtId = parsedFeedAlloc
+        ? Object.keys(parsedFeedAlloc.countsByRoomTypeId)[0]
+        : undefined;
+      const matchedRoomType = parsedRtId
+        ? property.roomTypes.find((rt) => rt.id === parsedRtId)
+        : feed.roomType
         ? property.roomTypes.find(
             (rt) =>
               rt.id === feed.roomType ||
@@ -213,7 +227,7 @@ export async function syncChannelFeeds(options?: {
           )
         : undefined;
       const baseNightRate =
-        feed.mode === "VILLA"
+        feed.mode.toUpperCase() === "VILLA"
           ? dbPrice?.villaNight ?? property.pricing.villaNight
           : matchedRoomType && roomRates[matchedRoomType.id]
           ? roomRates[matchedRoomType.id]
@@ -221,6 +235,9 @@ export async function syncChannelFeeds(options?: {
             (feed.roomType && roomRates[feed.roomType]
               ? roomRates[feed.roomType]
               : roomStarting);
+
+      const normalizedMode = feed.mode.toUpperCase() === "ROOM" ? "ROOM" : "VILLA";
+      const normalizedRoomType = normalizedMode === "ROOM" ? feed.roomType : null;
 
       for (const event of activeEvents) {
         const guestName = extractGuestName(event, feed.platform);
@@ -238,6 +255,9 @@ export async function syncChannelFeeds(options?: {
           })) ??
           (await db.booking.findFirst({
             where: {
+              propertyId: propId,
+              source: feed.platform,
+              channelFeedId: null,
               externalBookingId: event.uid,
             },
           }));
@@ -247,11 +267,19 @@ export async function syncChannelFeeds(options?: {
             existing.checkIn !== event.startDate ||
             existing.checkOut !== event.endDate ||
             existing.status !== "CONFIRMED" ||
-            existing.channelFeedId !== feed.id
+            existing.channelFeedId !== feed.id ||
+            existing.propertyId !== propId ||
+            existing.mode !== normalizedMode ||
+            (existing.roomType ?? null) !== (normalizedRoomType ?? null) ||
+            existing.source !== feed.platform
           ) {
             await db.booking.update({
               where: { id: existing.id },
               data: {
+                propertyId: propId,
+                mode: normalizedMode,
+                roomType: normalizedRoomType,
+                source: feed.platform,
                 checkIn: event.startDate,
                 checkOut: event.endDate,
                 nights: event.nights,
@@ -271,16 +299,16 @@ export async function syncChannelFeeds(options?: {
           await db.booking.create({
             data: {
               confirmationCode,
-              propertyId: feed.propertyId,
-              mode: feed.mode,
-              roomType: feed.roomType,
+              propertyId: propId,
+              mode: normalizedMode,
+              roomType: normalizedRoomType,
               guestName,
               guestEmail: "ota-sync@vccottages.com",
               guestPhone: "N/A (OTA Booking)",
               checkIn: event.startDate,
               checkOut: event.endDate,
               nights: event.nights,
-              guests: feed.mode === "VILLA" ? 4 : 2,
+              guests: normalizedMode === "VILLA" ? property.includedGuests : 2,
               baseAmount: estimatedTotal,
               extraGuestFee: 0,
               totalAmount: estimatedTotal,
@@ -332,11 +360,7 @@ export async function syncChannelFeeds(options?: {
         },
       });
 
-      totalImported += feedImported;
-      totalUpdated += feedUpdated;
-      totalCancelled += feedCancelled;
-
-      results.push({
+      return {
         feedId: feed.id,
         name: feed.name,
         platform: feed.platform,
@@ -345,7 +369,7 @@ export async function syncChannelFeeds(options?: {
         imported: feedImported,
         updated: feedUpdated,
         cancelled: feedCancelled,
-      });
+      };
     } catch (err: any) {
       console.error(`Sync error for feed ${feed.name}:`, err);
 
@@ -358,14 +382,38 @@ export async function syncChannelFeeds(options?: {
         },
       });
 
-      results.push({
+      return {
         feedId: feed.id,
         name: feed.name,
         platform: feed.platform,
         status: "ERROR",
         error: err.message || "Failed to fetch calendar",
-      });
+      };
     }
+  };
+
+  // Process feeds concurrently (up to 5 at a time) so multi-room + multi-OTA setups finish fast
+  const results: SyncFeedResult[] = new Array(feeds.length);
+  const concurrency = Math.min(5, feeds.length);
+  let nextIndex = 0;
+
+  await Promise.all(
+    Array.from({ length: concurrency }, async () => {
+      while (true) {
+        const idx = nextIndex++;
+        if (idx >= feeds.length) break;
+        results[idx] = await syncOneFeed(feeds[idx]);
+      }
+    })
+  );
+
+  let totalImported = 0;
+  let totalUpdated = 0;
+  let totalCancelled = 0;
+  for (const res of results) {
+    totalImported += res.imported ?? 0;
+    totalUpdated += res.updated ?? 0;
+    totalCancelled += res.cancelled ?? 0;
   }
 
   return {

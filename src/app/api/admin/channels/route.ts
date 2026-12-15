@@ -58,6 +58,31 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    let parsedUrl: URL;
+    try {
+      parsedUrl = new URL(icsUrl.trim());
+    } catch {
+      return NextResponse.json(
+        { error: "Invalid iCal URL format" },
+        { status: 400 }
+      );
+    }
+    if (parsedUrl.protocol !== "https:" && parsedUrl.protocol !== "http:") {
+      return NextResponse.json(
+        { error: "iCal URL must start with https:// or http://" },
+        { status: 400 }
+      );
+    }
+
+    const normalizedMode = String(mode).toUpperCase() === "ROOM" ? "ROOM" : "VILLA";
+    const cleanRoomType = normalizedMode === "ROOM" && roomType ? String(roomType).trim() : null;
+    if (normalizedMode === "ROOM" && !cleanRoomType) {
+      return NextResponse.json(
+        { error: "Please select which room unit or category this room feed belongs to" },
+        { status: 400 }
+      );
+    }
+
     // Default color branding per platform if not specified
     let defaultColor = color;
     if (!defaultColor) {
@@ -87,8 +112,8 @@ export async function POST(req: NextRequest) {
         name: name.trim(),
         propertyId,
         platform,
-        mode,
-        roomType: roomType ? roomType.trim() : null,
+        mode: normalizedMode,
+        roomType: cleanRoomType,
         icsUrl: icsUrl.trim(),
         color: defaultColor,
         commissionPercent: Number(commissionPercent) || 18.0,

@@ -25,6 +25,7 @@ export interface IcalExportBooking {
   mode: string;
   roomType?: string | null;
   guestName?: string;
+  source?: string | null;
   checkIn: string; // YYYY-MM-DD
   checkOut: string; // YYYY-MM-DD
   nights: number;
@@ -61,7 +62,34 @@ export function parseIcalDate(rawVal: string): string | null {
   if (!match) return null;
 
   const [, year, month, day] = match;
+  const y = Number(year);
+  const m = Number(month);
+  const d = Number(day);
+  if (m < 1 || m > 12 || d < 1 || d > 31) return null;
+  const probe = new Date(Date.UTC(y, m - 1, d));
+  if (
+    probe.getUTCFullYear() !== y ||
+    probe.getUTCMonth() !== m - 1 ||
+    probe.getUTCDate() !== d
+  ) {
+    return null;
+  }
   return `${year}-${month}-${day}`;
+}
+
+function addDaysToIsoDate(dateStr: string, days: number): string {
+  const dt = new Date(`${dateStr}T00:00:00Z`);
+  dt.setUTCDate(dt.getUTCDate() + days);
+  return dt.toISOString().split("T")[0];
+}
+
+function parseIcalDurationDays(rawVal: string): number | null {
+  const match = rawVal.trim().match(/^P(?:(\d+)W)?(?:(\d+)D)?/i);
+  if (!match) return null;
+  const weeks = Number(match[1] || 0);
+  const days = Number(match[2] || 0);
+  const total = weeks * 7 + days;
+  return total > 0 ? total : null;
 }
 
 /**
@@ -73,9 +101,9 @@ export function calculateNights(checkIn: string, checkOut: string): number {
     const d2 = new Date(`${checkOut}T00:00:00Z`);
     const diffMs = d2.getTime() - d1.getTime();
     const nights = Math.round(diffMs / (1000 * 60 * 60 * 24));
-    return nights > 0 ? nights : 1;
+    return nights > 0 ? nights : 0;
   } catch {
-    return 1;
+    return 0;
   }
 }
 
@@ -124,17 +152,26 @@ function escapeIcalText(text: string): string {
 }
 
 /**
- * Fold lines to max 75 characters according to RFC 5545
+ * Fold lines to max 75 UTF-8 octets according to RFC 5545 without splitting multi-byte chars
  */
 function foldLine(line: string): string {
-  if (line.length <= 75) return line;
+  const byteLen = (s: string) => Buffer.byteLength(s, "utf8");
+  if (byteLen(line) <= 75) return line;
+
   const parts: string[] = [];
-  parts.push(line.slice(0, 75));
-  let rest = line.slice(75);
-  while (rest.length > 0) {
-    parts.push(" " + rest.slice(0, 74));
-    rest = rest.slice(74);
+  let current = "";
+  let limit = 75;
+
+  for (const ch of line) {
+    if (byteLen(current + ch) > limit) {
+      parts.push(current);
+      current = " " + ch;
+      limit = 75;
+    } else {
+      current += ch;
+    }
   }
+  if (current) parts.push(current);
   return parts.join("\r\n");
 }
 
@@ -146,7 +183,7 @@ export function parseIcalFeed(icsContent: string): ParsedIcalEvent[] {
   const events: ParsedIcalEvent[] = [];
 
   let inEvent = false;
-  let currentEvent: Partial<ParsedIcalEvent> & { [key: string]: any } = {};
+  let currentEvent: Partial<ParsedIcalEvent> & { durationDays?: number; [key: string]: any } = {};
 
   for (const line of lines) {
     const upper = line.toUpperCase().trim();
@@ -158,26 +195,35 @@ export function parseIcalFeed(icsContent: string): ParsedIcalEvent[] {
     }
 
     if (upper === "END:VEVENT") {
-      if (inEvent && currentEvent.startDate && currentEvent.endDate) {
-        const uid =
-          currentEvent.uid ||
-          `evt-${currentEvent.startDate}-${Math.random().toString(36).slice(2, 9)}`;
-        const nights = calculateNights(
-          currentEvent.startDate,
-          currentEvent.endDate
-        );
+      const startDate = currentEvent.startDate;
+      let endDate = currentEvent.endDate;
+      if (startDate && !endDate && currentEvent.durationDays) {
+        endDate = addDaysToIsoDate(startDate, currentEvent.durationDays);
+      }
 
-        events.push({
-          uid,
-          summary: currentEvent.summary || "Reserved on External Channel",
-          description: currentEvent.description,
-          startDate: currentEvent.startDate,
-          endDate: currentEvent.endDate,
-          nights,
-          status: currentEvent.status || "CONFIRMED",
-          rawStart: currentEvent.rawStart,
-          rawEnd: currentEvent.rawEnd,
-        });
+      if (inEvent && startDate && endDate && endDate > startDate) {
+        const nights = calculateNights(startDate, endDate);
+        if (nights > 0) {
+          const cleanSummarySlug = (currentEvent.summary || "block")
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "-")
+            .slice(0, 24);
+          const uid =
+            currentEvent.uid ||
+            `evt-${startDate}-${endDate}-${cleanSummarySlug || "block"}`;
+
+          events.push({
+            uid,
+            summary: currentEvent.summary || "Reserved on External Channel",
+            description: currentEvent.description,
+            startDate,
+            endDate,
+            nights,
+            status: currentEvent.status || "CONFIRMED",
+            rawStart: currentEvent.rawStart,
+            rawEnd: currentEvent.rawEnd,
+          });
+        }
       }
       inEvent = false;
       currentEvent = {};
@@ -220,6 +266,13 @@ export function parseIcalFeed(icsContent: string): ParsedIcalEvent[] {
         }
         break;
       }
+      case "DURATION": {
+        const days = parseIcalDurationDays(propValue);
+        if (days) {
+          currentEvent.durationDays = days;
+        }
+        break;
+      }
       case "STATUS": {
         const st = propValue.toUpperCase().trim();
         if (st === "CANCELLED") currentEvent.status = "CANCELLED";
@@ -233,16 +286,28 @@ export function parseIcalFeed(icsContent: string): ParsedIcalEvent[] {
   return events;
 }
 
+function formatSourceLabel(source?: string | null): string {
+  const s = (source || "DIRECT").toUpperCase();
+  if (s === "BOOKING_COM") return "Booking.com";
+  if (s === "AGODA") return "Agoda";
+  if (s === "AIRBNB") return "Airbnb";
+  if (s === "MAKEMYTRIP" || s === "MMT") return "MakeMyTrip";
+  if (s === "VRBO") return "Vrbo";
+  if (s === "WALK_IN" || s === "PHONE" || s === "WHATSAPP") return "Direct Desk";
+  return "Direct";
+}
+
 /**
- * Generate a standard RFC 5545 iCalendar feed for external platforms (Airbnb, Booking.com)
+ * Generate a standard RFC 5545 iCalendar feed for external platforms (Airbnb, Booking.com, Agoda)
  */
 export function generateIcalFeed(options: {
   propertyName: string;
   propertyId: string;
+  feedKind?: "VILLA" | "ROOM";
   bookings: IcalExportBooking[];
   blockedDates?: IcalExportBlockedDate[];
 }): string {
-  const { propertyName, propertyId, bookings, blockedDates = [] } = options;
+  const { propertyName, propertyId, feedKind = "VILLA", bookings, blockedDates = [] } = options;
   const now = new Date();
   const dtStamp = now.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
 
@@ -260,8 +325,18 @@ export function generateIcalFeed(options: {
   for (const b of bookings) {
     const start = formatIcalDate(b.checkIn);
     const end = formatIcalDate(b.checkOut);
-    const typeLabel = b.mode === "VILLA" ? "Entire Villa" : b.roomType || "Bedroom";
+    if (!start || !end || end <= start) continue;
+
+    const isVillaBooking = (b.mode || "").toUpperCase() === "VILLA";
+    const typeLabel = isVillaBooking ? "Entire Villa" : b.roomType || "Bedroom";
     const guestLabel = b.guestName ? ` · ${b.guestName}` : "";
+    const originLabel = formatSourceLabel(b.source);
+    const crossBlockHint =
+      feedKind === "VILLA" && !isVillaBooking
+        ? " (Entire Villa blocked by room booking)"
+        : feedKind === "ROOM" && isVillaBooking
+        ? " (All rooms blocked by Entire Villa booking)"
+        : "";
 
     lines.push("BEGIN:VEVENT");
     lines.push(`UID:vcc-${propertyId}-${b.confirmationCode}@vccottages.com`);
@@ -271,9 +346,9 @@ export function generateIcalFeed(options: {
     lines.push(`SUMMARY:${escapeIcalText(`Reserved - ${typeLabel}${guestLabel}`)}`);
     lines.push(
       `DESCRIPTION:${escapeIcalText(
-        `Direct reservation at ${propertyName} (${b.nights} night${
+        `${originLabel} reservation at ${propertyName} (${b.nights} night${
           b.nights > 1 ? "s" : ""
-        }) · Code: ${b.confirmationCode}`
+        })${crossBlockHint} · Code: ${b.confirmationCode}`
       )}`
     );
     lines.push("STATUS:CONFIRMED");
@@ -281,19 +356,15 @@ export function generateIcalFeed(options: {
     lines.push("END:VEVENT");
   }
 
-  // 2. Add Blocked Dates (grouped into single consecutive ranges where possible or individual days)
+  // 2. Add Blocked Dates
   if (blockedDates.length > 0) {
-    // Sort blocked dates
     const sortedDates = [...blockedDates].sort((a, b) =>
       a.date.localeCompare(b.date)
     );
 
     for (const block of sortedDates) {
       const start = formatIcalDate(block.date);
-      // Next day for DTEND
-      const nextDayDate = new Date(`${block.date}T00:00:00Z`);
-      nextDayDate.setUTCDate(nextDayDate.getUTCDate() + 1);
-      const end = formatIcalDate(nextDayDate.toISOString().split("T")[0]);
+      const end = formatIcalDate(addDaysToIsoDate(block.date, 1));
 
       lines.push("BEGIN:VEVENT");
       lines.push(`UID:vcc-block-${propertyId}-${start}@vccottages.com`);
@@ -328,7 +399,7 @@ export function generateIcalFeed(options: {
 
   lines.push("END:VCALENDAR");
 
-  // Fold lines according to RFC 5545 and join with CRLF
-  return lines.map(foldLine).join("\r\n");
+  // Fold lines according to RFC 5545 and join with CRLF (including trailing CRLF)
+  return lines.map(foldLine).join("\r\n") + "\r\n";
 }
 

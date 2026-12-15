@@ -30,14 +30,47 @@ export async function PUT(
       isActive,
     } = body;
 
+    if (icsUrl !== undefined) {
+      let parsedUrl: URL;
+      try {
+        parsedUrl = new URL(String(icsUrl).trim());
+      } catch {
+        return NextResponse.json({ error: "Invalid iCal URL format" }, { status: 400 });
+      }
+      if (parsedUrl.protocol !== "https:" && parsedUrl.protocol !== "http:") {
+        return NextResponse.json(
+          { error: "iCal URL must start with https:// or http://" },
+          { status: 400 }
+        );
+      }
+    }
+
+    const normalizedMode =
+      mode !== undefined ? (String(mode).toUpperCase() === "ROOM" ? "ROOM" : "VILLA") : undefined;
+    const resolvedRoomType =
+      normalizedMode === "VILLA"
+        ? null
+        : roomType !== undefined
+        ? roomType
+          ? String(roomType).trim()
+          : null
+        : undefined;
+
+    if (normalizedMode === "ROOM" && resolvedRoomType === null) {
+      return NextResponse.json(
+        { error: "Please select a room unit or category for an Individual Room feed" },
+        { status: 400 }
+      );
+    }
+
     const updated = await db.channelFeed.update({
       where: { id },
       data: {
         ...(name !== undefined && { name: name.trim() }),
         ...(propertyId !== undefined && { propertyId }),
         ...(platform !== undefined && { platform }),
-        ...(mode !== undefined && { mode }),
-        ...(roomType !== undefined && { roomType }),
+        ...(normalizedMode !== undefined && { mode: normalizedMode }),
+        ...(resolvedRoomType !== undefined && { roomType: resolvedRoomType }),
         ...(icsUrl !== undefined && { icsUrl: icsUrl.trim() }),
         ...(color !== undefined && { color }),
         ...(commissionPercent !== undefined && {

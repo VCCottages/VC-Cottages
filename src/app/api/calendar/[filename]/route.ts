@@ -1,19 +1,58 @@
 import { NextRequest } from "next/server";
-import { type PropertyId } from "@/lib/cottage";
+import { allRoomsForProperty, getProperty, type PropertyId } from "@/lib/cottage";
 import { buildPropertyCalendarResponse } from "@/lib/calendarExport";
 
 export const dynamic = "force-dynamic";
 
-function resolvePropertyId(req: NextRequest, filename: string): PropertyId {
+function resolveCalendarTarget(
+  req: NextRequest,
+  filename: string
+): { propertyId: PropertyId; roomId: string | null; roomType: string | null } {
   const cleanName = filename.toLowerCase().replace(/\.ics$/i, "");
-  if (cleanName.includes("blossom") || cleanName.includes("rb")) {
-    return "vc-royal-blossom";
+
+  let propertyId: PropertyId = "ooty-royal-misty";
+  if (
+    cleanName.startsWith("vc-royal-blossom") ||
+    cleanName.startsWith("royal-blossom") ||
+    cleanName.includes("blossom") ||
+    cleanName.startsWith("rb-")
+  ) {
+    propertyId = "vc-royal-blossom";
+  } else if (req.nextUrl.searchParams.get("propertyId") === "vc-royal-blossom") {
+    propertyId = "vc-royal-blossom";
   }
-  const param = req.nextUrl.searchParams.get("propertyId");
-  if (param === "vc-royal-blossom") {
-    return "vc-royal-blossom";
+
+  // Strip property prefix to inspect optional unit or category suffix
+  let suffix = cleanName;
+  for (const prefix of [
+    "vc-royal-blossom",
+    "ooty-royal-misty",
+    "royal-blossom",
+    "royal-misty",
+  ]) {
+    if (suffix.startsWith(prefix)) {
+      suffix = suffix.slice(prefix.length);
+      break;
+    }
   }
-  return "ooty-royal-misty";
+  suffix = suffix.replace(/^(?:--room--|--type--|--|-)/, "");
+
+  const prop = getProperty(propertyId);
+  const rooms = allRoomsForProperty(propertyId);
+
+  const matchedRoom = suffix
+    ? rooms.find((r) => r.id.toLowerCase() === suffix) ?? null
+    : null;
+  const matchedType =
+    !matchedRoom && suffix
+      ? prop.roomTypes.find((rt) => rt.id.toLowerCase() === suffix) ?? null
+      : null;
+
+  return {
+    propertyId,
+    roomId: matchedRoom?.id ?? null,
+    roomType: matchedType?.id ?? null,
+  };
 }
 
 export async function GET(
@@ -21,7 +60,11 @@ export async function GET(
   { params }: { params: Promise<{ filename: string }> }
 ) {
   const { filename } = await params;
-  return buildPropertyCalendarResponse(req, resolvePropertyId(req, filename), false);
+  const target = resolveCalendarTarget(req, filename);
+  return buildPropertyCalendarResponse(req, target.propertyId, false, {
+    roomId: target.roomId,
+    roomType: target.roomType,
+  });
 }
 
 export async function HEAD(
@@ -29,5 +72,9 @@ export async function HEAD(
   { params }: { params: Promise<{ filename: string }> }
 ) {
   const { filename } = await params;
-  return buildPropertyCalendarResponse(req, resolvePropertyId(req, filename), true);
+  const target = resolveCalendarTarget(req, filename);
+  return buildPropertyCalendarResponse(req, target.propertyId, true, {
+    roomId: target.roomId,
+    roomType: target.roomType,
+  });
 }
