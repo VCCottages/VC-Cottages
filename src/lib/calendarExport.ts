@@ -38,6 +38,16 @@ function resolveBookingPropertyId(b: {
   return isBlossom ? "vc-royal-blossom" : "ooty-royal-misty";
 }
 
+function normalizeTargetPlatform(raw?: string | null): string | null {
+  const val = raw?.trim().toUpperCase();
+  if (!val) return null;
+  if (val === "BOOKING" || val === "BOOKING-COM" || val === "BOOKING.COM") {
+    return "BOOKING_COM";
+  }
+  if (val === "MMT") return "MAKEMYTRIP";
+  return val;
+}
+
 /**
  * Shared RFC 5545 iCalendar response builder for Entire Villa, Room-Unit, and Room-Category OTA feeds.
  *
@@ -50,12 +60,15 @@ function resolveBookingPropertyId(b: {
  * 3. Room Category feed (?roomType=gf-bedroom, etc.):
  *    - Blocked by ANY Entire Villa booking, BlockedDates, or nights where category inventory is sold out
  *      (or >= 1 unit booked when ?strict=1 / ?blockOnAny=1 is passed).
+ * 4. Optional target platform exclusion (`--for-booking` or `?target=BOOKING_COM`):
+ *    - Prevents echoing an OTA's own bookings on the SAME listing unit back to that OTA
+ *      (which would otherwise trigger Booking.com's imported-iCal export suppression loop).
  */
 export async function buildPropertyCalendarResponse(
   req: NextRequest,
   propertyId: PropertyId,
   isHead: boolean = false,
-  overrides?: { roomId?: string | null; roomType?: string | null }
+  overrides?: { roomId?: string | null; roomType?: string | null; target?: string | null }
 ): Promise<NextResponse> {
   try {
     const property = getProperty(propertyId);
@@ -86,7 +99,10 @@ export async function buildPropertyCalendarResponse(
       req.nextUrl.searchParams.get("strict") === "1" ||
       req.nextUrl.searchParams.get("blockOnAny") === "1";
 
-    const targetPlatform = req.nextUrl.searchParams.get("target")?.trim().toUpperCase() || null;
+    const targetPlatform = normalizeTargetPlatform(
+      (overrides?.target !== undefined ? overrides.target : null) ??
+        req.nextUrl.searchParams.get("target")
+    );
 
     const downloadFilename = requestedRoom
       ? `${propertyId}-${requestedRoom.id}.ics`
@@ -203,7 +219,8 @@ export async function buildPropertyCalendarResponse(
         : unitAssigned;
 
       const unitOccupiedNights = new Set<string>(villaBookedNights);
-      for (const b of filteredUnitAssigned) {
+      // Include unfiltered unitAssigned here so the unit's own same-platform booking doesn't trigger an "All N bedrooms booked" echo
+      for (const b of unitAssigned) {
         for (const night of eachNight(b.checkIn, b.checkOut)) {
           unitOccupiedNights.add(night);
         }
@@ -237,6 +254,8 @@ export async function buildPropertyCalendarResponse(
 
     // 3. Room Category feed (?roomType=gf-bedroom, etc.)
     const categorySold = new Map<string, number>();
+    const externalCategorySold = new Map<string, number>();
+    const externalTotalRoomsSold = new Map<string, number>();
     for (const b of roomBookings) {
       const alloc = parseBookingRoomAllocations(b.roomType, propertyId);
       const parsedCatQty = alloc.countsByRoomTypeId[requestedRoomType!.id] ?? 0;
@@ -246,25 +265,35 @@ export async function buildPropertyCalendarResponse(
           ? alloc.totalRooms
           : 0;
       const categoryQty = parsedCatQty + fallbackMatch;
+      const isSameTarget =
+        Boolean(targetPlatform) && (b.source || "").toUpperCase() === targetPlatform;
 
-      if (categoryQty > 0) {
-        for (const night of eachNight(b.checkIn, b.checkOut)) {
+      for (const night of eachNight(b.checkIn, b.checkOut)) {
+        if (!isSameTarget) {
+          externalTotalRoomsSold.set(night, (externalTotalRoomsSold.get(night) ?? 0) + alloc.totalRooms);
+        }
+        if (categoryQty > 0) {
           categorySold.set(night, (categorySold.get(night) ?? 0) + categoryQty);
+          if (!isSameTarget) {
+            externalCategorySold.set(night, (externalCategorySold.get(night) ?? 0) + categoryQty);
+          }
         }
       }
     }
 
     const roomBlockedDates = [...blockedDates];
+    const effectiveCategorySold = targetPlatform ? externalCategorySold : categorySold;
+    const effectiveTotalSold = targetPlatform ? externalTotalRoomsSold : totalRoomsSold;
     const candidateNights = new Set([
-      ...categorySold.keys(),
-      ...totalRoomsSold.keys(),
+      ...effectiveCategorySold.keys(),
+      ...effectiveTotalSold.keys(),
     ]);
     const categoryThreshold = strictMode ? 1 : requestedRoomType!.count;
 
     for (const night of candidateNights) {
       if (villaBookedNights.has(night) || existingBlockedSet.has(night)) continue;
-      const catCount = categorySold.get(night) ?? 0;
-      const totalCount = totalRoomsSold.get(night) ?? 0;
+      const catCount = effectiveCategorySold.get(night) ?? 0;
+      const totalCount = effectiveTotalSold.get(night) ?? 0;
       if (catCount >= categoryThreshold || totalCount >= property.bedrooms) {
         roomBlockedDates.push({
           date: night,

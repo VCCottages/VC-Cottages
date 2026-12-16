@@ -207,12 +207,16 @@ export function OtaListingHelperTab({
     setCommissionPct(spec.defaultCommissionPct);
   };
 
-  const origin =
+  const rawOrigin =
     typeof window !== "undefined" &&
     window.location.origin &&
     !window.location.origin.includes("localhost")
       ? window.location.origin
       : BASE_URL;
+  const origin = rawOrigin.replace(
+    /^https?:\/\/vccottages\.com/i,
+    "https://www.vccottages.com"
+  );
 
   const copyText = (key: string, text: string, label?: string) => {
     navigator.clipboard.writeText(text);
@@ -521,26 +525,27 @@ export function OtaListingHelperTab({
   };
 
   // Export .ics links (Entire Villa + Per Physical Room Unit + Per Room Category)
-  const villaExportUrl = `${origin}/api/calendar/${activeProperty}.ics`;
+  const platformSlug = selectedPlatformId === "BOOKING_COM" ? "--for-booking" : "";
+  const villaExportUrl = `${origin}/api/calendar/${activeProperty}${platformSlug}.ics`;
   const unitExportUrls = useMemo(
     () =>
       allRoomsForProperty(activeProperty).map((rm) => ({
         ...rm,
-        url: `${origin}/api/calendar/${activeProperty}--room--${encodeURIComponent(
+        url: `${origin}/api/calendar/${activeProperty}${platformSlug}--room--${encodeURIComponent(
           rm.id
         )}.ics`,
       })),
-    [activeProperty, origin]
+    [activeProperty, origin, platformSlug]
   );
   const roomExportUrls = useMemo(
     () =>
       property.roomTypes.map((rt) => ({
         ...rt,
-        url: `${origin}/api/calendar/${activeProperty}--type--${encodeURIComponent(
+        url: `${origin}/api/calendar/${activeProperty}${platformSlug}--type--${encodeURIComponent(
           rt.id
         )}.ics`,
       })),
-    [property, activeProperty, origin]
+    [property, activeProperty, origin, platformSlug]
   );
 
   return (
@@ -1536,7 +1541,19 @@ export function OtaListingHelperTab({
               <strong className="text-foreground">Important iCal Timing Rule:</strong>{" "}
               External platforms poll imported `.ics` feeds every 15–180 minutes. Keep{" "}
               <strong className="text-foreground">Sync All Feeds</strong> active in Channel Manager whenever an OTA booking email arrives, and copy the{" "}
-              <em>separate</em> Room-Category `.ics` URLs below for individual room listings (never paste the Entire Villa `.ics` into an Individual Room listing unless you want 1 room booking to block all other rooms).
+              <em>separate</em> Room Unit `.ics` URLs below for individual room listings. Always use canonical{" "}
+              <code className="font-mono">https://www.vccottages.com</code> URLs (non-www redirects are blocked by Agoda/OTAs).
+              {selectedPlatformId === "BOOKING_COM" && (
+                <>
+                  {" "}Notice these links include{" "}
+                  <code className="font-mono">--for-booking</code> so VC Cottages never echoes Booking.com&apos;s own reservations back onto the same Booking.com unit (preventing Booking.com&apos;s iCal export suppression loop).
+                </>
+              )}
+              {selectedPlatformId === "AGODA" && (
+                <>
+                  {" "}Note: Agoda only accepts direct `.ics` links on <strong className="text-foreground">1-unit listings</strong> (and some regional YCS portals whitelist major OTA domains — if Agoda rejects custom URLs, direct VC Cottages website holds cannot pass via Booking.com because Booking.com never re-exports external iCal blocks).
+                </>
+              )}
             </p>
           </div>
 

@@ -141,10 +141,22 @@ function unescapeIcalText(text: string): string {
 }
 
 /**
+ * Replace Unicode bullets/dashes and strip control characters so strict OTA XML/iCal parsers
+ * (such as Agoda YCS) never reject valid UTF-8 export metadata.
+ */
+function sanitizeIcalAscii(text: string): string {
+  return text
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, " ")
+    .replace(/[\u00B7\u2022\u2013\u2014]/g, "-")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
+/**
  * Escape text for RFC 5545 output
  */
 function escapeIcalText(text: string): string {
-  return text
+  return sanitizeIcalAscii(text)
     .replace(/\\/g, "\\\\")
     .replace(/;/g, "\\;")
     .replace(/,/g, "\\,")
@@ -329,7 +341,7 @@ export function generateIcalFeed(options: {
 
     const isVillaBooking = (b.mode || "").toUpperCase() === "VILLA";
     const typeLabel = isVillaBooking ? "Entire Villa" : b.roomType || "Bedroom";
-    const guestLabel = b.guestName ? ` · ${b.guestName}` : "";
+    const guestLabel = b.guestName ? ` - ${b.guestName}` : "";
     const originLabel = formatSourceLabel(b.source);
     const crossBlockHint =
       feedKind === "VILLA" && !isVillaBooking
@@ -348,7 +360,7 @@ export function generateIcalFeed(options: {
       `DESCRIPTION:${escapeIcalText(
         `${originLabel} reservation at ${propertyName} (${b.nights} night${
           b.nights > 1 ? "s" : ""
-        })${crossBlockHint} · Code: ${b.confirmationCode}`
+        })${crossBlockHint} - Code: ${b.confirmationCode}`
       )}`
     );
     lines.push("STATUS:CONFIRMED");

@@ -124,10 +124,8 @@ export function ChannelsTab({
   const [formColor, setFormColor] = useState("#FF5A5F");
   const [submittingForm, setSubmittingForm] = useState(false);
 
-  const [copiedMisty, setCopiedMisty] = useState(false);
-  const [copiedBlossom, setCopiedBlossom] = useState(false);
-  const [copiedRoomKey, setCopiedRoomKey] = useState<string | null>(null);
-  const [showRoomExports, setShowRoomExports] = useState(false);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [showRoomExports, setShowRoomExports] = useState(true);
 
   async function loadFeeds() {
     setLoadingFeeds(true);
@@ -179,6 +177,10 @@ export function ChannelsTab({
   // Properly separate Direct/Desk stays vs External OTA stays!
   const directBookings = useMemo(() => scopedConfirmed.filter((b) => !isOtaBooking(b)), [scopedConfirmed]);
   const otaBookings = useMemo(() => scopedConfirmed.filter((b) => isOtaBooking(b)), [scopedConfirmed]);
+  const longOtaClosures = useMemo(
+    () => otaBookings.filter((b) => (b.nights || 0) >= 30),
+    [otaBookings]
+  );
 
   const directRevenue = useMemo(() => directBookings.reduce((sum, b) => sum + (b.totalAmount || 0), 0), [directBookings]);
   const otaRevenue = useMemo(() => otaBookings.reduce((sum, b) => sum + (b.totalAmount || 0), 0), [otaBookings]);
@@ -423,23 +425,29 @@ export function ChannelsTab({
     }
   }
 
-  const origin =
-    typeof window !== "undefined" && window.location.origin && !window.location.origin.includes("localhost")
+  const rawOrigin =
+    typeof window !== "undefined" &&
+    window.location.origin &&
+    !window.location.origin.includes("localhost")
       ? window.location.origin
       : BASE_URL;
+  // Normalize apex domain to canonical www so strict OTA importers (Agoda/Booking.com) never hit an HTTP 308 redirect
+  const origin = rawOrigin.replace(
+    /^https?:\/\/vccottages\.com/i,
+    "https://www.vccottages.com"
+  );
+  const mistyBookingExportUrl = `${origin}/api/calendar/ooty-royal-misty--for-booking.ics`;
+  const blossomBookingExportUrl = `${origin}/api/calendar/vc-royal-blossom--for-booking.ics`;
   const mistyExportUrl = `${origin}/api/calendar/ooty-royal-misty.ics`;
   const blossomExportUrl = `${origin}/api/calendar/vc-royal-blossom.ics`;
 
-  function copyToClipboard(text: string, type: "misty" | "blossom") {
+  function copyExportUrl(key: string, text: string, label: string) {
     navigator.clipboard.writeText(text);
-    if (type === "misty") {
-      setCopiedMisty(true);
-      setTimeout(() => setCopiedMisty(false), 2500);
-    } else {
-      setCopiedBlossom(true);
-      setTimeout(() => setCopiedBlossom(false), 2500);
-    }
-    toast({ title: "Export URL Copied" });
+    setCopiedKey(key);
+    setTimeout(() => {
+      setCopiedKey((prev) => (prev === key ? null : prev));
+    }, 2200);
+    toast({ title: `${label} Copied` });
   }
 
   return (
@@ -583,6 +591,33 @@ export function ChannelsTab({
                       </Button>
                     </div>
                   ))}
+              </div>
+            </div>
+          )}
+
+          {/* Long OTA Closure Warning Banner (>= 30 nights imported from an OTA CLOSED/blocked range) */}
+          {longOtaClosures.length > 0 && (
+            <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 space-y-2">
+              <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300 font-bold text-xs sm:text-sm">
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                Warning: {longOtaClosures.length} Long OTA Block{longOtaClosures.length > 1 ? "s" : ""} (30+ nights) Detected — Likely Un-opened Booking.com Room Inventory
+              </div>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                When a newly created/split room on Booking.com still has <strong className="text-foreground">Rooms to sell = 0</strong> or <strong className="text-foreground">Rate = ₹0</strong>, Booking.com exports closed calendar dates (`CLOSED - Not available`), which blocks your Entire Villa and inflates OTA nights/gross figures. Open 1 room &amp; rate on Booking.com for these dates, then click <strong className="text-foreground">Sync All Feeds</strong>:
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {longOtaClosures.slice(0, 6).map((b) => (
+                  <span
+                    key={b.id}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-card px-2.5 py-1 text-[11px] font-medium text-foreground"
+                  >
+                    <span className="font-mono font-bold text-amber-700 dark:text-amber-300">{b.confirmationCode}</span>
+                    <span>{b.roomType || b.mode}</span>
+                    <span className="text-muted-foreground tabular-nums">
+                      ({b.checkIn} → {b.checkOut} · {b.nights}n)
+                    </span>
+                  </span>
+                ))}
               </div>
             </div>
           )}
@@ -761,56 +796,93 @@ export function ChannelsTab({
 
           {/* Export Feeds (.ics) */}
           <div className="rounded-2xl border border-border bg-card p-5 shadow-xs space-y-4">
-            <div className="border-b border-border/60 pb-3">
+            <div className="border-b border-border/60 pb-3 space-y-1.5">
               <h3 className="font-display text-base font-bold text-foreground flex items-center gap-2">
                 <CalendarCheck className="h-4 w-4 text-emerald-600" />
                 Export Feeds for External OTAs (.ics)
               </h3>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Paste the Entire Villa `.ics` into Booking.com &amp; Agoda&apos;s Entire Villa listings (blocks when Villa OR any Room is booked). Use the Individual Room `.ics` feeds below for each Room listing (blocks on Villa bookings or when that room is booked).
+              <p className="text-xs text-muted-foreground">
+                Paste the <strong className="text-foreground">Booking.com (`--for-booking`)</strong> links inside Booking.com Extranet so VC Cottages never echoes Booking.com&apos;s own bookings back on the same unit (preventing Booking.com&apos;s iCal suppression &amp; false Cancellations here). Use the <strong className="text-foreground">Standard `.ics`</strong> links for Agoda, Airbnb, Vrbo &amp; MMT.
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="rounded-xl border border-border/80 bg-sand/30 dark:bg-sand/10 p-4 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                    <Building2 className="h-3.5 w-3.5 text-emerald-600" /> VC Royal Misty Retreat (5-BHK)
-                  </span>
-                  <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
-                    .ics
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Input readOnly value={mistyExportUrl} className="font-mono text-[11px] bg-background h-9 select-all" />
-                  <Button size="sm" variant="outline" onClick={() => copyToClipboard(mistyExportUrl, "misty")} className="h-9 px-3 shrink-0 rounded-lg text-xs">
-                    {copiedMisty ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
-                  </Button>
-                </div>
-              </div>
+              {(
+                [
+                  {
+                    id: "misty",
+                    title: "VC Royal Misty Retreat (5-BHK)",
+                    accent: "text-emerald-600",
+                    badgeClass: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+                    bookingUrl: mistyBookingExportUrl,
+                    standardUrl: mistyExportUrl,
+                  },
+                  {
+                    id: "blossom",
+                    title: "VC Royal Blossom Villa (4-BHK)",
+                    accent: "text-gold",
+                    badgeClass: "bg-gold/15 text-gold",
+                    bookingUrl: blossomBookingExportUrl,
+                    standardUrl: blossomExportUrl,
+                  },
+                ] as const
+              ).map((propCard) => (
+                <div key={propCard.id} className="rounded-xl border border-border/80 bg-sand/30 dark:bg-sand/10 p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                      <Building2 className={`h-3.5 w-3.5 ${propCard.accent}`} /> {propCard.title}
+                    </span>
+                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${propCard.badgeClass}`}>
+                      Entire Villa .ics
+                    </span>
+                  </div>
 
-              <div className="rounded-xl border border-border/80 bg-sand/30 dark:bg-sand/10 p-4 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                    <Building2 className="h-3.5 w-3.5 text-gold" /> VC Royal Blossom Villa (4-BHK)
-                  </span>
-                  <span className="rounded-full bg-gold/15 px-2 py-0.5 text-[10px] font-semibold text-gold">
-                    .ics
-                  </span>
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="font-semibold text-foreground">For Booking.com (Echo-Safe)</span>
+                      <span className="rounded bg-blue-500/15 px-1.5 py-0.5 text-[9px] font-bold text-blue-700 dark:text-blue-300">
+                        Use in Booking.com
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Input readOnly value={propCard.bookingUrl} className="font-mono text-[11px] bg-background h-8 select-all" />
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => copyExportUrl(`${propCard.id}-booking`, propCard.bookingUrl, `${propCard.title} Booking.com URL`)}
+                        className="h-8 px-2.5 shrink-0 rounded-lg text-xs"
+                      >
+                        {copiedKey === `${propCard.id}-booking` ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <span className="text-[11px] font-medium text-muted-foreground block">
+                      Standard (Airbnb, Agoda, Vrbo, MMT)
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <Input readOnly value={propCard.standardUrl} className="font-mono text-[11px] bg-background h-8 select-all" />
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => copyExportUrl(`${propCard.id}-std`, propCard.standardUrl, `${propCard.title} Standard URL`)}
+                        className="h-8 px-2.5 shrink-0 rounded-lg text-xs"
+                      >
+                        {copiedKey === `${propCard.id}-std` ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                      </Button>
+                    </div>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <Input readOnly value={blossomExportUrl} className="font-mono text-[11px] bg-background h-9 select-all" />
-                  <Button size="sm" variant="outline" onClick={() => copyToClipboard(blossomExportUrl, "blossom")} className="h-9 px-3 shrink-0 rounded-lg text-xs">
-                    {copiedBlossom ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
-                  </Button>
-                </div>
-              </div>
+              ))}
             </div>
 
             <div className="pt-2 border-t border-border/50 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-[11px] text-muted-foreground">
-                  Selling <strong>Individual Rooms</strong> on Booking.com or Agoda? Copy per-room unit &amp; category `.ics` feeds below.
+                  Selling <strong>Individual Rooms</strong>? Copy each physical room&apos;s <code className="font-mono">--for-booking--room--&lt;id&gt;.ics</code> for Booking.com or standard <code className="font-mono">--room--&lt;id&gt;.ics</code> for Airbnb/Agoda.
                 </p>
                 <Button
                   type="button"
@@ -819,7 +891,7 @@ export function ChannelsTab({
                   onClick={() => setShowRoomExports((prev) => !prev)}
                   className="h-7 px-2.5 text-xs font-semibold"
                 >
-                  {showRoomExports ? "Hide Room Feeds" : "Show Individual Room Feeds"}
+                  {showRoomExports ? "Hide Individual Room Feeds" : "Show Individual Room Feeds"}
                 </Button>
               </div>
 
@@ -830,35 +902,46 @@ export function ChannelsTab({
                     const rooms = allRoomsForProperty(pid);
                     return (
                       <div key={pid} className="rounded-xl border border-border/80 bg-muted/20 p-3.5 space-y-3">
-                        <p className="text-xs font-bold text-foreground">{prop.name} — Room Unit Feeds (Recommended)</p>
-                        <div className="space-y-2">
+                        <p className="text-xs font-bold text-foreground">{prop.name} — Room Unit Feeds (1-to-1 Recommended)</p>
+                        <div className="space-y-3">
                           {rooms.map((rm) => {
-                            const unitUrl = `${origin}/api/calendar/${pid}--room--${rm.id}.ics`;
-                            const key = `${pid}-unit-${rm.id}`;
+                            const bookingUnitUrl = `${origin}/api/calendar/${pid}--for-booking--room--${rm.id}.ics`;
+                            const standardUnitUrl = `${origin}/api/calendar/${pid}--room--${rm.id}.ics`;
+                            const bKey = `${pid}-unit-${rm.id}-booking`;
+                            const sKey = `${pid}-unit-${rm.id}-std`;
                             return (
-                              <div key={key} className="space-y-1">
+                              <div key={rm.id} className="rounded-lg border border-border/60 bg-background/60 p-2.5 space-y-1.5">
                                 <div className="flex items-center justify-between text-[11px]">
-                                  <span className="font-medium text-foreground flex items-center gap-1">
+                                  <span className="font-semibold text-foreground flex items-center gap-1">
                                     <BedDouble className="h-3 w-3 text-ember" />
                                     {rm.label}{rm.bed ? ` (${rm.bed})` : ""}
                                   </span>
                                   <span className="font-mono text-[10px] text-muted-foreground">{rm.id}</span>
                                 </div>
                                 <div className="flex items-center gap-1.5">
-                                  <Input readOnly value={unitUrl} className="font-mono text-[10px] bg-background h-8 select-all" />
+                                  <span className="text-[9px] font-bold uppercase text-blue-700 dark:text-blue-300 w-14 shrink-0">Booking</span>
+                                  <Input readOnly value={bookingUnitUrl} className="font-mono text-[10px] bg-background h-7 select-all" />
                                   <Button
                                     type="button"
                                     size="sm"
                                     variant="outline"
-                                    onClick={() => {
-                                      navigator.clipboard.writeText(unitUrl);
-                                      setCopiedRoomKey(key);
-                                      setTimeout(() => setCopiedRoomKey((p) => (p === key ? null : p)), 2200);
-                                      toast({ title: `${rm.label} (${rm.id}) export URL copied` });
-                                    }}
-                                    className="h-8 px-2.5 shrink-0 rounded-lg text-xs"
+                                    onClick={() => copyExportUrl(bKey, bookingUnitUrl, `${rm.label} (${rm.id}) Booking.com URL`)}
+                                    className="h-7 px-2 shrink-0 rounded-md text-xs"
                                   >
-                                    {copiedRoomKey === key ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
+                                    {copiedKey === bKey ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
+                                  </Button>
+                                </div>
+                                <div className="flex items-center gap-1.5">
+                                  <span className="text-[9px] font-semibold uppercase text-muted-foreground w-14 shrink-0">Standard</span>
+                                  <Input readOnly value={standardUnitUrl} className="font-mono text-[10px] bg-background h-7 select-all" />
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => copyExportUrl(sKey, standardUnitUrl, `${rm.label} (${rm.id}) Standard URL`)}
+                                    className="h-7 px-2 shrink-0 rounded-md text-xs"
+                                  >
+                                    {copiedKey === sKey ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
                                   </Button>
                                 </div>
                               </div>
@@ -869,7 +952,7 @@ export function ChannelsTab({
                         <div className="pt-2 border-t border-border/50 space-y-2">
                           <p className="text-[11px] font-bold text-muted-foreground">Category-Level Feeds (blocks when all units of type sold)</p>
                           {prop.roomTypes.map((rt) => {
-                            const roomUrl = `${origin}/api/calendar/${pid}--type--${rt.id}.ics`;
+                            const roomUrl = `${origin}/api/calendar/${pid}--for-booking--type--${rt.id}.ics`;
                             const key = `${pid}-${rt.id}`;
                             return (
                               <div key={key} className="space-y-1">
@@ -883,15 +966,10 @@ export function ChannelsTab({
                                     type="button"
                                     size="sm"
                                     variant="outline"
-                                    onClick={() => {
-                                      navigator.clipboard.writeText(roomUrl);
-                                      setCopiedRoomKey(key);
-                                      setTimeout(() => setCopiedRoomKey((p) => (p === key ? null : p)), 2200);
-                                      toast({ title: `${rt.label} export URL copied` });
-                                    }}
+                                    onClick={() => copyExportUrl(key, roomUrl, `${rt.label} Booking.com URL`)}
                                     className="h-8 px-2.5 shrink-0 rounded-lg text-xs"
                                   >
-                                    {copiedRoomKey === key ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
+                                    {copiedKey === key ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
                                   </Button>
                                 </div>
                               </div>

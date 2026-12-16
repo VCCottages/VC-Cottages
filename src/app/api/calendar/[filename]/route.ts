@@ -7,7 +7,12 @@ export const dynamic = "force-dynamic";
 function resolveCalendarTarget(
   req: NextRequest,
   filename: string
-): { propertyId: PropertyId; roomId: string | null; roomType: string | null } {
+): {
+  propertyId: PropertyId;
+  roomId: string | null;
+  roomType: string | null;
+  target: string | null;
+} {
   const cleanName = filename.toLowerCase().replace(/\.ics$/i, "");
 
   let propertyId: PropertyId = "ooty-royal-misty";
@@ -22,7 +27,7 @@ function resolveCalendarTarget(
     propertyId = "vc-royal-blossom";
   }
 
-  // Strip property prefix to inspect optional unit or category suffix
+  // Strip property prefix to inspect optional platform target + unit or category suffix
   let suffix = cleanName;
   for (const prefix of [
     "vc-royal-blossom",
@@ -35,7 +40,23 @@ function resolveCalendarTarget(
       break;
     }
   }
-  suffix = suffix.replace(/^(?:--room--|--type--|--|-)/, "");
+
+  // Detect optional clean-path platform filter (e.g. --for-booking, --for-agoda) so OTAs don't need query params
+  let target: string | null = null;
+  const targetMatch = suffix.match(
+    /(?:^|--)for-(booking-com|booking_com|booking|agoda|airbnb|makemytrip|mmt|vrbo)(?=$|--)/
+  );
+  if (targetMatch) {
+    const slug = targetMatch[1];
+    if (slug.startsWith("booking")) target = "BOOKING_COM";
+    else if (slug === "agoda") target = "AGODA";
+    else if (slug === "airbnb") target = "AIRBNB";
+    else if (slug === "mmt" || slug === "makemytrip") target = "MAKEMYTRIP";
+    else if (slug === "vrbo") target = "VRBO";
+    suffix = suffix.replace(targetMatch[0], "");
+  }
+
+  suffix = suffix.replace(/^(?:--room--|--type--|--|-)+/, "");
 
   const prop = getProperty(propertyId);
   const rooms = allRoomsForProperty(propertyId);
@@ -52,6 +73,7 @@ function resolveCalendarTarget(
     propertyId,
     roomId: matchedRoom?.id ?? null,
     roomType: matchedType?.id ?? null,
+    target,
   };
 }
 
@@ -64,6 +86,7 @@ export async function GET(
   return buildPropertyCalendarResponse(req, target.propertyId, false, {
     roomId: target.roomId,
     roomType: target.roomType,
+    target: target.target,
   });
 }
 
@@ -76,5 +99,6 @@ export async function HEAD(
   return buildPropertyCalendarResponse(req, target.propertyId, true, {
     roomId: target.roomId,
     roomType: target.roomType,
+    target: target.target,
   });
 }
