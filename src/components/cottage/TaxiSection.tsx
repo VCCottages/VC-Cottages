@@ -1,7 +1,7 @@
 "use client";
 
 import { CarFront, MapPinned, MessageCircle, Plane, TrainFront } from "lucide-react";
-import { TAXI_SERVICES, TAXI_NOTE, whatsappLink } from "@/lib/cottage";
+import { EPASS_INFO, TAXI_SERVICES, TAXI_NOTE, whatsappLink } from "@/lib/cottage";
 
 const TAXI_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   "station-transfer": TrainFront,
@@ -65,6 +65,22 @@ export default function TaxiSection() {
         </div>
 
         <p className="mt-4 sm:mt-5 text-xs leading-relaxed text-muted-foreground break-words">{TAXI_NOTE}</p>
+        {EPASS_INFO.enabled && (
+          <p className="mt-2 text-xs leading-relaxed text-muted-foreground break-words">
+            <strong className="text-bark">Nilgiris E-Pass:</strong> Local TN-43 taxis &amp;
+            Coonoor station pickups arranged by Reception are exempt. Outstation cabs &amp;
+            private vehicles need a free QR e-pass from{" "}
+            <a
+              href={EPASS_INFO.officialUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-pine underline underline-offset-2"
+            >
+              {EPASS_INFO.officialDomain}
+            </a>
+            .
+          </p>
+        )}
       </div>
     </section>
   );

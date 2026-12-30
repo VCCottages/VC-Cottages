@@ -1439,10 +1439,37 @@ export const HIGHLIGHTS = [
   },
 ] as const;
 
+// ── Nilgiris Vehicle E-Pass notice (single source of truth across site, emails & WhatsApp) ──
+export const EPASS_INFO = {
+  enabled: true,
+  mandatory: true,
+  lastVerified: "December 2026",
+  officialUrl: "https://epass.tnega.org",
+  officialDomain: "epass.tnega.org",
+  headline: "Nilgiris E-Pass Mandatory (Free)",
+  shortNote:
+    "Outstation vehicles entering Coonoor/Ooty need a free QR e-pass (entry only). Local TN-43 cars, public buses & the toy train are exempt.",
+  summary:
+    "All non-local tourist vehicles (private cars, outstation cabs, vans & two-wheelers) entering the Nilgiris must carry a free QR e-pass — issued per vehicle for entry only. Avoid paid third-party sites; apply only on the official TNeGA portal.",
+  exemptions:
+    "Local TN-43 vehicles, government/public buses, the Nilgiri Mountain Railway (toy train), and emergency/official vehicles are exempt.",
+  checkpostTips: [
+    "Save an offline screenshot of the QR code before climbing the ghat road — mobile signal can be weak.",
+    "Main entry checkpost for Coonoor: Kallar (Mettupalayam–Coonoor route). Other active checkposts: Kunjapanai, Masinagudi, Mel Gudalur & Geddai.",
+    "Court-benchmarked peak caps (6,000 vehicles/day weekdays, 8,000 weekends) apply during heavy rushes — check live availability and apply early for long weekends & summer.",
+    "If driving via Kalhatti Ghat Road (Masinagudi → Ooty uphill), select the separate route slot (restricted daily quota, 10:00 AM–4:00 PM only; downhill driving is prohibited for tourists).",
+    "A separate cash Green Tax (typically ₹50–₹150 by vehicle type) and single-use plastic bans (e.g., PET bottles under 5 L) are enforced at foothill checkposts.",
+  ],
+} as const;
+
 export const FAQS = [
   {
     q: "How do I reach VC Cottages?",
     a: "We're about 2.5–3 hrs (70 km) from Coimbatore International Airport, 10 minutes from Coonoor railway station, and 20 minutes from Ooty town via NH181. Both properties (VC Royal Misty Retreat and VC Royal Blossom Villa) are located on Bengal 7 Acre within 1 km of Bengal Tea Factory in Coonoor. Send us your ETA on WhatsApp and we'll meet you at the gate; station pickup is free, airport pickup can be arranged on request.",
+  },
+  {
+    q: "Is an e-pass required to reach Coonoor and VC Cottages?",
+    a: `Yes — under Madras High Court directives, all non-local tourist vehicles (cars, outstation cabs, vans & two-wheelers) entering the Nilgiris must carry a free QR e-pass from the official portal (${EPASS_INFO.officialUrl}). One pass covers the entire vehicle for entry only. ${EPASS_INFO.exemptions} Save a screenshot of the QR offline before climbing the ghat road, and keep cash handy for the separate checkpost Green Tax.`,
   },
   {
     q: "Is food included in the tariff?",

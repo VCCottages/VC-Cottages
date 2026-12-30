@@ -36,6 +36,7 @@ import {
   getDynamicMaxGuests,
 } from "@/lib/pricingEngine";
 import AvailabilityCalendar from "../AvailabilityCalendar";
+import EPassNotice from "../EPassNotice";
 import TapToPayModal from "../TapToPayModal";
 import { Stars } from "../Stars";
 import { Input } from "@/components/ui/input";
@@ -1951,6 +1952,8 @@ export default function BookingView() {
                   </div>
                 </div>
 
+                <EPassNotice variant="card" className="lg:col-span-2" />
+
                 {/* Bottom Action Bar */}
                 <div className="lg:col-span-2 pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                   <a
@@ -2114,6 +2117,7 @@ export default function BookingView() {
                 Pick your dates to see the full price breakdown.
               </p>
             )}
+            <EPassNotice variant="inline" className="mt-4" />
           </div>
         </aside>
       </div>

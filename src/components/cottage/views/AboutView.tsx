@@ -5,6 +5,7 @@ import { useSession } from "next-auth/react";
 import { COTTAGE, whatsappLink, FAQS } from "@/lib/cottage";
 import { useStore } from "@/lib/store";
 import GoogleIcon from "../GoogleIcon";
+import EPassNotice from "../EPassNotice";
 import { triggerGoogleSignIn } from "@/lib/googleAuthHelper";
 import {
   MessageCircle, Phone, Mail, MapPin, Clock, ChevronDown, Send, Heart, ArrowRight,
@@ -340,6 +341,9 @@ export default function AboutView() {
           </div>
         </div>
       </section>
+
+      {/* Nilgiris E-Pass Advisory */}
+      <EPassNotice id="epass" variant="card" className="mt-10" />
 
       {/* FAQ */}
       <section className="mt-16">

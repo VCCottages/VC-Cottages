@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { MessageSquare, Send, MapPin, CreditCard, Key, Car, Star } from "lucide-react";
-import { formatINR, formatDateShort, BRAND, UPI, getProperty } from "@/lib/cottage";
+import { formatINR, formatDateShort, BRAND, EPASS_INFO, UPI, getProperty } from "@/lib/cottage";
 import type { AdminBooking } from "@/types/admin";
 
 interface FrontDeskQuickWhatsAppProps {
@@ -69,7 +69,13 @@ function FrontDeskQuickWhatsAppDialog({
 
 🏡 Property: ${prop.name}
 📍 Address: ${prop.address}
-🗺️ Google Maps Pin: https://www.google.com/maps/search/?api=1&query=11.342329,76.761467
+🗺️ Google Maps Pin: https://www.google.com/maps/search/?api=1&query=11.342329,76.761467${
+        EPASS_INFO.enabled
+          ? `
+
+🚗 Nilgiris E-Pass (Mandatory & Free): Outstation vehicles need a free QR e-pass from ${EPASS_INFO.officialUrl} (entry only; TN-43 local cars, public buses & toy train are exempt). Save a QR screenshot offline before climbing the ghat road & keep cash handy for checkpost Green Tax.`
+          : ""
+      }
 
 Please let us know your approximate arrival time so we can have your tea, coffee, and keys ready!
 Host Contact: ${BRAND.phones.join(" / ")}`,
@@ -84,7 +90,11 @@ Booking Code: ${booking.confirmationCode}
 Stay: ${stayLabel}
 Adults: ${booking.guests} pax
 
-Our caretaking team is on-site to welcome you. Drive safe up the Nilgiris hills!`,
+Our caretaking team is on-site to welcome you.${
+        EPASS_INFO.enabled
+          ? ` Reminder: outstation vehicles need the free Nilgiris E-Pass QR (${EPASS_INFO.officialDomain}) saved offline for checkpost scanning.`
+          : ""
+      } Drive safe up the Nilgiris hills!`,
     },
     {
       id: "balance",

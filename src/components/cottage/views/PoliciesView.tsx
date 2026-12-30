@@ -1,9 +1,9 @@
 "use client";
 
 import { useStore } from "@/lib/store";
-import { COTTAGE, PROPERTY_MISTY, PROPERTY_BLOSSOM, whatsappLink } from "@/lib/cottage";
+import { COTTAGE, EPASS_INFO, PROPERTY_MISTY, PROPERTY_BLOSSOM, whatsappLink } from "@/lib/cottage";
 import {
-  ArrowLeft, ShieldCheck, CalendarClock, ScrollText, Home, ReceiptIndianRupee,
+  ArrowLeft, ShieldCheck, CalendarClock, ScrollText, Home, ReceiptIndianRupee, CarFront,
 } from "lucide-react";
 
 // ─── Privacy & Policies — DPDP Act notice, cancellation, house rules, GST ───
@@ -94,6 +94,44 @@ const SECTIONS = [
       </>,
     ],
   },
+  ...(EPASS_INFO.enabled
+    ? [
+        {
+          id: "epass",
+          icon: CarFront,
+          title: "Nilgiris E-Pass & entry rules",
+          body: [
+            <>
+              <strong>Mandatory for outstation vehicles.</strong> Under Madras High Court
+              directives, all non-local tourist vehicles (cars, outstation cabs, vans &amp;
+              two-wheelers) entering the Nilgiris must carry a free QR e-pass from the official
+              portal{" "}
+              <a
+                className="underline underline-offset-2 font-semibold"
+                href={EPASS_INFO.officialUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {EPASS_INFO.officialDomain}
+              </a>
+              . One pass covers the vehicle for entry only — avoid third-party sites that charge
+              a fee.
+            </>,
+            <>
+              <strong>Exemptions.</strong> {EPASS_INFO.exemptions}
+            </>,
+            <>
+              <strong>Checkposts &amp; tips.</strong> Save an offline screenshot of your QR
+              code before climbing the ghat road (mobile signal can be weak). The main entry
+              checkpost for Coonoor is Kallar. Peak-season daily vehicle caps, separate
+              Kalhatti Ghat Road uphill slots, cash Green Tax (typically ₹50–₹150), and
+              single-use plastic bans apply at foothill checkposts. Rules verified{" "}
+              {EPASS_INFO.lastVerified}.
+            </>,
+          ],
+        },
+      ]
+    : []),
   {
     id: "terms",
     icon: ScrollText,
@@ -152,7 +190,7 @@ export default function PoliciesView() {
       </h1>
       <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
         The plain-language version — what we do with your details, how cancellations and
-        refunds work, and the few house rules that keep this a home. Last updated November
+        refunds work, and the few house rules that keep this a home. Last updated December
         2026. Questions? <a href={whatsappLink("Hi VC Cottages! I have a question about your policies.")} target="_blank" rel="noreferrer" className="font-semibold text-pine underline underline-offset-2">WhatsApp us</a> any time.
       </p>
 

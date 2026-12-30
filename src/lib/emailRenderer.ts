@@ -1,4 +1,4 @@
-import { COTTAGE, whatsappLink } from "./cottage";
+import { COTTAGE, EPASS_INFO, whatsappLink } from "./cottage";
 import {
   EmailTemplateData,
   formatBodyHtml,
@@ -225,6 +225,23 @@ export function renderEmail(
     innerContentHtml += `
       <div style="background-color: #261c0c; border: 1px solid #694a15; border-radius: 10px; padding: 14px 16px; margin: 20px 0; font-size: 13px; color: #fcd34d; line-height: 1.5;">
         ${noticeText}
+      </div>
+    `;
+  }
+
+  // Nilgiris E-Pass reminder for guest booking & payment emails
+  if (EPASS_INFO.enabled && (template.key === "booking" || template.key === "payment")) {
+    innerContentHtml += `
+      <div style="background-color: #16221b; border: 1px solid #3f624c; border-radius: 10px; padding: 14px 16px; margin: 20px 0; font-size: 13px; color: #e2ede6; line-height: 1.55;">
+        <p style="margin: 0 0 6px 0; font-weight: 700; color: #f3cf7a; font-size: 13px;">
+          🚗 ${EPASS_INFO.headline}
+        </p>
+        <p style="margin: 0 0 8px 0; color: #d6ded8;">
+          ${EPASS_INFO.shortNote} Save a screenshot of your QR code offline before climbing the ghat road (mobile signal can be weak).
+        </p>
+        <a href="${EPASS_INFO.officialUrl}" target="_blank" rel="noopener noreferrer" style="color: #6ee7b7; font-weight: 700; text-decoration: underline;">
+          Apply free at ${EPASS_INFO.officialDomain} &rarr;
+        </a>
       </div>
     `;
   }
