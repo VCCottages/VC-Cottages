@@ -28,12 +28,18 @@ function extractGuestName(event: ParsedIcalEvent, platform: string): string {
     return parenMatch[1].trim();
   }
 
+  const lowerSummary = summary.toLowerCase();
   if (
     summary &&
-    !summary.toLowerCase().includes("not available") &&
-    !summary.toLowerCase().includes("closed") &&
-    !summary.toLowerCase().includes("airbnb") &&
-    !summary.toLowerCase().includes("booking.com")
+    !lowerSummary.includes("not available") &&
+    !lowerSummary.includes("closed") &&
+    !lowerSummary.includes("airbnb") &&
+    !lowerSummary.includes("booking.com") &&
+    lowerSummary !== "booked" &&
+    lowerSummary !== "blocked" &&
+    lowerSummary !== "unavailable" &&
+    lowerSummary !== "reserved" &&
+    lowerSummary !== "agoda"
   ) {
     return summary;
   }
@@ -392,9 +398,9 @@ export async function syncChannelFeeds(options?: {
     }
   };
 
-  // Process feeds concurrently (up to 5 at a time) so multi-room + multi-OTA setups finish fast
+  // Process feeds concurrently (up to 12 at a time) so multi-room + multi-OTA setups finish in one wave
   const results: SyncFeedResult[] = new Array(feeds.length);
-  const concurrency = Math.min(5, feeds.length);
+  const concurrency = Math.min(12, feeds.length);
   let nextIndex = 0;
 
   await Promise.all(

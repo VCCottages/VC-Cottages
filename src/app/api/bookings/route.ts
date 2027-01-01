@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import {
   eachNight, nightsBetween, todayIST,
@@ -147,11 +147,16 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Refresh stale OTA channel feeds for this property before checking inventory conflicts
+    // Refresh stale OTA channel feeds for this property before checking inventory conflicts.
+    // Keep the sync alive via `after()` if it exceeds 2.5s so no feed gets frozen mid-update on serverless.
+    const syncPromise = syncChannelFeeds({ propertyId, onlyIfStaleMinutes: 5 }).catch((err) =>
+      console.error("Pre-booking channel sync error:", err)
+    );
+    after(async () => {
+      await syncPromise;
+    });
     await Promise.race([
-      syncChannelFeeds({ propertyId, onlyIfStaleMinutes: 5 }).catch((err) =>
-        console.error("Pre-booking channel sync error:", err)
-      ),
+      syncPromise,
       new Promise((resolve) => setTimeout(resolve, 2500)),
     ]);
 

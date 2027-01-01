@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import {
   eachNight,
@@ -21,12 +21,16 @@ export async function GET(req: NextRequest) {
     const roomsTotal = prop.bedrooms;
     const today = todayIST();
 
-    // Auto-sync any active OTA channel feeds for this property that haven't synced in the last 15 minutes
-    // Bounded to 3.5s so availability checks remain fast even if an external OTA is slow.
+    // Auto-sync any active OTA channel feeds for this property that haven't synced in the last 15 minutes.
+    // Wait up to 3.5s for fast updates, and keep the promise alive with `after()` so slow feeds still finish saving.
+    const syncPromise = syncChannelFeeds({ propertyId, onlyIfStaleMinutes: 15 }).catch((err) =>
+      console.error("Background channel sync error:", err)
+    );
+    after(async () => {
+      await syncPromise;
+    });
     await Promise.race([
-      syncChannelFeeds({ propertyId, onlyIfStaleMinutes: 15 }).catch((err) =>
-        console.error("Background channel sync error:", err)
-      ),
+      syncPromise,
       new Promise((resolve) => setTimeout(resolve, 3500)),
     ]);
 

@@ -438,6 +438,8 @@ export function ChannelsTab({
   );
   const mistyBookingExportUrl = `${origin}/api/calendar/ooty-royal-misty--for-booking.ics`;
   const blossomBookingExportUrl = `${origin}/api/calendar/vc-royal-blossom--for-booking.ics`;
+  const mistyAgodaExportUrl = `${origin}/api/calendar/ooty-royal-misty--for-agoda.ics`;
+  const blossomAgodaExportUrl = `${origin}/api/calendar/vc-royal-blossom--for-agoda.ics`;
   const mistyExportUrl = `${origin}/api/calendar/ooty-royal-misty.ics`;
   const blossomExportUrl = `${origin}/api/calendar/vc-royal-blossom.ics`;
 
@@ -802,7 +804,7 @@ export function ChannelsTab({
                 Export Feeds for External OTAs (.ics)
               </h3>
               <p className="text-xs text-muted-foreground">
-                Paste the <strong className="text-foreground">Booking.com (`--for-booking`)</strong> links inside Booking.com Extranet so VC Cottages never echoes Booking.com&apos;s own bookings back on the same unit (preventing Booking.com&apos;s iCal suppression &amp; false Cancellations here). Use the <strong className="text-foreground">Standard `.ics`</strong> links for Agoda, Airbnb, Vrbo &amp; MMT.
+                Paste the <strong className="text-foreground">Booking.com (`--for-booking`)</strong> links inside Booking.com Extranet and the <strong className="text-foreground">Agoda (`--for-agoda`)</strong> links inside Agoda YCS so VC Cottages never echoes an OTA&apos;s own bookings back on the same unit (preventing iCal suppression &amp; false Cancellations here). Use the <strong className="text-foreground">Standard `.ics`</strong> links for Airbnb, Vrbo &amp; MMT. Always use <code className="font-mono">https://www.vccottages.com</code> (non-www redirects are rejected by OTAs).
               </p>
             </div>
 
@@ -815,6 +817,7 @@ export function ChannelsTab({
                     accent: "text-emerald-600",
                     badgeClass: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
                     bookingUrl: mistyBookingExportUrl,
+                    agodaUrl: mistyAgodaExportUrl,
                     standardUrl: mistyExportUrl,
                   },
                   {
@@ -823,6 +826,7 @@ export function ChannelsTab({
                     accent: "text-gold",
                     badgeClass: "bg-gold/15 text-gold",
                     bookingUrl: blossomBookingExportUrl,
+                    agodaUrl: blossomAgodaExportUrl,
                     standardUrl: blossomExportUrl,
                   },
                 ] as const
@@ -859,8 +863,29 @@ export function ChannelsTab({
                   </div>
 
                   <div className="space-y-1">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="font-semibold text-foreground">For Agoda (Echo-Safe)</span>
+                      <span className="rounded bg-purple-500/15 px-1.5 py-0.5 text-[9px] font-bold text-purple-700 dark:text-purple-300">
+                        Use in Agoda
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Input readOnly value={propCard.agodaUrl} className="font-mono text-[11px] bg-background h-8 select-all" />
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => copyExportUrl(`${propCard.id}-agoda`, propCard.agodaUrl, `${propCard.title} Agoda URL`)}
+                        className="h-8 px-2.5 shrink-0 rounded-lg text-xs"
+                      >
+                        {copiedKey === `${propCard.id}-agoda` ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
                     <span className="text-[11px] font-medium text-muted-foreground block">
-                      Standard (Airbnb, Agoda, Vrbo, MMT)
+                      Standard (Airbnb, Vrbo, MMT)
                     </span>
                     <div className="flex items-center gap-2">
                       <Input readOnly value={propCard.standardUrl} className="font-mono text-[11px] bg-background h-8 select-all" />
@@ -882,7 +907,7 @@ export function ChannelsTab({
             <div className="pt-2 border-t border-border/50 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-[11px] text-muted-foreground">
-                  Selling <strong>Individual Rooms</strong>? Copy each physical room&apos;s <code className="font-mono">--for-booking--room--&lt;id&gt;.ics</code> for Booking.com or standard <code className="font-mono">--room--&lt;id&gt;.ics</code> for Airbnb/Agoda.
+                  Selling <strong>Individual Rooms</strong>? Copy each physical room&apos;s <code className="font-mono">--for-booking--room--&lt;id&gt;.ics</code> for Booking.com, <code className="font-mono">--for-agoda--room--&lt;id&gt;.ics</code> for Agoda, or standard <code className="font-mono">--room--&lt;id&gt;.ics</code> for Airbnb/Vrbo/MMT.
                 </p>
                 <Button
                   type="button"
@@ -906,8 +931,10 @@ export function ChannelsTab({
                         <div className="space-y-3">
                           {rooms.map((rm) => {
                             const bookingUnitUrl = `${origin}/api/calendar/${pid}--for-booking--room--${rm.id}.ics`;
+                            const agodaUnitUrl = `${origin}/api/calendar/${pid}--for-agoda--room--${rm.id}.ics`;
                             const standardUnitUrl = `${origin}/api/calendar/${pid}--room--${rm.id}.ics`;
                             const bKey = `${pid}-unit-${rm.id}-booking`;
+                            const aKey = `${pid}-unit-${rm.id}-agoda`;
                             const sKey = `${pid}-unit-${rm.id}-std`;
                             return (
                               <div key={rm.id} className="rounded-lg border border-border/60 bg-background/60 p-2.5 space-y-1.5">
@@ -929,6 +956,19 @@ export function ChannelsTab({
                                     className="h-7 px-2 shrink-0 rounded-md text-xs"
                                   >
                                     {copiedKey === bKey ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
+                                  </Button>
+                                </div>
+                                <div className="flex items-center gap-1.5">
+                                  <span className="text-[9px] font-bold uppercase text-purple-700 dark:text-purple-300 w-14 shrink-0">Agoda</span>
+                                  <Input readOnly value={agodaUnitUrl} className="font-mono text-[10px] bg-background h-7 select-all" />
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => copyExportUrl(aKey, agodaUnitUrl, `${rm.label} (${rm.id}) Agoda URL`)}
+                                    className="h-7 px-2 shrink-0 rounded-md text-xs"
+                                  >
+                                    {copiedKey === aKey ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
                                   </Button>
                                 </div>
                                 <div className="flex items-center gap-1.5">

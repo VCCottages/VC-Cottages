@@ -525,7 +525,12 @@ export function OtaListingHelperTab({
   };
 
   // Export .ics links (Entire Villa + Per Physical Room Unit + Per Room Category)
-  const platformSlug = selectedPlatformId === "BOOKING_COM" ? "--for-booking" : "";
+  const platformSlug =
+    selectedPlatformId === "BOOKING_COM"
+      ? "--for-booking"
+      : selectedPlatformId === "AGODA"
+      ? "--for-agoda"
+      : "";
   const villaExportUrl = `${origin}/api/calendar/${activeProperty}${platformSlug}.ics`;
   const unitExportUrls = useMemo(
     () =>
@@ -1551,7 +1556,8 @@ export function OtaListingHelperTab({
               )}
               {selectedPlatformId === "AGODA" && (
                 <>
-                  {" "}Note: Agoda only accepts direct `.ics` links on <strong className="text-foreground">1-unit listings</strong> (and some regional YCS portals whitelist major OTA domains — if Agoda rejects custom URLs, direct VC Cottages website holds cannot pass via Booking.com because Booking.com never re-exports external iCal blocks).
+                  {" "}Notice these links include{" "}
+                  <code className="font-mono">--for-agoda</code> so VC Cottages never echoes Agoda&apos;s own reservations back onto the same Agoda unit (while still sending Booking.com, direct holds, and Agoda room blocks to the Villa feed). Note: Agoda only accepts direct `.ics` links on <strong className="text-foreground">1-unit listings</strong> (and some regional YCS portals whitelist major OTA domains — if Agoda rejects custom URLs, direct VC Cottages website holds cannot pass via Booking.com because Booking.com never re-exports external iCal blocks).
                 </>
               )}
             </p>
