@@ -161,44 +161,78 @@ export async function syncChannelFeeds(options?: {
     };
   }
 
-  const syncOneFeed = async (feed: (typeof feeds)[number]): Promise<SyncFeedResult> => {
+  // Phase 1: Fetch & parse all external iCal feeds in parallel without holding any DB connections.
+  type FetchedFeed =
+    | { ok: true; activeEvents: ParsedIcalEvent[] }
+    | { ok: false; error: string };
+
+  const fetched: FetchedFeed[] = new Array(feeds.length);
+  const fetchConcurrency = Math.min(12, feeds.length);
+  let nextFetchIndex = 0;
+
+  await Promise.all(
+    Array.from({ length: fetchConcurrency }, async () => {
+      while (true) {
+        const idx = nextFetchIndex++;
+        if (idx >= feeds.length) break;
+        const feed = feeds[idx];
+        try {
+          const response = await fetch(feed.icsUrl, {
+            headers: {
+              "User-Agent":
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
+              Accept: "text/calendar, text/plain, */*",
+            },
+            cache: "no-store",
+            signal: AbortSignal.timeout(15000),
+          });
+
+          if (!response.ok) {
+            const errMsg = await formatHttpError(response, feed.platform);
+            throw new Error(errMsg);
+          }
+
+          const icsText = await response.text();
+
+          // Guard: ensure the response is a real iCalendar document, not an HTML login/error page.
+          // Otherwise parsing 0 events would falsely cancel existing imported bookings.
+          if (!icsText.toUpperCase().includes("BEGIN:VCALENDAR")) {
+            throw new Error(
+              "Invalid iCal response (missing BEGIN:VCALENDAR). Check that the feed URL is a public .ics export link."
+            );
+          }
+
+          const parsedEvents = parseIcalFeed(icsText);
+          const activeEvents = parsedEvents.filter(
+            (e) =>
+              e.status !== "CANCELLED" &&
+              e.startDate &&
+              e.endDate &&
+              e.endDate > e.startDate &&
+              e.startDate >= "2024-01-01"
+          );
+          fetched[idx] = { ok: true, activeEvents };
+        } catch (err: any) {
+          fetched[idx] = {
+            ok: false,
+            error: err?.message || "Failed to fetch calendar",
+          };
+        }
+      }
+    })
+  );
+
+  // Phase 2: Reconcile DB sequentially (uses 1 connection at a time, never hits Prisma's 5-connection pool limit).
+  const applyOneFeed = async (
+    feed: (typeof feeds)[number],
+    fetchedFeed: FetchedFeed
+  ): Promise<SyncFeedResult> => {
     try {
-      const response = await fetch(feed.icsUrl, {
-        headers: {
-          "User-Agent":
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
-          Accept: "text/calendar, text/plain, */*",
-        },
-        cache: "no-store",
-        signal: AbortSignal.timeout(15000),
-      });
-
-      if (!response.ok) {
-        const errMsg = await formatHttpError(response, feed.platform);
-        throw new Error(errMsg);
+      if (!fetchedFeed.ok) {
+        throw new Error(fetchedFeed.error);
       }
 
-      const icsText = await response.text();
-
-      // Guard: ensure the response is a real iCalendar document, not an HTML login/error page.
-      // Otherwise parsing 0 events would falsely cancel existing imported bookings.
-      if (!icsText.toUpperCase().includes("BEGIN:VCALENDAR")) {
-        throw new Error(
-          "Invalid iCal response (missing BEGIN:VCALENDAR). Check that the feed URL is a public .ics export link."
-        );
-      }
-
-      const parsedEvents = parseIcalFeed(icsText);
-
-      const activeEvents = parsedEvents.filter(
-        (e) =>
-          e.status !== "CANCELLED" &&
-          e.startDate &&
-          e.endDate &&
-          e.endDate > e.startDate &&
-          e.startDate >= "2024-01-01"
-      );
-
+      const { activeEvents } = fetchedFeed;
       const activeUids = new Set(activeEvents.map((e) => e.uid));
 
       let feedImported = 0;
@@ -398,20 +432,10 @@ export async function syncChannelFeeds(options?: {
     }
   };
 
-  // Process feeds concurrently (up to 12 at a time) so multi-room + multi-OTA setups finish in one wave
   const results: SyncFeedResult[] = new Array(feeds.length);
-  const concurrency = Math.min(12, feeds.length);
-  let nextIndex = 0;
-
-  await Promise.all(
-    Array.from({ length: concurrency }, async () => {
-      while (true) {
-        const idx = nextIndex++;
-        if (idx >= feeds.length) break;
-        results[idx] = await syncOneFeed(feeds[idx]);
-      }
-    })
-  );
+  for (let i = 0; i < feeds.length; i++) {
+    results[i] = await applyOneFeed(feeds[i], fetched[i]);
+  }
 
   let totalImported = 0;
   let totalUpdated = 0;

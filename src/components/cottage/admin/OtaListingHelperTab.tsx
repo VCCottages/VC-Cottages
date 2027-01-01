@@ -1557,7 +1557,9 @@ export function OtaListingHelperTab({
               {selectedPlatformId === "AGODA" && (
                 <>
                   {" "}Notice these links include{" "}
-                  <code className="font-mono">--for-agoda</code> so VC Cottages never echoes Agoda&apos;s own reservations back onto the same Agoda unit (while still sending Booking.com, direct holds, and Agoda room blocks to the Villa feed). Note: Agoda only accepts direct `.ics` links on <strong className="text-foreground">1-unit listings</strong> (and some regional YCS portals whitelist major OTA domains — if Agoda rejects custom URLs, direct VC Cottages website holds cannot pass via Booking.com because Booking.com never re-exports external iCal blocks).
+                  <code className="font-mono">--for-agoda</code> so VC Cottages never echoes Agoda&apos;s own reservations back onto the same Agoda unit.{" "}
+                  <strong className="text-foreground">Important Agoda Portal Limitation:</strong>{" "}
+                  Agoda YCS / Partner Portal (<code className="font-mono">portal.agoda.com</code>) currently enforces a server-side domain restriction and rejects custom domains like <code className="font-mono">www.vccottages.com</code> (<code className="font-mono">Please enter a valid link</code>). Agoda <em>does</em> accept major OTA feeds (Airbnb, Booking.com, Expedia, Vrbo, and internal Agoda listings), so connect <strong>every Booking.com room `.ics` + Booking.com Villa `.ics` directly inside Agoda&apos;s Entire Villa listing</strong> as well, and block direct/desk website bookings manually in Agoda (or use an Agoda-certified API channel manager) unless Agoda Support whitelists <code className="font-mono">www.vccottages.com</code>. Also note Agoda only allows iCal sync on <strong className="text-foreground">1-unit listings</strong>.
                 </>
               )}
             </p>
